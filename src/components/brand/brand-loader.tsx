@@ -38,7 +38,7 @@ export function BrandLoader({ size = "md", label = "Loading", withName = false, 
             s.ring
           )}
         />
-        <Image src="/ochworld-mark.png" alt="" width={80} height={62} priority className={cn("h-auto", s.logo)} />
+        <Image src="/brand/ochworld-mark-gold.png" alt="" width={80} height={62} priority className={cn("h-auto", s.logo)} />
       </div>
       {withName && (
         <span

@@ -21,7 +21,7 @@ export const metadata: Metadata = {
     template: `%s · ${siteConfig.name}`,
   },
   description: siteConfig.description,
-  icons: { icon: "/ochworld-mark.png" },
+  icons: { icon: "/brand/ochworld-mark-gold.png", apple: "/brand/ochworld-mark-gold.png" },
 };
 
 export const viewport: Viewport = {
