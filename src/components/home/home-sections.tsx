@@ -123,15 +123,15 @@ export function HomeHero({ districts }: { districts: DistrictSummary[] }) {
     <section className="mx-auto max-w-content px-3 pt-3 sm:px-6 sm:pt-5">
       <div className="relative isolate overflow-hidden rounded-xl bg-black text-white">
         <MediaBackground photo={heroPhoto} video={heroVideo} tint="bg-black/55" priority />
-        <div className="px-4 py-5 sm:px-10 sm:py-10">
-          <h1 className="font-display text-[1.75rem] font-extrabold leading-[1.1] tracking-tight sm:text-5xl">
+        <div className="px-4 py-5 sm:px-8 sm:py-7">
+          <h1 className="font-display text-[1.75rem] font-extrabold leading-[1.1] tracking-tight sm:text-4xl">
             Buy. Rent. Invest.
             <span className="block text-brand-gold">In Abuja.</span>
           </h1>
-          <p className="mt-1.5 max-w-md text-[0.8rem] leading-snug text-white/85 sm:mt-3 sm:text-base">
+          <p className="mt-1.5 max-w-md text-[0.8rem] leading-snug text-white/85 sm:mt-2 sm:text-sm">
             Homes, apartments, offices and land across the Federal Capital Territory.
           </p>
-          <HeroSearch districts={districts} className="mt-3 sm:mt-6" />
+          <HeroSearch districts={districts} className="mt-3 sm:mt-4" />
         </div>
       </div>
     </section>
