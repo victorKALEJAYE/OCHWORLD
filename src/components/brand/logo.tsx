@@ -11,14 +11,14 @@ type LogoProps = {
 };
 
 /**
- * The brand lock-up: teal mark + teal wordmark.
+ * The brand lock-up: gold mark + gold wordmark, as in the original artwork.
  */
 export function Logo({ href = "/", className, markOnly = false }: LogoProps) {
   return (
     <Link href={href} className={cn("inline-flex items-center gap-2.5", className)} aria-label={`${siteConfig.name} home`}>
       <Image src="/ochworld-mark.png" alt="" width={36} height={28} priority className="h-7 w-auto" />
       {!markOnly && (
-        <span className="font-display text-lg font-bold tracking-[0.08em] text-brand-teal">{siteConfig.name}</span>
+        <span className="font-display text-lg font-bold tracking-[0.08em] text-brand-gold">{siteConfig.name}</span>
       )}
     </Link>
   );

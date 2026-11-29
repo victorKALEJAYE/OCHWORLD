@@ -22,9 +22,11 @@ export function formatNairaCompact(amount: number) {
   return `₦${compactFormatter.format(amount)}`;
 }
 
-/** "₦4,500,000 / year" for rentals, "₦150,000,000" for sales. */
+const PERIOD_WORDS: Record<RentPeriod, string> = { year: "year", month: "month", day: "night" };
+
+/** "₦5,000,000 / year", "₦80,000 / night" (short-lets) or just "₦120,000,000". */
 export function formatPrice(amount: number, rentPeriod?: RentPeriod) {
-  return rentPeriod ? `${formatNaira(amount)} / ${rentPeriod}` : formatNaira(amount);
+  return rentPeriod ? `${formatNaira(amount)} / ${PERIOD_WORDS[rentPeriod]}` : formatNaira(amount);
 }
 
 const relative = new Intl.RelativeTimeFormat("en", { numeric: "auto" });

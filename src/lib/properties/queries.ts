@@ -9,7 +9,14 @@ import {
   toPropertyCard,
   toPropertyDetail,
 } from "@/lib/properties/mappers";
-import type { DistrictSummary, OrganizationSummary, PropertyCardData, PropertyDetail } from "@/lib/properties/types";
+import type {
+  DistrictSummary,
+  OrganizationSummary,
+  OrganizationType,
+  PartnerSummary,
+  PropertyCardData,
+  PropertyDetail,
+} from "@/lib/properties/types";
 import { getViewer } from "@/lib/auth/viewer";
 import { createClient } from "@/lib/supabase/server";
 import { DataLoadError } from "@/lib/errors";
@@ -83,11 +90,13 @@ export async function searchProperties(filters: PropertyFilters): Promise<Search
   }
 
   // Filters arrive as slugs (readable URLs); the table stores ids.
-  const [districtId, organizationId] = await Promise.all([
+  const [districtId, organizationId, ownerIds] = await Promise.all([
     districtSlug ? idForSlug("districts", districtSlug) : undefined,
     filters.agency ? idForSlug("organizations", filters.agency) : undefined,
+    filters.owner ? organizationIdsOfType(filters.owner) : undefined,
   ]);
   if (districtId === null || organizationId === null) return empty; // unknown slug: nothing matches
+  if (ownerIds && ownerIds.length === 0) return empty;
 
   let query = supabase.from("properties").select(CARD_COLUMNS, { count: "exact" }).eq("status", "published");
 
@@ -96,6 +105,8 @@ export async function searchProperties(filters: PropertyFilters): Promise<Search
   if (filters.type) query = query.eq("property_type", filters.type);
   if (districtId !== undefined) query = query.eq("district_id", districtId);
   if (organizationId !== undefined) query = query.eq("organization_id", organizationId);
+  if (ownerIds) query = query.in("organization_id", ownerIds);
+  if (filters.period) query = query.eq("rent_period", filters.period);
   if (filters.minPrice) query = query.gte("price", filters.minPrice);
   if (filters.maxPrice) query = query.lte("price", filters.maxPrice);
   if (filters.beds) query = query.gte("bedrooms", filters.beds);
@@ -231,4 +242,68 @@ function districtSlugFor(text: string) {
     lifecamp: "life-camp",
   };
   return aliases[slug] ?? slug;
+}
+
+/** Ids of every organization of one type (e.g. private landlords). */
+async function organizationIdsOfType(type: OrganizationType): Promise<string[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("organizations").select("id").eq("type", type);
+  if (error) throw new DataLoadError("organizations", error);
+  return data.map((o) => o.id);
+}
+
+/**
+ * Hot deals: published listings the OCHWORLD team has given an offer label
+ * ("No agency fee", "Price reduced"…), newest first. Never throws: the homepage
+ * simply leaves the section out.
+ */
+export async function getHotDeals(limit = 8): Promise<PropertyCardData[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("properties")
+    .select(CARD_COLUMNS)
+    .eq("status", "published")
+    .not("deal_label", "is", null)
+    .order("published_at", { ascending: false })
+    .order("position", { referencedTable: "property_images" })
+    .limit(1, { referencedTable: "property_images" })
+    .limit(limit);
+  if (error) {
+    console.error(new DataLoadError("hot deals", error));
+    return [];
+  }
+  return data.map(toPropertyCard);
+}
+
+/** How many published listings cost at most each amount (for the price packages). */
+export async function countListingsUpTo(amounts: number[]): Promise<Record<number, number | null>> {
+  const supabase = await createClient();
+  const counts = await Promise.all(
+    amounts.map(async (amount) => {
+      const { count, error } = await supabase
+        .from("properties")
+        .select("id", { count: "exact", head: true })
+        .eq("status", "published")
+        .lte("price", amount);
+      if (error) console.error(new DataLoadError("listing counts", error));
+      return [amount, error ? null : (count ?? 0)] as const;
+    })
+  );
+  return Object.fromEntries(counts);
+}
+
+/** Organizations the OCHWORLD team shows as premium partners. Never throws. */
+export async function getPremiumPartners(limit = 8): Promise<PartnerSummary[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("organizations")
+    .select("name, slug, type, logo_url")
+    .eq("is_premium_partner", true)
+    .order("name")
+    .limit(limit);
+  if (error) {
+    console.error(new DataLoadError("premium partners", error));
+    return [];
+  }
+  return data.map((o) => ({ name: o.name, slug: o.slug, type: o.type, logoUrl: o.logo_url ?? undefined }));
 }

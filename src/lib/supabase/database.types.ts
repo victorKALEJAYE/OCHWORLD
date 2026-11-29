@@ -24,7 +24,7 @@ type PropertyType =
   | "office"
   | "shop"
   | "warehouse";
-type RentPeriod = "year" | "month";
+type RentPeriod = "year" | "month" | "day";
 type OrgRole = "owner" | "admin" | "agent";
 type EnquiryStatus = "new" | "responded" | "closed";
 type LegalService = "title_verification" | "survey_verification" | "agreement_review" | "transfer_consent" | "due_diligence";
@@ -87,6 +87,7 @@ export type Database = {
           email: string | null;
           website: string | null;
           logo_url: string | null;
+          is_premium_partner: boolean;
           created_by: string | null;
           created_at: string;
           updated_at: string;
@@ -151,6 +152,7 @@ export type Database = {
           area_sqm: number | null;
           is_furnished: boolean;
           is_featured: boolean;
+          deal_label: string | null;
           features: string[];
           published_at: string | null;
           created_at: string;
@@ -175,6 +177,7 @@ export type Database = {
           area_sqm?: number | null;
           is_furnished?: boolean;
           is_featured?: boolean;
+          deal_label?: string | null;
           features?: string[];
           published_at?: string | null;
         };
@@ -355,6 +358,7 @@ export type Database = {
           covers: string[];
           reasons: string[];
           image_url: string | null;
+          kind: "legal" | "property";
           position: number;
           is_published: boolean;
           created_at: string;

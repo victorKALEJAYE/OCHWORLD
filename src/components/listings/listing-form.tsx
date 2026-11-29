@@ -129,6 +129,7 @@ export function ListingForm({ organizationId, districts, listing }: ListingFormP
               <Select id="rentPeriod" name="rentPeriod" defaultValue={listing?.rentPeriod ?? "year"}>
                 <option value="year">Per year</option>
                 <option value="month">Per month</option>
+                <option value="day">Per night (short-let)</option>
               </Select>
             </FormField>
           )}

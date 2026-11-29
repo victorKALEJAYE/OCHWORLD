@@ -8,15 +8,15 @@ import type { Tables, Views } from "@/lib/supabase/database.types";
 
 /** Columns needed for a property card. Keep in sync with `toPropertyCard`. */
 export const CARD_COLUMNS =
-  "id, slug, title, listing_type, price, rent_period, bedrooms, bathrooms, area_sqm, is_featured, district:districts(name), property_images(url, position)";
+  "id, slug, title, listing_type, price, rent_period, bedrooms, bathrooms, area_sqm, is_featured, deal_label, district:districts(name), property_images(url, position)";
 
 /** Columns for the detail page. */
 export const DETAIL_COLUMNS =
-  "id, slug, title, description, listing_type, category, property_type, price, rent_period, address, bedrooms, bathrooms, area_sqm, is_furnished, is_featured, features, published_at, district:districts(name, slug), organization:organizations(id, name, slug, type), property_images(url, alt, position)";
+  "id, slug, title, description, listing_type, category, property_type, price, rent_period, address, bedrooms, bathrooms, area_sqm, is_furnished, is_featured, deal_label, features, published_at, district:districts(name, slug), organization:organizations(id, name, slug, type), property_images(url, alt, position)";
 
 type CardRow = Pick<
   Tables<"properties">,
-  "id" | "slug" | "title" | "listing_type" | "price" | "rent_period" | "bedrooms" | "bathrooms" | "area_sqm" | "is_featured"
+  "id" | "slug" | "title" | "listing_type" | "price" | "rent_period" | "bedrooms" | "bathrooms" | "area_sqm" | "is_featured" | "deal_label"
 > & {
   district: Pick<Tables<"districts">, "name"> | null;
   property_images: Pick<Tables<"property_images">, "url" | "position">[];
@@ -52,6 +52,7 @@ export function toPropertyCard(row: CardRow): PropertyCardData {
     areaSqm: orUndefined(row.area_sqm),
     imageUrl: firstImage(row.property_images),
     isFeatured: row.is_featured,
+    dealLabel: orUndefined(row.deal_label),
   };
 }
 

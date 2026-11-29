@@ -41,6 +41,20 @@ Completed in Phase 5 (22 Nov 2026)
 - Design-system page and `docs/design-system.md` updated: page colour plan, headline, signed-in header and account menu, legal service cards, location rating, carousel, loading rules.
 - Legal services carousel on the homepage (see Phase 10) follows the same card style.
 
+## Homepage rebuild (29 Nov 2026, between phases)
+
+Done
+- Back to gold and black; Jumia-style grey page with white section cards.
+- Compact hero card with tabs All / Buy / Rent / Apartments.
+- New order: Your dream home, offer banners (dream home, no agency fee from landlords, developers), price packages (under ₦2M / ₦5M / ₦10M), categories (Buy, Rent, Land, Short-let, Commercial, Luxury), hot deals, district ratings, legal & property support, popular areas, landmarks, premium partners, list a property.
+- Database (migration 11): short-let rent per night, admin-only hot-deal labels, premium partners flag, three property-support services (mortgage assistance, property inspection, property management).
+- Contact number 0705 030 8648 (call/WhatsApp) in footer, menu and the list-a-property banner.
+
+Remaining
+- Sign-in loading screen with an Abuja city centre picture and "Explore Abuja" (owner will share details).
+- Real landmark photos (cards use district photos for now); second phone number to confirm.
+- Admin screen to set hot deals and premium partners (Phase 11; for now in the Supabase table editor).
+
 ## 6. Agent and landlord property management 🟡
 
 Done

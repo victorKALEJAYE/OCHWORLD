@@ -31,6 +31,8 @@ export type PropertyCardData = {
   /** Public image URL. Omit to show the placeholder. */
   imageUrl?: string;
   isFeatured?: boolean;
+  /** Offer set by the OCHWORLD team, e.g. "No agency fee". Shown as a hot deal. */
+  dealLabel?: string;
 };
 
 export type PropertyImage = { url: string; alt: string };
@@ -65,4 +67,11 @@ export type DistrictSummary = {
 
 export type OrganizationSummary = Omit<ListingOrganization, "id" | "phone"> & {
   about?: string;
+};
+
+export type PartnerSummary = {
+  name: string;
+  slug: string;
+  type: OrganizationType;
+  logoUrl?: string;
 };

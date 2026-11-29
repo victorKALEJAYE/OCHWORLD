@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Building2 } from "lucide-react";
-import { SectionHeader } from "@/components/home/home-sections";
+import { HomeSection } from "@/components/home/home-sections";
 import { EmptyState } from "@/components/feedback/empty-state";
 import { ErrorState } from "@/components/feedback/error-state";
 import { PropertyGrid } from "@/components/property/property-grid";
@@ -70,14 +70,8 @@ export function FeaturedPropertiesSkeleton() {
 
 function FeaturedShell({ children }: { children: React.ReactNode }) {
   return (
-    <section className="mx-auto max-w-content px-4 pt-16 sm:px-6">
-      <SectionHeader
-        title="Featured properties"
-        description="Hand-picked listings across Abuja"
-        href="/properties"
-        linkLabel="View all properties"
-      />
+    <HomeSection title="Your dream home" description="Hand-picked homes across Abuja" href="/properties">
       {children}
-    </section>
+    </HomeSection>
   );
 }

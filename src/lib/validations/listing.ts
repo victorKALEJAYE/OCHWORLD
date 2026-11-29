@@ -44,7 +44,7 @@ export const listingSchema = z
     propertyType: z.enum(PROPERTY_TYPES, { message: "Choose a property type" }),
     districtId: z.coerce.number({ invalid_type_error: "Choose a district" }).int().positive("Choose a district"),
     price: naira,
-    rentPeriod: z.enum(["year", "month"]).optional(),
+    rentPeriod: z.enum(["year", "month", "day"]).optional(),
     address: z.string().trim().max(200).optional(),
     bedrooms: optionalCount,
     bathrooms: optionalCount,

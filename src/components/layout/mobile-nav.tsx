@@ -3,9 +3,9 @@
 import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Menu, X } from "lucide-react";
+import { Menu, MessageCircle, Phone, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import type { NavItem } from "@/config/site";
+import { siteConfig, type NavItem } from "@/config/site";
 import { cn } from "@/lib/utils";
 
 /**
@@ -74,6 +74,14 @@ export function MobileNav({
           <Button asChild variant="primary">
             <Link href={listHref}>{listHref === "/list-property" ? "List a property" : "Add a listing"}</Link>
           </Button>
+        </div>
+        <div className="mt-5 flex items-center justify-between gap-3 border-t pt-4 text-sm">
+          <a href={`tel:${siteConfig.phone}`} className="inline-flex items-center gap-2 font-medium">
+            <Phone className="size-4 text-primary" aria-hidden="true" /> {siteConfig.phoneDisplay}
+          </a>
+          <a href={`https://wa.me/${siteConfig.whatsapp}`} className="inline-flex items-center gap-2 font-medium">
+            <MessageCircle className="size-4 text-primary" aria-hidden="true" /> WhatsApp
+          </a>
         </div>
       </div>
     </div>

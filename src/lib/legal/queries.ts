@@ -13,6 +13,8 @@ export type LegalServiceSummary = {
   summary: string;
   /** Uploaded by the team, else the bundled default photo; undefined if neither. */
   imageUrl?: string;
+  /** "legal" (lawyers) or "property" (mortgage, inspection, management). Only in lists. */
+  kind?: "legal" | "property";
 };
 
 type ServiceRow = { id: string; slug: string; title: string; icon: LegalServiceIcon; summary: string; image_url: string | null };
@@ -35,7 +37,7 @@ export const getLegalServices = cache(async (): Promise<LegalServiceSummary[]> =
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("legal_services")
-    .select("id, slug, title, icon, summary, image_url")
+    .select("id, slug, title, icon, summary, image_url, kind")
     .eq("is_published", true)
     .order("position")
     .order("title");

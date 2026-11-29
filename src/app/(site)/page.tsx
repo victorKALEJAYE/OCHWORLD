@@ -1,37 +1,73 @@
 import { Suspense } from "react";
 import { FeaturedProperties, FeaturedPropertiesSkeleton } from "@/components/home/featured-properties";
-import { BrowseCategories, HomeHero, ListPropertyCta, PopularDistricts } from "@/components/home/home-sections";
-import { LegalServicesSection } from "@/components/legal/legal-services-section";
-import { getDistricts } from "@/lib/properties/queries";
+import {
+  AdBanners,
+  BrowseCategories,
+  DistrictRatingsStrip,
+  HomeHero,
+  HotDeals,
+  Landmarks,
+  ListPropertyCta,
+  PopularDistricts,
+  PremiumPartners,
+  PricePackages,
+  PRICE_PACKAGES,
+  PropertySupport,
+} from "@/components/home/home-sections";
+import { getTopRatedDistricts } from "@/lib/explore/queries";
+import { getLegalServices } from "@/lib/legal/queries";
+import {
+  countListingsUpTo,
+  getDistricts,
+  getFavouriteIds,
+  getHotDeals,
+  getPremiumPartners,
+} from "@/lib/properties/queries";
 import type { DistrictSummary } from "@/lib/properties/types";
 
 /**
- * Homepage: property discovery first. Photo hero with search, featured
- * listings, then legal services, categories and areas. Visitors never need an
- * account to browse.
+ * Homepage, in the owner's order (29 Nov 2026): compact hero with search, then
+ * 1 your dream home (featured), 2 offer banners, 3 price packages,
+ * 4 categories, 5 hot deals, 6 district ratings, 7 legal & property support,
+ * 8 popular areas, 9 landmarks, 10 premium partners, 11 list a property.
+ * Visitors never need an account to browse.
  */
 export default async function HomePage() {
-  // Districts power the search's location list and "Popular areas". If they
-  // fail to load, the page still renders and search falls back to "All of Abuja".
-  const districts: DistrictSummary[] = await getDistricts().catch((error) => {
-    console.error(error);
-    return [];
-  });
+  // Every loader below is safe: a failure leaves its section out (or empty)
+  // rather than breaking the page.
+  const [districts, deals, counts, rated, services, partners] = await Promise.all([
+    getDistricts().catch((error): DistrictSummary[] => {
+      console.error(error);
+      return [];
+    }),
+    getHotDeals(8),
+    countListingsUpTo(PRICE_PACKAGES).catch((error) => {
+      console.error(error);
+      return {} as Record<number, number | null>;
+    }),
+    getTopRatedDistricts(4),
+    getLegalServices(),
+    getPremiumPartners(8),
+  ]);
+  const dealFavourites = await getFavouriteIds(deals.map((d) => d.id)).catch(() => new Set<string>());
+  const busiest = [...districts].sort((a, b) => b.listingCount - a.listingCount);
 
   return (
-    <>
-      <main>
-        <HomeHero districts={districts} />
-        <Suspense fallback={<FeaturedPropertiesSkeleton />}>
-          <FeaturedProperties />
-        </Suspense>
-        <Suspense fallback={null}>
-          <LegalServicesSection />
-        </Suspense>
-        <BrowseCategories />
-        <PopularDistricts districts={districts} />
-        <ListPropertyCta />
-      </main>
-    </>
+    <main className="bg-muted pb-10 sm:pb-14">
+      <HomeHero districts={districts} />
+      <Suspense fallback={<FeaturedPropertiesSkeleton />}>
+        <FeaturedProperties />
+      </Suspense>
+      <AdBanners />
+      <PricePackages counts={counts} />
+      <BrowseCategories />
+      <HotDeals deals={deals} favouriteIds={dealFavourites} />
+      <DistrictRatingsStrip rated={rated} fallback={busiest} />
+      <PropertySupport services={services} />
+      <PopularDistricts districts={districts} />
+      <Landmarks />
+      <PremiumPartners partners={partners} />
+      <ListPropertyCta />
+    </main>
   );
 }

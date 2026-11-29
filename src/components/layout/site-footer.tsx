@@ -30,6 +30,12 @@ export function SiteFooter() {
         <div className="col-span-2 space-y-3 md:col-span-1">
           <Logo />
           <p className="max-w-xs text-sm text-muted-foreground">{siteConfig.description}</p>
+          <p className="text-sm">
+            Call or WhatsApp{" "}
+            <a href={`tel:${siteConfig.phone}`} className="link whitespace-nowrap">
+              {siteConfig.phoneDisplay}
+            </a>
+          </p>
         </div>
         {columns.map((col) => (
           <nav key={col.title} aria-label={col.title}>

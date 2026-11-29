@@ -13,9 +13,10 @@ insert into public.platform_admins (user_id) values ('d0000000-0000-4000-a000-00
 create temp table svc as select id, slug from public.legal_services;
 grant select on svc to anon, authenticated;
 
-select pg_temp.check('six services are seeded', (select count(*) from svc) = 6);
+select pg_temp.check('six legal services are seeded', (select count(*) from public.legal_services where kind = 'legal') = 6);
+select pg_temp.check('three property-support services are seeded (migration 11)', (select count(*) from public.legal_services where kind = 'property') = 3);
 select pg_temp.check('seeded in the requested order',
-  (select array_agg(slug order by position) from public.legal_services) = array[
+  (select array_agg(slug order by position) from public.legal_services where kind = 'legal') = array[
     'property-due-diligence', 'documentation', 'property-litigation', 'legal-consultation', 'tenancy-matters', 'land-and-title-matters']);
 
 -- Admin hides one and reorders another.
@@ -23,7 +24,7 @@ set role authenticated;
 select set_config('request.jwt.claim.sub', 'd0000000-0000-4000-a000-00000000000d', false);
 update public.legal_services set is_published = false where slug = 'property-litigation';
 update public.legal_services set position = 5 where slug = 'tenancy-matters';
-select pg_temp.check('platform admin still sees hidden services', (select count(*) from public.legal_services) = 6);
+select pg_temp.check('platform admin still sees hidden services', (select count(*) from public.legal_services) = 9);
 insert into public.legal_services (slug, title, summary, description) values ('valuation', 'Valuation', 'Know what a property is really worth.', 'Test');
 select pg_temp.check('platform admin adds a service', exists (select 1 from public.legal_services where slug = 'valuation'));
 delete from public.legal_services where slug = 'valuation';
@@ -35,7 +36,7 @@ exception when check_violation then perform pg_temp.check('unknown icons are rej
 
 -- Ordinary users can only read.
 select set_config('request.jwt.claim.sub', 'a0000000-0000-4000-a000-00000000000a', false);
-select pg_temp.check('users see only published services', (select count(*) from public.legal_services) = 5);
+select pg_temp.check('users see only published services', (select count(*) from public.legal_services) = 8);
 with u as (update public.legal_services set title = 'Hacked' returning 1)
 select pg_temp.check('users cannot edit services', (select count(*) from u) = 0);
 with d as (delete from public.legal_services returning 1)
@@ -49,7 +50,7 @@ reset role;
 -- Requests reference a published service.
 set role anon;
 select set_config('request.jwt.claim.sub', '', false);
-select pg_temp.check('guests see the published services', (select count(*) from public.legal_services) = 5);
+select pg_temp.check('guests see the published services', (select count(*) from public.legal_services) = 8);
 do $$ begin
   insert into public.legal_requests (service_id, property_details, name, email, phone)
   values ((select id from svc where slug = 'documentation'), 'Plot 5, Katampe', 'Guest', 'guest@example.com', '08030000000');

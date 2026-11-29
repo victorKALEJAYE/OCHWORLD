@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { PROPERTY_TYPE_LABELS, SORT_OPTIONS, type SortOption } from "@/lib/properties/constants";
-import type { ListingType, PropertyCategory, PropertyType } from "@/lib/properties/types";
+import type { ListingType, OrganizationType, PropertyCategory, PropertyType, RentPeriod } from "@/lib/properties/types";
 
 /**
  * Search filters live in the URL (?listing=rent&district=maitama&beds=3…) so
@@ -17,6 +17,10 @@ export type PropertyFilters = {
   type?: PropertyType;
   district?: string;
   agency?: string;
+  /** Who listed it: "landlord" = straight from the owner, no agency fee. */
+  owner?: OrganizationType;
+  /** Rent period; "day" = short-lets. */
+  period?: RentPeriod;
   minPrice?: number;
   maxPrice?: number;
   beds?: number;
@@ -36,6 +40,9 @@ const fields = {
   type: z.enum(propertyTypes),
   district: slug,
   agency: slug,
+  owner: z.enum(["agency", "landlord", "developer"]),
+  period: z.enum(["year", "month", "day"]),
+  tab: z.enum(["sale", "rent", "apartments"]),
   minPrice: amount,
   maxPrice: amount,
   beds: z.coerce.number().int().min(1).max(10),
@@ -60,12 +67,20 @@ export function parsePropertyFilters(params: RawParams): PropertyFilters {
     type: pick(fields.type, params.type),
     district: pick(fields.district, params.district),
     agency: pick(fields.agency, params.agency),
+    owner: pick(fields.owner, params.owner),
+    period: pick(fields.period, params.period),
     minPrice: pick(fields.minPrice, params.minPrice),
     maxPrice: pick(fields.maxPrice, params.maxPrice),
     beds: pick(fields.beds, params.beds),
     sort: pick(fields.sort, params.sort) ?? "newest",
     page: pick(fields.page, params.page) ?? 1,
   };
+
+  // The homepage search tabs send ?tab=sale|rent|apartments. An explicit
+  // listing/type in the URL wins over the tab.
+  const tab = pick(fields.tab, params.tab);
+  if (tab === "apartments") filters.type ??= "apartment";
+  else if (tab) filters.listing ??= tab;
 
   // A reversed range is almost always a mistake; swap rather than return nothing.
   if (filters.minPrice && filters.maxPrice && filters.minPrice > filters.maxPrice) {
@@ -89,7 +104,9 @@ export function propertiesHref(filters: Partial<PropertyFilters>) {
 
 /** True when any filter that narrows results is set (used for empty states). */
 export function hasActiveFilters(f: PropertyFilters) {
-  return Boolean(f.q || f.listing || f.category || f.type || f.district || f.agency || f.minPrice || f.maxPrice || f.beds);
+  return Boolean(
+    f.q || f.listing || f.category || f.type || f.district || f.agency || f.owner || f.period || f.minPrice || f.maxPrice || f.beds
+  );
 }
 
 /** "Wuse 2" → "wuse-2". Used to match typed text to a district slug. */

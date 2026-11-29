@@ -23,7 +23,7 @@ type PropertyCardProps = {
  * The whole card is one link; the save button sits above it in the stacking order.
  */
 export function PropertyCard({ property, saveAction, className, priority }: PropertyCardProps) {
-  const { slug, title, listingType, price, rentPeriod, district, bedrooms, bathrooms, areaSqm, imageUrl, isFeatured } =
+  const { slug, title, listingType, price, rentPeriod, district, bedrooms, bathrooms, areaSqm, imageUrl, isFeatured, dealLabel } =
     property;
 
   return (
@@ -46,7 +46,11 @@ export function PropertyCard({ property, saveAction, className, priority }: Prop
 
         <div className="absolute left-3 top-3 flex gap-1.5">
           <Badge variant="solid">{listingType === "sale" ? "For sale" : "For rent"}</Badge>
-          {isFeatured && <Badge variant="brand">Featured</Badge>}
+          {dealLabel ? (
+            <Badge variant="brand">{dealLabel}</Badge>
+          ) : (
+            isFeatured && <Badge variant="brand">Featured</Badge>
+          )}
         </div>
 
         {saveAction && <div className="absolute right-3 top-3 z-10">{saveAction}</div>}

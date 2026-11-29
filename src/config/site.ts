@@ -7,6 +7,10 @@ export const siteConfig = {
   tagline: "Live Abuja",
   description: "Find homes and commercial spaces for sale and rent across Abuja.",
   locale: "en-NG",
+  /** Public contact line for calls and WhatsApp. */
+  phone: "07050308648",
+  phoneDisplay: "0705 030 8648",
+  whatsapp: "2347050308648",
   currency: "NGN",
 } as const;
 
