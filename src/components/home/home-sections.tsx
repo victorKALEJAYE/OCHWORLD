@@ -1,9 +1,9 @@
+import { Children } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import {
   ArrowRight,
   BedDouble,
-  Building,
   ChevronRight,
   Crown,
   Flame,
@@ -11,7 +11,6 @@ import {
   Handshake,
   Home,
   KeyRound,
-  LandPlot,
   Landmark,
   MapPin,
   Megaphone,
@@ -51,6 +50,7 @@ export function HomeSection({
   description,
   children,
   className,
+  paired = false,
 }: {
   title: string;
   href?: string;
@@ -58,14 +58,26 @@ export function HomeSection({
   description?: string;
   children: React.ReactNode;
   className?: string;
+  /** Inside a <HomePair>: no outer page margins of its own. */
+  paired?: boolean;
 }) {
+  const card = (
+    <div className={cn("h-full rounded-xl bg-card p-3 shadow-card sm:p-5", paired && className)}>
+      <SectionHeader title={title} href={href} linkLabel={linkLabel} description={description} />
+      {children}
+    </div>
+  );
+  if (paired) return <section className="min-w-0">{card}</section>;
+  return <section className={cn("mx-auto mt-3 max-w-content px-3 sm:mt-5 sm:px-6", className)}>{card}</section>;
+}
+
+/** Two sections side by side from tablet width up (stacked on phones), as in the mockup. */
+export function HomePair({ children }: { children: React.ReactNode }) {
+  const pair = Children.toArray(children).length > 1;
   return (
-    <section className={cn("mx-auto mt-4 max-w-content px-4 sm:mt-6 sm:px-6", className)}>
-      <div className="rounded-xl bg-card p-4 shadow-card sm:p-6">
-        <SectionHeader title={title} href={href} linkLabel={linkLabel} description={description} />
-        {children}
-      </div>
-    </section>
+    <div className={cn("mx-auto mt-3 grid max-w-content gap-3 px-3 sm:mt-5 sm:gap-5 sm:px-6", pair && "md:grid-cols-2")}>
+      {children}
+    </div>
   );
 }
 
@@ -81,18 +93,18 @@ export function SectionHeader({
   linkLabel?: string;
 }) {
   return (
-    <div className="mb-4 flex items-start justify-between gap-4 sm:mb-5">
+    <div className="mb-3 flex items-start justify-between gap-3 sm:mb-4">
       <div className="min-w-0">
-        <h2 className="flex items-center gap-2.5 text-lg font-bold sm:text-2xl">
-          <span aria-hidden="true" className="h-5 w-1 shrink-0 rounded-full bg-primary sm:h-6" />
+        <h2 className="flex items-center gap-2 text-base font-bold sm:text-xl">
+          <span aria-hidden="true" className="h-4 w-1 shrink-0 rounded-full bg-primary sm:h-5" />
           {title}
         </h2>
-        {description && <p className="mt-1 pl-3.5 text-sm text-muted-foreground">{description}</p>}
+        {description && <p className="mt-0.5 pl-3 text-xs text-muted-foreground sm:text-sm">{description}</p>}
       </div>
       {href && (
         <Link
           href={href}
-          className="mt-0.5 inline-flex shrink-0 items-center gap-0.5 text-sm font-semibold text-foreground hover:underline"
+          className="inline-flex shrink-0 items-center gap-0.5 text-xs font-semibold text-foreground hover:underline sm:text-sm"
         >
           {linkLabel}
           <ChevronRight className="size-4 text-primary" aria-hidden="true" />
@@ -108,18 +120,18 @@ export function SectionHeader({
 
 export function HomeHero({ districts }: { districts: DistrictSummary[] }) {
   return (
-    <section className="mx-auto max-w-content px-4 pt-4 sm:px-6 sm:pt-6">
+    <section className="mx-auto max-w-content px-3 pt-3 sm:px-6 sm:pt-5">
       <div className="relative isolate overflow-hidden rounded-xl bg-black text-white">
         <MediaBackground photo={heroPhoto} video={heroVideo} tint="bg-black/55" priority />
-        <div className="px-5 py-6 sm:px-10 sm:py-12">
-          <h1 className="font-display text-[1.9rem] font-extrabold leading-[1.1] tracking-tight sm:text-5xl">
+        <div className="px-4 py-5 sm:px-10 sm:py-10">
+          <h1 className="font-display text-[1.75rem] font-extrabold leading-[1.1] tracking-tight sm:text-5xl">
             Buy. Rent. Invest.
             <span className="block text-brand-gold">In Abuja.</span>
           </h1>
-          <p className="mt-2 max-w-md text-sm text-white/85 sm:mt-3 sm:text-base">
+          <p className="mt-1.5 max-w-md text-[0.8rem] leading-snug text-white/85 sm:mt-3 sm:text-base">
             Homes, apartments, offices and land across the Federal Capital Territory.
           </p>
-          <HeroSearch districts={districts} className="mt-4 sm:mt-6" />
+          <HeroSearch districts={districts} className="mt-3 sm:mt-6" />
         </div>
       </div>
     </section>
@@ -164,18 +176,18 @@ export function AdBanners() {
     },
   ];
   return (
-    <section aria-label="Offers" className="mx-auto mt-4 max-w-content px-4 sm:mt-6 sm:px-6">
-      <ul className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-3 sm:gap-4 sm:overflow-visible sm:px-0 [&::-webkit-scrollbar]:hidden">
+    <section aria-label="Offers" className="mx-auto mt-3 max-w-content px-3 sm:mt-5 sm:px-6">
+      <ul className="-mx-3 flex snap-x snap-mandatory scroll-px-3 gap-2.5 overflow-x-auto px-3 pb-1 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-3 sm:gap-5 sm:overflow-visible sm:px-0 [&::-webkit-scrollbar]:hidden">
         {ads.map(({ href, icon: Icon, kicker, title, cta, style, kickerStyle, ctaStyle }) => (
-          <li key={kicker} className="w-[85%] shrink-0 snap-start sm:w-auto">
+          <li key={kicker} className="w-[78%] shrink-0 snap-start sm:w-auto">
             <Link
               href={href}
-              className={cn("relative flex h-full min-h-36 flex-col overflow-hidden rounded-xl p-5 shadow-card", style)}
+              className={cn("relative flex h-full min-h-28 flex-col overflow-hidden rounded-xl p-4 shadow-card sm:min-h-36 sm:p-5", style)}
             >
-              <Icon aria-hidden="true" className="absolute -bottom-4 -right-3 size-28 opacity-15" />
-              <span className={cn("text-xs font-semibold uppercase tracking-[0.14em]", kickerStyle)}>{kicker}</span>
-              <span className="mt-1.5 max-w-[15rem] font-display text-xl font-bold leading-snug">{title}</span>
-              <span className={cn("mt-auto inline-flex w-fit items-center gap-1 rounded-full px-3.5 py-1.5 text-sm font-semibold", ctaStyle, "mt-4")}>
+              <Icon aria-hidden="true" className="absolute -bottom-3 -right-2 size-20 opacity-15 sm:size-28" />
+              <span className={cn("text-[0.65rem] font-semibold uppercase tracking-[0.14em] sm:text-xs", kickerStyle)}>{kicker}</span>
+              <span className="mt-1 max-w-[14rem] font-display text-base font-bold leading-snug sm:text-xl">{title}</span>
+              <span className={cn("mt-3 inline-flex w-fit items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold sm:px-3.5 sm:py-1.5 sm:text-sm", ctaStyle)}>
                 {cta} <ArrowRight className="size-4" aria-hidden="true" />
               </span>
             </Link>
@@ -195,33 +207,42 @@ const PACKAGE_NAMES: Record<number, string> = { 2: "Two million", 5: "Five milli
 
 export function PricePackages({ counts }: { counts: Record<number, number | null> }) {
   return (
-    <HomeSection
-      title="Affordable property packages"
-      description="Rent or buy within your budget"
-      href={propertiesHref({ sort: "price_asc" })}
-    >
-      <ul className="grid grid-cols-3 gap-2.5 sm:gap-4">
-        {PRICE_PACKAGES.map((amount) => {
-          const count = counts[amount];
-          const millions = amount / 1_000_000;
-          return (
-            <li key={amount}>
-              <Link
-                href={propertiesHref({ maxPrice: amount, sort: "price_asc" })}
-                className="flex h-full flex-col rounded-lg border border-primary/30 bg-primary/10 p-3 transition-colors hover:border-primary sm:p-5"
-              >
-                <span className="text-[0.7rem] font-semibold uppercase tracking-wide text-muted-foreground sm:text-xs">Under</span>
-                <span className="font-display text-2xl font-extrabold leading-tight sm:text-4xl">{formatNairaCompact(amount)}</span>
-                <span className="mt-1 text-xs font-semibold sm:text-sm">{PACKAGE_NAMES[millions] ?? `₦${millions}M`} package</span>
-                {count !== null && count !== undefined && (
-                  <span className="mt-2 text-xs text-muted-foreground">{pluralize(count, "property", "properties")}</span>
-                )}
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
-    </HomeSection>
+    <section aria-labelledby="packages-heading" className="mx-auto mt-3 max-w-content px-3 sm:mt-5 sm:px-6">
+      <div className="rounded-xl border border-primary/40 bg-primary/15 p-3 shadow-card sm:p-5">
+        <div className="flex items-start gap-3">
+          <span className="grid size-10 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground sm:size-12">
+            <Home className="size-5 sm:size-6" aria-hidden="true" />
+          </span>
+          <div className="min-w-0">
+            <h2 id="packages-heading" className="text-base font-bold sm:text-xl">
+              Affordable property deals
+            </h2>
+            <p className="text-xs text-muted-foreground sm:text-sm">Own or rent a home from as low as ₦2 million.</p>
+          </div>
+        </div>
+        <ul className="mt-3 grid grid-cols-3 gap-2 sm:mt-4 sm:gap-4">
+          {PRICE_PACKAGES.map((amount) => {
+            const count = counts[amount];
+            const millions = amount / 1_000_000;
+            return (
+              <li key={amount}>
+                <Link
+                  href={propertiesHref({ maxPrice: amount, sort: "price_asc" })}
+                  className="flex h-full flex-col rounded-lg bg-card p-2.5 text-center shadow-card transition-colors hover:ring-2 hover:ring-primary sm:p-4"
+                >
+                  <span className="text-[0.65rem] font-semibold uppercase tracking-wide text-muted-foreground">Under</span>
+                  <span className="font-display text-lg font-extrabold leading-tight sm:text-3xl">{formatNairaCompact(amount)}</span>
+                  <span className="text-[0.7rem] font-semibold leading-tight sm:text-sm">{PACKAGE_NAMES[millions] ?? `₦${millions}M`} package</span>
+                  {count !== null && count !== undefined && (
+                    <span className="mt-1 text-[0.65rem] text-muted-foreground sm:text-xs">{pluralize(count, "property", "properties")}</span>
+                  )}
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    </section>
   );
 }
 
@@ -232,26 +253,24 @@ export function PricePackages({ counts }: { counts: Record<number, number | null
 const categories = [
   { icon: Home, label: "Buy", href: propertiesHref({ listing: "sale" }) },
   { icon: KeyRound, label: "Rent", href: propertiesHref({ listing: "rent" }) },
-  { icon: LandPlot, label: "Land", href: propertiesHref({ category: "land" }) },
   { icon: BedDouble, label: "Short-let", href: propertiesHref({ listing: "rent", period: "day" }) },
-  { icon: Building, label: "Commercial", href: propertiesHref({ category: "commercial" }) },
   { icon: Gem, label: "Luxury", href: propertiesHref({ listing: "sale", minPrice: 300_000_000, sort: "price_desc" }) },
 ];
 
 export function BrowseCategories() {
   return (
-    <HomeSection title="Browse by categories">
-      <ul className="grid grid-cols-3 gap-2.5 sm:grid-cols-6 sm:gap-4">
+    <HomeSection title="Browse by categories" href="/properties">
+      <ul className="grid grid-cols-4 gap-2 sm:gap-4">
         {categories.map(({ icon: Icon, label, href }) => (
           <li key={label}>
             <Link
               href={href}
-              className="flex aspect-square flex-col items-center justify-center gap-2 rounded-lg bg-primary/10 p-2 text-center transition-colors hover:bg-primary/20 sm:aspect-auto sm:py-5"
+              className="flex flex-col items-center justify-center gap-1.5 rounded-lg bg-primary/10 px-1 py-2.5 text-center transition-colors hover:bg-primary/20 sm:py-4"
             >
-              <span className="grid size-11 place-items-center rounded-full bg-card shadow-card">
-                <Icon className="size-5 text-primary" aria-hidden="true" />
+              <span className="grid size-9 place-items-center rounded-full bg-card shadow-card sm:size-11">
+                <Icon className="size-[1.1rem] text-primary sm:size-5" aria-hidden="true" />
               </span>
-              <span className="text-sm font-semibold">{label}</span>
+              <span className="text-xs font-semibold sm:text-sm">{label}</span>
             </Link>
           </li>
         ))}
@@ -267,20 +286,19 @@ export function BrowseCategories() {
 export function HotDeals({ deals, favouriteIds }: { deals: PropertyCardData[]; favouriteIds?: ReadonlySet<string> }) {
   if (deals.length === 0) return null;
   return (
-    <section className="mx-auto mt-4 max-w-content px-4 sm:mt-6 sm:px-6">
+    <section className="mx-auto mt-3 max-w-content px-3 sm:mt-5 sm:px-6">
       <div className="overflow-hidden rounded-xl bg-card shadow-card">
-        <div className="flex items-center justify-between gap-4 bg-primary px-4 py-3 text-black sm:px-6">
-          <h2 className="flex items-center gap-2 text-lg font-bold sm:text-2xl">
-            <Flame className="size-5 sm:size-6" aria-hidden="true" />
+        <div className="flex items-center justify-between gap-3 bg-primary px-3 py-2.5 text-black sm:px-5 sm:py-3">
+          <h2 className="flex items-center gap-2 text-base font-bold sm:text-xl">
+            <Flame className="size-5" aria-hidden="true" />
             Hot deals
           </h2>
-          <Link href="/properties" className="inline-flex items-center gap-0.5 text-sm font-semibold hover:underline">
+          <Link href="/properties" className="inline-flex items-center gap-0.5 text-xs font-semibold hover:underline sm:text-sm">
             See all <ChevronRight className="size-4" aria-hidden="true" />
           </Link>
         </div>
-        <div className="p-4 sm:p-6">
-          <p className="mb-4 text-sm text-muted-foreground">Offers checked by the OCHWORLD team, to rent or buy.</p>
-          <PropertyGrid properties={deals} favouriteIds={favouriteIds} layout="row" />
+        <div className="p-3 sm:p-5">
+          <PropertyGrid properties={deals} favouriteIds={favouriteIds} layout="row" compact />
         </div>
       </div>
     </section>
@@ -298,25 +316,25 @@ export function DistrictRatingsStrip({ rated, fallback }: { rated: RatedDistrict
       : fallback.slice(0, 4).map((d) => ({ name: d.name, slug: d.slug, score: null }));
   if (items.length === 0) return null;
   return (
-    <HomeSection title="District ratings" description="Rated by the OCHWORLD team" href="/areas#districts">
-      <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 sm:gap-4">
+    <HomeSection paired title="District ratings" href="/areas#districts">
+      <ul className="grid grid-cols-4 gap-2">
         {items.map((d) => (
           <li key={d.slug}>
             <Link
               href={`/areas/${d.slug}`}
-              className="flex h-full flex-col items-center rounded-lg border p-4 text-center transition-colors hover:border-primary"
+              className="flex h-full flex-col items-center rounded-lg border px-1 py-2.5 text-center transition-colors hover:border-primary"
             >
-              <span className="grid size-10 place-items-center rounded-full bg-primary/10">
-                <Landmark className="size-5 text-primary" aria-hidden="true" />
+              <span className="grid size-8 place-items-center rounded-full bg-primary/10 sm:size-9">
+                <Landmark className="size-4 text-primary" aria-hidden="true" />
               </span>
-              <span className="mt-2 font-semibold">{d.name}</span>
+              <span className="mt-1.5 line-clamp-2 text-[0.7rem] font-semibold leading-tight sm:text-xs">{d.name}</span>
               {d.score !== null ? (
-                <span className="mt-0.5 inline-flex items-center gap-1 text-sm font-semibold" aria-label={`Rated ${d.score} out of 5`}>
+                <span className="mt-0.5 inline-flex items-center gap-0.5 text-xs font-semibold" aria-label={`Rated ${d.score} out of 5`}>
                   {d.score.toFixed(1)}
-                  <Star className="size-4 fill-primary text-primary" aria-hidden="true" />
+                  <Star className="size-3 fill-primary text-primary" aria-hidden="true" />
                 </span>
               ) : (
-                <span className="mt-0.5 text-xs text-muted-foreground">Rating coming soon</span>
+                <span className="mt-0.5 text-[0.65rem] text-muted-foreground">Soon</span>
               )}
             </Link>
           </li>
@@ -338,30 +356,28 @@ export function PropertySupport({ services }: { services: LegalServiceSummary[] 
       href: "/legal-services",
       title: "Legal services",
       text: "Title checks, documents, tenancy and land matters with a property lawyer",
-      icon: <Scale className="size-5" aria-hidden="true" />,
+      icon: <Scale className="size-4" aria-hidden="true" />,
     },
     ...property.map((s) => ({
       key: s.slug,
       href: `/legal-services/${s.slug}`,
       title: s.title,
       text: s.summary,
-      icon: <LegalIcon name={s.icon} className="size-5" />,
+      icon: <LegalIcon name={s.icon} className="size-4" />,
     })),
   ];
   return (
-    <HomeSection title="Legal & property support" href="/legal-services">
-      <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 sm:gap-4">
+    <HomeSection paired title="Legal & property support" href="/legal-services">
+      <ul className="grid grid-cols-4 gap-2">
         {tiles.map((t) => (
           <li key={t.key}>
             <Link
               href={t.href}
-              className="flex h-full flex-col gap-3 rounded-lg border p-4 transition-colors hover:border-primary"
+              title={t.text}
+              className="flex h-full flex-col items-center gap-1.5 rounded-lg border px-1 py-2.5 text-center transition-colors hover:border-primary"
             >
-              <span className="grid size-10 place-items-center rounded-lg bg-primary text-primary-foreground">{t.icon}</span>
-              <span>
-                <span className="block text-sm font-semibold sm:text-base">{t.title}</span>
-                <span className="mt-1 line-clamp-2 hidden text-sm text-muted-foreground sm:block">{t.text}</span>
-              </span>
+              <span className="grid size-8 place-items-center rounded-lg bg-primary text-primary-foreground sm:size-9">{t.icon}</span>
+              <span className="text-[0.7rem] font-semibold leading-tight sm:text-xs">{t.title}</span>
             </Link>
           </li>
         ))}
@@ -378,34 +394,33 @@ export function PopularDistricts({ districts }: { districts: DistrictSummary[] }
   const popular = [...districts]
     .filter((d) => d.listingCount > 0)
     .sort((a, b) => b.listingCount - a.listingCount)
-    .slice(0, 8);
+    .slice(0, 4);
   if (popular.length === 0) return null;
 
   return (
-    <HomeSection title="Popular areas" href="/areas" linkLabel="Explore Abuja">
-      <ul className="grid grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-4">
+    <HomeSection paired title="Popular areas" href="/areas" linkLabel="Explore Abuja">
+      <ul className="grid grid-cols-4 gap-2">
         {popular.map((d) => {
           const photo = districtPhoto(d.slug);
           return (
             <li key={d.slug}>
               <Link
                 href={propertiesHref({ district: d.slug })}
-                className="group relative block aspect-[4/3] overflow-hidden rounded-lg bg-muted"
+                className="group relative block aspect-square overflow-hidden rounded-lg bg-muted"
               >
                 {photo ? (
                   <Image
                     src={photo}
                     alt=""
                     fill
-                    sizes="(min-width: 1024px) 25vw, 50vw"
+                    sizes="(min-width: 768px) 12vw, 25vw"
                     className="object-cover transition-transform duration-500 group-hover:scale-[1.04]"
                   />
                 ) : (
                   <MapPin className="absolute left-1/2 top-[38%] size-6 -translate-x-1/2 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
                 )}
-                <span className="absolute inset-x-0 bottom-0 bg-black/60 px-3 py-2 text-white">
-                  <span className="block font-semibold leading-tight">{d.name}</span>
-                  <span className="block text-xs text-white/80">{pluralize(d.listingCount, "listing")}</span>
+                <span className="absolute inset-x-0 bottom-0 bg-black/60 px-1.5 py-1 text-white">
+                  <span className="block truncate text-[0.7rem] font-semibold leading-tight sm:text-xs">{d.name}</span>
                 </span>
               </Link>
             </li>
@@ -427,24 +442,26 @@ export function Landmarks() {
     (a): a is (typeof ATTRACTIONS)[number] & { districtSlug: string } => Boolean(a?.districtSlug)
   );
   return (
-    <HomeSection title="Properties near landmarks" href="/areas/attractions" linkLabel="All landmarks">
-      <ul className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-4 sm:gap-4 sm:overflow-visible sm:px-0 [&::-webkit-scrollbar]:hidden">
+    <HomeSection paired title="Properties near landmarks" href="/areas/attractions">
+      <ul className="-mx-3 flex snap-x snap-mandatory scroll-px-3 gap-2.5 overflow-x-auto px-3 pb-1 [scrollbar-width:none] sm:-mx-5 sm:scroll-px-5 sm:px-5 [&::-webkit-scrollbar]:hidden">
         {landmarks.map((a) => {
           const photo = districtPhoto(a.districtSlug);
           return (
-            <li key={a.name} className="w-[70%] shrink-0 snap-start sm:w-auto">
+            <li key={a.name} className="w-[88%] shrink-0 snap-start">
               <Link
                 href={propertiesHref({ district: a.districtSlug })}
-                className="group relative flex aspect-[4/3] flex-col justify-end overflow-hidden rounded-lg bg-black p-3 text-white"
+                className="group flex h-24 overflow-hidden rounded-lg border transition-colors hover:border-primary sm:h-28"
               >
-                {photo && (
-                  <Image src={photo} alt="" fill sizes="(min-width: 640px) 25vw, 70vw" className="object-cover opacity-80 transition-transform duration-500 group-hover:scale-[1.04]" />
-                )}
-                <span aria-hidden="true" className="absolute inset-0 bg-black/45" />
-                <span className="relative text-xs text-white/80">Properties near</span>
-                <span className="relative font-display text-lg font-bold leading-tight">{a.name}</span>
-                <span className="relative mt-2 inline-flex w-fit items-center gap-1 rounded-full bg-primary px-3 py-1 text-xs font-semibold text-primary-foreground">
-                  Explore <ArrowRight className="size-3.5" aria-hidden="true" />
+                <span className="relative w-[45%] shrink-0 bg-muted">
+                  {photo && <Image src={photo} alt="" fill sizes="(min-width: 768px) 20vw, 40vw" className="object-cover" />}
+                </span>
+                <span className="flex min-w-0 flex-col justify-center gap-1.5 px-3">
+                  <span className="text-xs leading-tight text-muted-foreground">
+                    Properties near <span className="block text-sm font-semibold text-foreground">{a.name}</span>
+                  </span>
+                  <span className="inline-flex w-fit items-center gap-1 rounded-full bg-primary px-2.5 py-0.5 text-xs font-semibold text-primary-foreground">
+                    Explore <ArrowRight className="size-3" aria-hidden="true" />
+                  </span>
                 </span>
               </Link>
             </li>
@@ -470,23 +487,23 @@ function initials(name: string) {
 
 export function PremiumPartners({ partners }: { partners: PartnerSummary[] }) {
   return (
-    <HomeSection title="Premium partners" href={partners.length > 0 ? "/agents" : undefined}>
+    <HomeSection paired title="Premium partners" href={partners.length > 0 ? "/agents" : undefined}>
       {partners.length > 0 ? (
-        <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 sm:gap-4">
+        <ul className="grid grid-cols-4 gap-2">
           {partners.map((p) => (
             <li key={p.slug}>
               <Link
                 href={propertiesHref({ agency: p.slug })}
-                className="flex h-20 items-center justify-center gap-3 rounded-lg border px-3 transition-colors hover:border-primary"
+                className="flex h-16 flex-col items-center justify-center gap-1 rounded-lg border px-1 text-center transition-colors hover:border-primary sm:h-20 sm:flex-row sm:gap-2 sm:px-2"
               >
                 {p.logoUrl ? (
                   <Image src={p.logoUrl} alt={p.name} width={140} height={48} className="max-h-12 w-auto object-contain" />
                 ) : (
                   <>
-                    <span className="grid size-10 shrink-0 place-items-center rounded-full bg-black text-sm font-bold text-brand-gold">
+                    <span className="grid size-8 shrink-0 place-items-center rounded-full bg-black text-xs font-bold text-brand-gold">
                       {initials(p.name)}
                     </span>
-                    <span className="line-clamp-2 text-sm font-semibold">{p.name}</span>
+                    <span className="line-clamp-1 text-[0.7rem] font-semibold sm:line-clamp-2 sm:text-sm">{p.name}</span>
                   </>
                 )}
               </Link>
@@ -494,21 +511,21 @@ export function PremiumPartners({ partners }: { partners: PartnerSummary[] }) {
           ))}
         </ul>
       ) : (
-        <div className="flex flex-col items-start gap-4 rounded-lg border border-dashed border-primary/60 bg-primary/5 p-5 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-center justify-between gap-3 rounded-lg border border-dashed border-primary/60 bg-primary/5 p-3 sm:p-5">
           <div className="flex items-start gap-3">
-            <span className="grid size-10 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground">
-              <Crown className="size-5" aria-hidden="true" />
+            <span className="grid size-9 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground">
+              <Crown className="size-4" aria-hidden="true" />
             </span>
             <div>
-              <p className="font-semibold">Become a premium partner</p>
-              <p className="text-sm text-muted-foreground">
+              <p className="text-sm font-semibold">Become a premium partner</p>
+              <p className="hidden text-sm text-muted-foreground sm:block">
                 Developers, agencies and property businesses: get your brand in front of buyers across Abuja.
               </p>
             </div>
           </div>
           <a
             href={`https://wa.me/${siteConfig.whatsapp}?text=${encodeURIComponent("Hello OCHWORLD, I'd like to become a premium partner.")}`}
-            className="inline-flex shrink-0 items-center gap-2 rounded-md bg-black px-4 py-2.5 text-sm font-semibold text-white hover:bg-black/85"
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-black px-3 py-2 text-xs font-semibold text-white hover:bg-black/85 sm:px-4 sm:py-2.5 sm:text-sm"
           >
             <Handshake className="size-4" aria-hidden="true" /> Talk to us
           </a>
@@ -524,15 +541,15 @@ export function PremiumPartners({ partners }: { partners: PartnerSummary[] }) {
 
 export function ListPropertyCta() {
   return (
-    <section className="mx-auto mt-4 max-w-content px-4 sm:mt-6 sm:px-6">
-      <div className="flex flex-col items-start justify-between gap-5 rounded-xl bg-black p-6 text-white sm:flex-row sm:items-center sm:p-10">
-        <div className="flex items-start gap-4">
-          <span className="grid size-12 shrink-0 place-items-center rounded-full border border-primary/60">
-            <Home className="size-6 text-brand-gold" aria-hidden="true" />
+    <section className="mx-auto mt-3 max-w-content px-3 sm:mt-5 sm:px-6">
+      <div className="flex flex-col items-start justify-between gap-4 rounded-xl bg-black p-4 text-white sm:flex-row sm:items-center sm:p-8">
+        <div className="flex items-start gap-3">
+          <span className="grid size-10 shrink-0 place-items-center rounded-full border border-primary/60 sm:size-12">
+            <Home className="size-5 text-brand-gold sm:size-6" aria-hidden="true" />
           </span>
           <div>
-            <h2 className="text-xl font-bold sm:text-2xl">Have a property to sell or rent?</h2>
-            <p className="mt-1 max-w-lg text-sm text-white/75 sm:text-base">
+            <h2 className="text-base font-bold sm:text-2xl">Have a property to sell or rent?</h2>
+            <p className="mt-0.5 max-w-lg text-xs text-white/75 sm:text-base">
               List it on OCHWORLD and reach buyers and tenants searching in Abuja every day.
             </p>
             <a href={`tel:${siteConfig.phone}`} className="mt-2 inline-flex items-center gap-1.5 text-sm text-white/75 hover:text-white">
@@ -542,7 +559,7 @@ export function ListPropertyCta() {
         </div>
         <Link
           href="/list-property"
-          className="inline-flex shrink-0 items-center gap-2 rounded-md bg-primary px-5 py-3 font-semibold text-primary-foreground hover:bg-primary/90"
+          className="inline-flex w-full shrink-0 items-center justify-center gap-2 rounded-md bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground hover:bg-primary/90 sm:w-auto sm:py-3 sm:text-base"
         >
           List your property <ArrowRight className="size-4" aria-hidden="true" />
         </Link>

@@ -43,7 +43,7 @@ export function FeaturedPropertiesView({
   return (
     <FeaturedShell>
       {properties.length > 0 ? (
-        <PropertyGrid properties={properties} favouriteIds={favouriteIds} layout="row" />
+        <PropertyGrid properties={properties} favouriteIds={favouriteIds} layout="row" compact />
       ) : (
         <EmptyState
           icon={Building2}

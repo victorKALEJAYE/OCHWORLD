@@ -49,6 +49,7 @@ Done
 - New order: Your dream home, offer banners (dream home, no agency fee from landlords, developers), price packages (under ₦2M / ₦5M / ₦10M), categories (Buy, Rent, Land, Short-let, Commercial, Luxury), hot deals, district ratings, legal & property support, popular areas, landmarks, premium partners, list a property.
 - Database (migration 11): short-let rent per night, admin-only hot-deal labels, premium partners flag, three property-support services (mortgage assistance, property inspection, property management).
 - Contact number 0705 030 8648 (call/WhatsApp) in footer, menu and the list-a-property banner.
+- Mobile tidy-up from the owner's mockup (29 Nov, evening): app navigation (Home, Explore, List, Saved, Account) as a bottom bar on phones and a left rail on laptops; compact two-per-screen property cards; categories cut to Buy, Rent, Short-let, Luxury; affordable deals as one gold banner; ratings, support, areas and landmarks as small tiles paired side by side on tablets and laptops.
 
 Remaining
 - Sign-in loading screen with an Abuja city centre picture and "Explore Abuja" (owner will share details).

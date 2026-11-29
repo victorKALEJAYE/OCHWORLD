@@ -5,6 +5,7 @@ import {
   BrowseCategories,
   DistrictRatingsStrip,
   HomeHero,
+  HomePair,
   HotDeals,
   Landmarks,
   ListPropertyCta,
@@ -53,7 +54,7 @@ export default async function HomePage() {
   const busiest = [...districts].sort((a, b) => b.listingCount - a.listingCount);
 
   return (
-    <main className="bg-muted pb-10 sm:pb-14">
+    <main className="bg-muted pb-6 sm:pb-12">
       <HomeHero districts={districts} />
       <Suspense fallback={<FeaturedPropertiesSkeleton />}>
         <FeaturedProperties />
@@ -62,11 +63,17 @@ export default async function HomePage() {
       <PricePackages counts={counts} />
       <BrowseCategories />
       <HotDeals deals={deals} favouriteIds={dealFavourites} />
-      <DistrictRatingsStrip rated={rated} fallback={busiest} />
-      <PropertySupport services={services} />
-      <PopularDistricts districts={districts} />
-      <Landmarks />
-      <PremiumPartners partners={partners} />
+      <HomePair>
+        <DistrictRatingsStrip rated={rated} fallback={busiest} />
+        <PropertySupport services={services} />
+      </HomePair>
+      <HomePair>
+        <PopularDistricts districts={districts} />
+        <Landmarks />
+      </HomePair>
+      <HomePair>
+        <PremiumPartners partners={partners} />
+      </HomePair>
       <ListPropertyCta />
     </main>
   );
