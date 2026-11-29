@@ -27,7 +27,7 @@ export function PropertyGrid({ properties, favouriteIds, layout = "grid", compac
   return (
     <ul
       className={cn(
-        compact ? "sm:grid sm:grid-cols-3 sm:gap-4 lg:grid-cols-4" : "sm:grid sm:grid-cols-2 sm:gap-6 lg:grid-cols-3",
+        compact ? "sm:grid sm:grid-cols-3 sm:gap-3 lg:grid-cols-4 xl:grid-cols-6" : "sm:grid sm:grid-cols-2 sm:gap-6 lg:grid-cols-3",
         row
           ? cn(
               "flex snap-x snap-mandatory overflow-x-auto pb-1 [scrollbar-width:none] sm:mx-0 sm:overflow-visible sm:px-0 sm:pb-0 [&::-webkit-scrollbar]:hidden",

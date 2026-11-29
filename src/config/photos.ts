@@ -42,3 +42,13 @@ export function districtPhoto(slug: string): string | undefined {
 export function legalPhoto(slug: string): string | undefined {
   return photos.legal?.[slug];
 }
+
+/**
+ * Homepage hero pictures, faded one into the next. Free under the Unsplash
+ * licence: National Mosque by Praise Godwin (unsplash.com/photos/1Gh2uanrnzA),
+ * National Christian Centre by David Kuko (unsplash.com/photos/7w9bjhspNGo).
+ */
+export const heroSlides = [
+  { src: "/images/hero/national-mosque.jpg", alt: "The golden dome of the National Mosque, Abuja", position: "center 40%" },
+  { src: "/images/hero/national-church.jpg", alt: "The spire of the National Christian Centre, Abuja", position: "center 45%" },
+];

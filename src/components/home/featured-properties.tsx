@@ -70,7 +70,7 @@ export function FeaturedPropertiesSkeleton() {
 
 function FeaturedShell({ children }: { children: React.ReactNode }) {
   return (
-    <HomeSection title="Your dream home" description="Hand-picked homes across Abuja" href="/properties">
+    <HomeSection header="strip" title="Your dream home" href="/properties">
       {children}
     </HomeSection>
   );

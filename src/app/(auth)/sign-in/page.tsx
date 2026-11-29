@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { AuthShell } from "@/components/auth/auth-shell";
 import { SignInForm } from "@/components/auth/sign-in-form";
 import { safeNextPath } from "@/lib/validations/auth";
 
@@ -15,5 +16,9 @@ export default async function SignInPage({
   searchParams: Promise<{ next?: string; error?: string }>;
 }) {
   const { next, error } = await searchParams;
-  return <SignInForm next={safeNextPath(next)} initialError={error ? errorMessages[error] ?? errorMessages.auth : undefined} />;
+  return (
+    <AuthShell lead="Welcome" accent="back" subtitle="Sign in to save homes and manage your enquiries.">
+      <SignInForm next={safeNextPath(next)} initialError={error ? errorMessages[error] ?? errorMessages.auth : undefined} />
+    </AuthShell>
+  );
 }

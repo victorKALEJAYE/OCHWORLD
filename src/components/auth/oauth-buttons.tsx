@@ -18,9 +18,11 @@ type OAuthButtonsProps = {
   next?: string;
   disabled?: boolean;
   onError: (message: string) => void;
+  /** "Continue with Google" instead of "Google" (when there is room). */
+  long?: boolean;
 };
 
-export function OAuthButtons({ next = "/dashboard", disabled, onError }: OAuthButtonsProps) {
+export function OAuthButtons({ next = "/dashboard", disabled, onError, long = false }: OAuthButtonsProps) {
   const [pending, setPending] = React.useState<Provider | null>(null);
 
   async function signInWith(provider: Provider) {
@@ -47,10 +49,12 @@ export function OAuthButtons({ next = "/dashboard", disabled, onError }: OAuthBu
           type="button"
           variant="outline"
           size="lg"
+          className={long ? "h-12 rounded-xl px-2 text-[0.8rem] sm:text-sm" : undefined}
           disabled={disabled || pending !== null}
           onClick={() => signInWith(id)}
         >
           {pending === id ? <Loader2 className="animate-spin" /> : <Icon className="size-5" />}
+          {long && <span className="hidden min-[380px]:inline">Continue with</span>}
           {label}
         </Button>
       ))}

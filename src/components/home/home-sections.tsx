@@ -17,11 +17,12 @@ import {
   Scale,
   Star,
 } from "lucide-react";
+import { HeroSlideshow } from "@/components/brand/hero-slideshow";
 import { MediaBackground } from "@/components/brand/media-background";
 import { LegalIcon } from "@/components/legal/legal-icon";
 import { PropertyGrid } from "@/components/property/property-grid";
 import { HeroSearch } from "@/components/search/hero-search";
-import { districtPhoto, heroPhoto, heroVideo } from "@/config/photos";
+import { districtPhoto, heroPhoto, heroSlides, heroVideo } from "@/config/photos";
 import { siteConfig } from "@/config/site";
 import { ATTRACTIONS } from "@/content/explore/attractions";
 import type { RatedDistrict } from "@/lib/explore/queries";
@@ -50,6 +51,7 @@ export function HomeSection({
   children,
   className,
   paired = false,
+  header = "plain",
 }: {
   title: string;
   href?: string;
@@ -59,13 +61,31 @@ export function HomeSection({
   className?: string;
   /** Inside a <HomePair>: no outer page margins of its own. */
   paired?: boolean;
+  /** "strip": title on a black bar across the top of the card (like Jumia's coloured section bars). */
+  header?: "plain" | "strip";
 }) {
-  const card = (
-    <div className={cn("h-full rounded-xl bg-card p-3 shadow-card sm:p-5", paired && className)}>
-      <SectionHeader title={title} href={href} linkLabel={linkLabel} description={description} />
-      {children}
-    </div>
-  );
+  const card =
+    header === "strip" ? (
+      <div className={cn("h-full overflow-hidden rounded-xl bg-card shadow-card", paired && className)}>
+        <div className="flex items-center justify-between gap-3 bg-black px-3 py-2.5 text-white sm:px-5 sm:py-3">
+          <h2 className="flex items-center gap-2 text-base font-bold sm:text-xl">
+            <span aria-hidden="true" className="h-4 w-1 shrink-0 rounded-full bg-primary sm:h-5" />
+            {title}
+          </h2>
+          {href && (
+            <Link href={href} className="inline-flex items-center gap-0.5 text-xs font-semibold text-brand-gold hover:underline sm:text-sm">
+              {linkLabel} <ChevronRight className="size-4" aria-hidden="true" />
+            </Link>
+          )}
+        </div>
+        <div className="p-3 sm:p-5">{children}</div>
+      </div>
+    ) : (
+      <div className={cn("h-full rounded-xl bg-card p-3 shadow-card sm:p-5", paired && className)}>
+        <SectionHeader title={title} href={href} linkLabel={linkLabel} description={description} />
+        {children}
+      </div>
+    );
   if (paired) return <section className="min-w-0">{card}</section>;
   return <section className={cn("mx-auto mt-3 max-w-content px-3 sm:mt-5 sm:px-6", className)}>{card}</section>;
 }
@@ -121,7 +141,12 @@ export function HomeHero({ districts }: { districts: DistrictSummary[] }) {
   return (
     <section className="mx-auto max-w-content px-3 pt-3 sm:px-6 sm:pt-5">
       <div className="relative isolate overflow-hidden rounded-xl bg-black text-white">
-        <MediaBackground photo={heroPhoto} video={heroVideo} tint="bg-black/55" priority />
+        {/* The owner's own video wins if set; otherwise the Mosque / National Church slideshow. */}
+        {heroVideo ? (
+          <MediaBackground photo={heroPhoto} video={heroVideo} tint="bg-black/55" priority />
+        ) : (
+          <HeroSlideshow slides={heroSlides} tint="bg-black/45" />
+        )}
         <div className="px-4 py-5 sm:px-8 sm:py-7">
           <h1 className="font-display text-[1.75rem] font-extrabold leading-[1.1] tracking-tight sm:text-4xl">
             Buy. Rent. Invest.
@@ -207,16 +232,16 @@ const PACKAGE_NAMES: Record<number, string> = { 2: "Two million", 5: "Five milli
 export function PricePackages({ counts }: { counts: Record<number, number | null> }) {
   return (
     <section aria-labelledby="packages-heading" className="mx-auto mt-3 max-w-content px-3 sm:mt-5 sm:px-6">
-      <div className="rounded-xl border border-primary/40 bg-primary/15 p-3 shadow-card sm:p-5">
+      <div className="rounded-xl bg-primary p-3 text-black shadow-card sm:p-5">
         <div className="flex items-start gap-3">
-          <span className="grid size-10 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground sm:size-12">
+          <span className="grid size-10 shrink-0 place-items-center rounded-full bg-black text-brand-gold sm:size-12">
             <Home className="size-5 sm:size-6" aria-hidden="true" />
           </span>
           <div className="min-w-0">
             <h2 id="packages-heading" className="text-base font-bold sm:text-xl">
               Affordable property deals
             </h2>
-            <p className="text-xs text-muted-foreground sm:text-sm">Own or rent a home from as low as ₦2 million.</p>
+            <p className="text-xs text-black/75 sm:text-sm">Own or rent a home from as low as ₦2 million.</p>
           </div>
         </div>
         <ul className="mt-3 grid grid-cols-3 gap-2 sm:mt-4 sm:gap-4">
@@ -227,7 +252,7 @@ export function PricePackages({ counts }: { counts: Record<number, number | null
               <li key={amount}>
                 <Link
                   href={propertiesHref({ maxPrice: amount, sort: "price_asc" })}
-                  className="flex h-full flex-col rounded-lg bg-card p-2.5 text-center shadow-card transition-colors hover:ring-2 hover:ring-primary sm:p-4"
+                  className="flex h-full flex-col rounded-lg bg-card p-2.5 text-center text-foreground shadow-card transition-colors hover:ring-2 hover:ring-black sm:p-4"
                 >
                   <span className="text-[0.65rem] font-semibold uppercase tracking-wide text-muted-foreground">Under</span>
                   <span className="font-display text-lg font-extrabold leading-tight sm:text-3xl">{formatNairaCompact(amount)}</span>
@@ -267,8 +292,8 @@ export function BrowseCategories() {
         {categories.map(({ icon: Icon, label, href }) => (
           <li key={label}>
             <Link href={href} className="group flex flex-col items-center gap-1.5 px-1 text-center">
-              <span className="grid size-11 place-items-center rounded-full bg-primary/15 transition-colors group-hover:bg-primary/30 sm:size-12">
-                <Icon className="size-5 text-foreground" aria-hidden="true" />
+              <span className="grid size-11 place-items-center rounded-full bg-primary text-primary-foreground shadow-card transition-transform group-hover:scale-105 sm:size-12">
+                <Icon className="size-5" aria-hidden="true" />
               </span>
               <span className="text-xs font-semibold sm:text-sm">{label}</span>
             </Link>

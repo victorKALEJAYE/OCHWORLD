@@ -41,7 +41,7 @@ export default async function HomePage() {
       console.error(error);
       return [];
     }),
-    getHotDeals(8),
+    getHotDeals(6),
     countListingsUpTo(PRICE_PACKAGES).catch((error) => {
       console.error(error);
       return {} as Record<number, number | null>;
@@ -54,7 +54,7 @@ export default async function HomePage() {
   const busiest = [...districts].sort((a, b) => b.listingCount - a.listingCount);
 
   return (
-    <main className="bg-muted pb-6 sm:pb-12">
+    <main className="bg-primary/[0.08] pb-6 sm:pb-12">
       <HomeHero districts={districts} />
       <BrowseCategories />
       <Suspense fallback={<FeaturedPropertiesSkeleton />}>
