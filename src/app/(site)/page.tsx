@@ -28,8 +28,8 @@ import type { DistrictSummary } from "@/lib/properties/types";
 
 /**
  * Homepage, in the owner's order (29 Nov 2026): compact hero with search, then
- * 1 your dream home (featured), 2 offer banners, 3 price packages,
- * 4 categories, 5 hot deals, 6 district ratings, 7 legal & property support,
+ * category circles, 1 your dream home (featured), 2 offer banners,
+ * 3 price packages, 5 hot deals, 6 district ratings, 7 legal & property support,
  * 8 popular areas, 9 landmarks, 10 premium partners, 11 list a property.
  * Visitors never need an account to browse.
  */
@@ -56,12 +56,12 @@ export default async function HomePage() {
   return (
     <main className="bg-muted pb-6 sm:pb-12">
       <HomeHero districts={districts} />
+      <BrowseCategories />
       <Suspense fallback={<FeaturedPropertiesSkeleton />}>
         <FeaturedProperties />
       </Suspense>
       <AdBanners />
       <PricePackages counts={counts} />
-      <BrowseCategories />
       <HotDeals deals={deals} favouriteIds={dealFavourites} />
       <HomePair>
         <DistrictRatingsStrip rated={rated} fallback={busiest} />

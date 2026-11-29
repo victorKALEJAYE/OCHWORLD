@@ -11,7 +11,6 @@ import {
   Handshake,
   Home,
   KeyRound,
-  Landmark,
   MapPin,
   Megaphone,
   Phone,
@@ -257,25 +256,26 @@ const categories = [
   { icon: Gem, label: "Luxury", href: propertiesHref({ listing: "sale", minPrice: 300_000_000, sort: "price_desc" }) },
 ];
 
+/**
+ * A strip of round category buttons straight under the hero (owner's mockup):
+ * no heading, thin dividers between items.
+ */
 export function BrowseCategories() {
   return (
-    <HomeSection title="Browse by categories" href="/properties">
-      <ul className="grid grid-cols-4 gap-2 sm:gap-4">
+    <nav aria-label="Browse by category" className="mx-auto mt-3 max-w-content px-3 sm:mt-4 sm:px-6">
+      <ul className="grid grid-cols-4 divide-x rounded-xl bg-card py-2.5 shadow-card sm:py-3">
         {categories.map(({ icon: Icon, label, href }) => (
           <li key={label}>
-            <Link
-              href={href}
-              className="flex flex-col items-center justify-center gap-1.5 rounded-lg bg-primary/10 px-1 py-2.5 text-center transition-colors hover:bg-primary/20 sm:py-4"
-            >
-              <span className="grid size-9 place-items-center rounded-full bg-card shadow-card sm:size-11">
-                <Icon className="size-[1.1rem] text-primary sm:size-5" aria-hidden="true" />
+            <Link href={href} className="group flex flex-col items-center gap-1.5 px-1 text-center">
+              <span className="grid size-11 place-items-center rounded-full bg-primary/15 transition-colors group-hover:bg-primary/30 sm:size-12">
+                <Icon className="size-5 text-foreground" aria-hidden="true" />
               </span>
               <span className="text-xs font-semibold sm:text-sm">{label}</span>
             </Link>
           </li>
         ))}
       </ul>
-    </HomeSection>
+    </nav>
   );
 }
 
@@ -309,37 +309,55 @@ export function HotDeals({ deals, favouriteIds }: { deals: PropertyCardData[]; f
 // 6. District ratings: 3 or 4 locations
 // ---------------------------------------------------------------------------
 
+/**
+ * A small ranked list (owner's mockup): #1 to #4 with a score bar. Scores are
+ * the team's average out of 5. Before anything is rated it lists the busiest
+ * districts as "Not rated yet".
+ */
 export function DistrictRatingsStrip({ rated, fallback }: { rated: RatedDistrict[]; fallback: DistrictSummary[] }) {
   const items =
     rated.length > 0
-      ? rated.map((d) => ({ name: d.name, slug: d.slug, score: d.score as number | null }))
+      ? rated.slice(0, 4).map((d) => ({ name: d.name, slug: d.slug, score: d.score as number | null }))
       : fallback.slice(0, 4).map((d) => ({ name: d.name, slug: d.slug, score: null }));
   if (items.length === 0) return null;
   return (
-    <HomeSection paired title="District ratings" href="/areas#districts">
-      <ul className="grid grid-cols-4 gap-2">
-        {items.map((d) => (
-          <li key={d.slug}>
-            <Link
-              href={`/areas/${d.slug}`}
-              className="flex h-full flex-col items-center rounded-lg border px-1 py-2.5 text-center transition-colors hover:border-primary"
-            >
-              <span className="grid size-8 place-items-center rounded-full bg-primary/10 sm:size-9">
-                <Landmark className="size-4 text-primary" aria-hidden="true" />
-              </span>
-              <span className="mt-1.5 line-clamp-2 text-[0.7rem] font-semibold leading-tight sm:text-xs">{d.name}</span>
-              {d.score !== null ? (
-                <span className="mt-0.5 inline-flex items-center gap-0.5 text-xs font-semibold" aria-label={`Rated ${d.score} out of 5`}>
-                  {d.score.toFixed(1)}
-                  <Star className="size-3 fill-primary text-primary" aria-hidden="true" />
+    <HomeSection paired title="District ratings" description="Top areas, rated by the OCHWORLD team" href="/areas#districts">
+      <ol className="space-y-1.5">
+        {items.map((d, i) => {
+          const top = i === 0 && d.score !== null;
+          return (
+            <li key={d.slug}>
+              <Link
+                href={`/areas/${d.slug}`}
+                className={cn(
+                  "flex items-center gap-3 rounded-lg border px-3 py-2 transition-colors",
+                  top ? "border-black bg-black text-white" : "hover:border-primary"
+                )}
+              >
+                <span className={cn("w-6 shrink-0 text-xs font-bold", top ? "text-white/70" : "text-muted-foreground")}>
+                  #{i + 1}
                 </span>
-              ) : (
-                <span className="mt-0.5 text-[0.65rem] text-muted-foreground">Soon</span>
-              )}
-            </Link>
-          </li>
-        ))}
-      </ul>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-semibold">{d.name}</span>
+                  <span className={cn("mt-1 block h-1.5 overflow-hidden rounded-full", top ? "bg-white/20" : "bg-muted")}>
+                    {d.score !== null && (
+                      <span className="block h-full rounded-full bg-primary" style={{ width: `${(d.score / 5) * 100}%` }} />
+                    )}
+                  </span>
+                </span>
+                {d.score !== null ? (
+                  <span className="shrink-0 font-display text-base font-extrabold" aria-label={`${d.score} out of 5`}>
+                    {d.score.toFixed(1)}
+                    <span className={cn("text-xs font-semibold", top ? "text-white/60" : "text-muted-foreground")}>/5</span>
+                  </span>
+                ) : (
+                  <span className="shrink-0 text-xs text-muted-foreground">Not rated yet</span>
+                )}
+              </Link>
+            </li>
+          );
+        })}
+      </ol>
     </HomeSection>
   );
 }
