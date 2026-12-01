@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Heart, Inbox, MessageSquare, Plus } from "lucide-react";
+import { ExternalLink, Heart, Inbox, MessageSquare, Plus } from "lucide-react";
 import { EnquiryStatusSelect } from "@/components/dashboard/enquiry-status-select";
 import { EmptyState } from "@/components/feedback/empty-state";
 import { PropertyGrid } from "@/components/property/property-grid";
@@ -54,31 +54,39 @@ export function OrganizationPanel({
   stats: OrganizationStats;
   enquiries: EnquirySummary[];
 }) {
+  const isLandlord = membership.type === "landlord";
+
   return (
     <div className="rounded-lg border bg-background shadow-card">
       <div className="flex flex-wrap items-start justify-between gap-4 border-b p-6">
         <div>
-          <p className="eyebrow">{ORGANIZATION_TYPE_LABELS[membership.type]}</p>
-          <h2 className="mt-1 text-2xl font-bold">{membership.name}</h2>
+          <p className="eyebrow">{isLandlord ? "Landlord account" : ORGANIZATION_TYPE_LABELS[membership.type]}</p>
+          <h2 className="mt-1 text-2xl font-bold">{isLandlord ? "Your properties" : membership.name}</h2>
+          {isLandlord && <p className="mt-1 text-sm text-muted-foreground">{membership.name}</p>}
         </div>
         <Badge variant="outline">Your role: {ROLE_LABELS[membership.role]}</Badge>
       </div>
 
       <dl className="grid grid-cols-3 divide-x border-b">
-        <Stat label="Published listings" value={stats.published} />
-        <Stat label="Drafts" value={stats.drafts} />
+        <Stat label={isLandlord ? "Live properties" : "Published listings"} value={stats.published} />
+        <Stat label={isLandlord ? "Property drafts" : "Drafts"} value={stats.drafts} />
         <Stat label="New enquiries" value={stats.newEnquiries} highlight={stats.newEnquiries > 0} />
       </dl>
 
       <div className="flex flex-wrap gap-2 border-b p-4 sm:px-6">
         <Button asChild size="sm">
           <Link href={`/dashboard/listings/new?org=${membership.id}`}>
-            <Plus /> Add a listing
+            <Plus /> {isLandlord ? "Add a property" : "Add a listing"}
           </Link>
         </Button>
         <Button asChild size="sm" variant="outline">
-          <Link href={`/dashboard/listings?org=${membership.id}`}>Manage listings</Link>
+          <Link href={`/dashboard/listings?org=${membership.id}`}>{isLandlord ? "Manage properties" : "Manage listings"}</Link>
         </Button>
+        {isLandlord && (
+          <Button asChild size="sm" variant="ghost">
+            <Link href={`/agents/${membership.slug}`} target="_blank" rel="noreferrer"><ExternalLink /> Preview profile</Link>
+          </Button>
+        )}
         <Button asChild size="sm" variant="ghost">
           <Link href={`/dashboard/team?org=${membership.id}`}>Team</Link>
         </Button>

@@ -27,6 +27,7 @@ type Props = {
 /** Property detail page body. Data is loaded by the route and passed in. */
 export function PropertyDetailView({ property, similar, viewer, saved, similarFavouriteIds }: Props) {
   const location = [property.address, property.district, "Abuja"].filter(Boolean).join(", ");
+  const contactLabel = property.organization.type === "landlord" ? "Contact the landlord" : "Contact the agent";
 
   return (
     <main className="mx-auto max-w-content px-4 pb-24 pt-4 sm:px-6 sm:pt-8 lg:pb-8">
@@ -107,7 +108,7 @@ export function PropertyDetailView({ property, similar, viewer, saved, similarFa
           <div id="contact" className="scroll-mt-20 space-y-6 rounded-lg border p-5 shadow-card sm:p-6">
             <OrganizationCard organization={property.organization} />
             <div className="border-t pt-6">
-              <h2 className="mb-4 text-lg font-bold">Contact the agent</h2>
+              <h2 className="mb-4 text-lg font-bold">{contactLabel}</h2>
               <EnquiryForm
                 propertyId={property.id}
                 propertyTitle={property.title}
@@ -124,7 +125,7 @@ export function PropertyDetailView({ property, similar, viewer, saved, similarFa
         </aside>
       </div>
 
-      <MobileContactBar price={formatPrice(property.price, property.rentPeriod)} targetId="contact" />
+      <MobileContactBar price={formatPrice(property.price, property.rentPeriod)} targetId="contact" label={contactLabel} />
 
       {similar.length > 0 && (
         <section className="mt-16 border-t pt-12">

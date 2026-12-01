@@ -417,6 +417,22 @@ export type Database = {
       };
     };
     Functions: {
+      record_property_view: {
+        Args: { property_uuid: string; visitor_uuid: string };
+        Returns: undefined;
+      };
+      get_listing_analytics: {
+        Args: { org_uuid: string };
+        Returns: { property_id: string; view_count: number; enquiry_count: number }[];
+      };
+      reorder_property_images: {
+        Args: { property_uuid: string; image_ids: string[] };
+        Returns: undefined;
+      };
+      bulk_set_listing_status: {
+        Args: { property_ids: string[]; next_status: ListingStatus };
+        Returns: number;
+      };
       complete_onboarding: {
         Args: { account_type: string; organization_name?: string; organization_phone?: string };
         Returns: string | null;

@@ -15,6 +15,7 @@ export default async function NewListingPage({ searchParams }: Props) {
   const { org } = await searchParams;
   const account = await requireOnboardedAccount("/dashboard/listings/new");
   const membership = activeMembership(account, org);
+  const isLandlord = membership.type === "landlord";
   const districts = await getDistrictOptions();
 
   return (
@@ -24,8 +25,12 @@ export default async function NewListingPage({ searchParams }: Props) {
       </Link>
       <DashboardPageHeader
         eyebrow={membership.name}
-        title="Add a listing"
-        description="Step 1 of 2: the details. You'll add photos next, then publish when you're ready."
+        title={isLandlord ? "Add a property" : "Add a listing"}
+        description={
+          isLandlord
+            ? "Step 1 of 2: add your property details. Upload photos next, then publish when you're ready."
+            : "Step 1 of 2: the details. You'll add photos next, then publish when you're ready."
+        }
       />
       <ListingForm organizationId={membership.id} districts={districts} />
     </div>

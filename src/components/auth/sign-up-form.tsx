@@ -24,9 +24,12 @@ import { signUpSchema, type SignUpValues } from "@/lib/validations/auth";
 
 export function SignUpForm({
   defaultAccountType = "seeker",
+  defaultOrganizationType = "agency",
   next,
 }: {
   defaultAccountType?: SignUpValues["accountType"];
+  /** Organization type to preselect after signup when a professional starts here. */
+  defaultOrganizationType?: "agency" | "landlord";
   /** Where to go after sign-up instead of onboarding, e.g. a team invitation. Must be a safe local path. */
   next?: string;
 }) {
@@ -55,7 +58,8 @@ export function SignUpForm({
 
   const password = watch("password");
   // Account type is only a starting point for onboarding; it grants nothing.
-  const onboardingPath = next ?? `/onboarding?type=${watch("accountType") === "agent" ? "agency" : "seeker"}`;
+  const onboardingType = watch("accountType") === "agent" ? defaultOrganizationType : "seeker";
+  const onboardingPath = next ?? `/onboarding?type=${onboardingType}`;
 
   async function onSubmit(values: SignUpValues) {
     setAlert(null);

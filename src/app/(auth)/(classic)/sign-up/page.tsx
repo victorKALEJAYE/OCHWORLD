@@ -7,14 +7,17 @@ export const metadata: Metadata = { title: "Create account" };
 type Props = { searchParams: Promise<{ type?: string; next?: string }> };
 
 /**
- * `?type=agent` (from "List a property") pre-selects the agent/landlord account type.
+ * `?type=agent` preselects agency onboarding; `?type=landlord` preselects
+ * landlord onboarding while using the shared professional signup form.
  * `?next=/invite/...` returns invited teammates to their invitation instead of onboarding.
  */
 export default async function SignUpPage({ searchParams }: Props) {
   const { type, next } = await searchParams;
+  const isProfessional = type === "agent" || type === "landlord";
   return (
     <SignUpForm
-      defaultAccountType={type === "agent" ? "agent" : "seeker"}
+      defaultAccountType={isProfessional ? "agent" : "seeker"}
+      defaultOrganizationType={type === "landlord" ? "landlord" : "agency"}
       next={next ? safeNextPath(next) : undefined}
     />
   );

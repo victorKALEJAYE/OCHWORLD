@@ -5,11 +5,11 @@ import { MessageSquare } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 /**
- * Phones and tablets: price and a "Contact agent" button pinned to the bottom
+ * Phones and tablets: price and a contact button pinned to the bottom
  * of the screen, so visitors don't have to scroll past the whole listing to
  * reach the form. Hides itself while the form (or the footer) is on screen.
  */
-export function MobileContactBar({ price, targetId }: { price: string; targetId: string }) {
+export function MobileContactBar({ price, targetId, label = "Contact agent" }: { price: string; targetId: string; label?: string }) {
   const [hidden, setHidden] = React.useState(false);
 
   React.useEffect(() => {
@@ -43,7 +43,7 @@ export function MobileContactBar({ price, targetId }: { price: string; targetId:
           className="inline-flex h-11 shrink-0 items-center gap-2 rounded-md bg-primary px-5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
         >
           <MessageSquare className="size-4" aria-hidden="true" />
-          Contact agent
+          {label}
         </a>
       </div>
     </div>

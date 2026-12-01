@@ -1,10 +1,15 @@
+"use client";
+
 import Image from "next/image";
 import Link from "next/link";
-import { Building2, ExternalLink, Pencil, Trash2 } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import { Building2, Copy, ExternalLink, Pencil, Trash2 } from "lucide-react";
+import { FormAlert, type AlertState } from "@/components/auth/form-alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { formatPrice } from "@/lib/format";
-import { deleteListing, setListingStatus } from "@/lib/listings/actions";
+import { bulkSetListingStatus, deleteListing, duplicateListing, setListingStatus } from "@/lib/listings/actions";
 import type { ListingStatus, ManagedListing } from "@/lib/listings/queries";
 
 export const LISTING_STATUS_LABELS: Record<ListingStatus, string> = {
@@ -31,11 +36,66 @@ export function ManagedListingList({
   organizationId: string;
   canDelete: boolean;
 }) {
+  const router = useRouter();
+  const [selected, setSelected] = useState<string[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [alert, setAlert] = useState<AlertState>(null);
+  const allSelected = listings.length > 0 && selected.length === listings.length;
+
+  useEffect(() => {
+    setSelected((current) => current.filter((id) => listings.some((listing) => listing.id === id)));
+  }, [listings]);
+
+  async function applyStatus(status: ListingStatus) {
+    setBusy(true);
+    setAlert(null);
+    const count = selected.length;
+    try {
+      const result = await bulkSetListingStatus(selected, status);
+      if (!result.ok) setAlert({ type: "error", message: result.message });
+      else {
+        setSelected([]);
+        setAlert({ type: "success", message: `${count} ${count === 1 ? "property" : "properties"} updated.` });
+        router.refresh();
+      }
+    } catch {
+      setAlert({ type: "error", message: "The selected properties couldn't be updated." });
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <ul className="divide-y rounded-lg border bg-background shadow-card">
+      <li className="flex flex-wrap items-center gap-3 bg-muted/40 p-3 text-sm">
+        <input
+          type="checkbox"
+          aria-label="Select all listings on this page"
+          checked={allSelected}
+          onChange={(event) => setSelected(event.target.checked ? listings.map((listing) => listing.id) : [])}
+          className="size-4 accent-primary"
+        />
+        <span className="mr-auto">Select all {listings.length}</span>
+        {selected.length > 0 && (
+          <>
+            <span className="font-semibold">{selected.length} selected</span>
+            <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => void applyStatus("published")}>Publish</Button>
+            <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => void applyStatus("draft")}>Unpublish</Button>
+            <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => void applyStatus("archived")}>Archive</Button>
+            <Button type="button" size="sm" variant="ghost" disabled={busy} onClick={() => setSelected([])}>Clear</Button>
+          </>
+        )}
+      </li>
       {listings.map((l) => (
         <li key={l.id} className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center">
           <div className="flex min-w-0 flex-1 items-center gap-4">
+            <input
+              type="checkbox"
+              aria-label={`Select ${l.title}`}
+              checked={selected.includes(l.id)}
+              onChange={(event) => setSelected((current) => event.target.checked ? [...current, l.id] : current.filter((id) => id !== l.id))}
+              className="size-4 shrink-0 accent-primary"
+            />
             <div className="relative aspect-[4/3] w-24 shrink-0 overflow-hidden rounded-md bg-muted">
               {l.imageUrl ? (
                 <Image src={l.imageUrl} alt="" fill sizes="96px" className="object-cover" />
@@ -52,6 +112,9 @@ export function ManagedListingList({
               <Link href={`/dashboard/listings/${l.id}/edit`} className="line-clamp-1 font-semibold hover:underline">
                 {l.title}
               </Link>
+              {l.viewCount !== undefined && l.enquiryCount !== undefined && (
+                <p className="text-xs text-muted-foreground">{l.viewCount.toLocaleString()} views / {l.enquiryCount.toLocaleString()} enquiries</p>
+              )}
               <p className="text-sm text-muted-foreground">
                 {formatPrice(l.price, l.rentPeriod)} · {l.district} · Updated {updated.format(new Date(l.updatedAt))}
               </p>
@@ -64,6 +127,11 @@ export function ManagedListingList({
                 <Pencil /> Edit
               </Link>
             </Button>
+            <form action={duplicateListing}>
+              <input type="hidden" name="propertyId" value={l.id} />
+              <input type="hidden" name="organizationId" value={organizationId} />
+              <Button type="submit" variant="ghost" size="sm"><Copy /> Duplicate</Button>
+            </form>
             {l.status === "published" ? (
               <>
                 <Button asChild variant="ghost" size="sm">

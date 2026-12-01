@@ -1,13 +1,13 @@
 "use client";
 
 import Image from "next/image";
-import { useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { ImagePlus, Loader2, Star, Trash2 } from "lucide-react";
+import { ChevronLeft, ChevronRight, ImagePlus, Loader2, Star, Trash2 } from "lucide-react";
 import { FormAlert, type AlertState } from "@/components/auth/form-alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { addListingPhoto, removeListingPhoto, setCoverPhoto } from "@/lib/listings/actions";
+import { addListingPhoto, removeListingPhoto, savePhotoOrder, setCoverPhoto } from "@/lib/listings/actions";
 import type { ListingPhoto } from "@/lib/listings/queries";
 import { createClient } from "@/lib/supabase/client";
 import { LISTING_PHOTO_RULES } from "@/lib/validations/listing";
@@ -32,7 +32,11 @@ export function PhotoManager({ organizationId, propertyId, photos }: PhotoManage
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
   const [alert, setAlert] = useState<AlertState>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [orderedPhotos, setOrderedPhotos] = useState(photos);
+  const draggedPhoto = useRef<string | null>(null);
   const [, startTransition] = useTransition();
+
+  useEffect(() => setOrderedPhotos(photos), [photos]);
 
   const remaining = LISTING_PHOTO_RULES.maxPhotos - photos.length;
 
@@ -84,10 +88,32 @@ export function PhotoManager({ organizationId, propertyId, photos }: PhotoManage
   async function run(id: string, action: () => Promise<{ ok: boolean; message?: string }>) {
     setBusyId(id);
     setAlert(null);
-    const result = await action();
-    if (!result.ok) setAlert({ type: "error", message: result.message ?? "Something went wrong." });
-    startTransition(() => router.refresh());
-    setBusyId(null);
+    try {
+      const result = await action();
+      if (!result.ok) setAlert({ type: "error", message: result.message ?? "Something went wrong." });
+    } catch {
+      setAlert({ type: "error", message: "The photo change couldn't be saved. Please try again." });
+    } finally {
+      startTransition(() => router.refresh());
+      setBusyId(null);
+    }
+  }
+
+  function reorder(fromId: string, toId: string) {
+    const from = orderedPhotos.findIndex((photo) => photo.id === fromId);
+    const to = orderedPhotos.findIndex((photo) => photo.id === toId);
+    if (from < 0 || to < 0 || from === to || busyId !== null) return;
+    const next = [...orderedPhotos];
+    const [moving] = next.splice(from, 1);
+    next.splice(to, 0, moving);
+    setOrderedPhotos(next);
+    void run("reorder", () => savePhotoOrder(propertyId, next.map((photo) => photo.id)));
+  }
+
+  function movePhoto(index: number, offset: -1 | 1) {
+    const target = index + offset;
+    if (target < 0 || target >= orderedPhotos.length) return;
+    reorder(orderedPhotos[index].id, orderedPhotos[target].id);
   }
 
   return (
@@ -98,7 +124,7 @@ export function PhotoManager({ organizationId, propertyId, photos }: PhotoManage
             Photos
           </h2>
           <p className="text-sm text-muted-foreground">
-            The first photo is the cover. Up to {LISTING_PHOTO_RULES.maxPhotos}; large photos are resized automatically.
+            Drag photos to reorder them; the first photo is the cover. Up to {LISTING_PHOTO_RULES.maxPhotos}; large photos are resized automatically.
           </p>
         </div>
         <Button type="button" variant="outline" onClick={() => inputRef.current?.click()} disabled={!!progress || remaining <= 0}>
@@ -131,9 +157,28 @@ export function PhotoManager({ organizationId, propertyId, photos }: PhotoManage
         </button>
       ) : (
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-          {photos.map((photo, index) => (
-            <li key={photo.id} className="group relative overflow-hidden rounded-md border bg-muted">
-              <div className="relative aspect-[4/3]">
+          {orderedPhotos.map((photo, index) => (
+            <li
+              key={photo.id}
+              onDragOver={(event) => event.preventDefault()}
+              onDrop={(event) => {
+                event.preventDefault();
+                if (draggedPhoto.current) reorder(draggedPhoto.current, photo.id);
+                draggedPhoto.current = null;
+              }}
+              className="group relative overflow-hidden rounded-md border bg-muted"
+            >
+              <div
+                className="relative aspect-[4/3] cursor-grab active:cursor-grabbing"
+                draggable={busyId === null}
+                onDragStart={(event) => {
+                  draggedPhoto.current = photo.id;
+                  event.dataTransfer.setData("text/plain", photo.id);
+                  event.dataTransfer.effectAllowed = "move";
+                }}
+                onDragEnd={() => { draggedPhoto.current = null; }}
+                title="Drag to change photo order"
+              >
                 <Image src={photo.url} alt={`Photo ${index + 1}`} fill sizes="(min-width: 1024px) 25vw, 50vw" className="object-cover" />
               </div>
               {index === 0 && (
@@ -142,19 +187,41 @@ export function PhotoManager({ organizationId, propertyId, photos }: PhotoManage
                 </Badge>
               )}
               <div className="flex items-center justify-between gap-1 border-t bg-background p-1.5">
-                {index === 0 ? (
-                  <span className="px-2 text-xs text-muted-foreground">Shown on cards</span>
-                ) : (
+                <div className="flex items-center gap-0.5">
                   <Button
                     type="button"
                     variant="ghost"
-                    size="sm"
-                    disabled={busyId !== null}
-                    onClick={() => run(photo.id, () => setCoverPhoto(propertyId, photo.id))}
+                    size="icon"
+                    aria-label={`Move photo ${index + 1} earlier`}
+                    disabled={busyId !== null || index === 0}
+                    onClick={() => movePhoto(index, -1)}
                   >
-                    <Star /> Make cover
+                    <ChevronLeft />
                   </Button>
-                )}
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    aria-label={`Move photo ${index + 1} later`}
+                    disabled={busyId !== null || index === orderedPhotos.length - 1}
+                    onClick={() => movePhoto(index, 1)}
+                  >
+                    <ChevronRight />
+                  </Button>
+                  {index === 0 ? <span className="px-1 text-xs text-muted-foreground">Cover</span> : (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      aria-label={`Make photo ${index + 1} the cover`}
+                      title="Make cover"
+                      disabled={busyId !== null}
+                      onClick={() => run(photo.id, () => setCoverPhoto(propertyId, photo.id))}
+                    >
+                      <Star />
+                    </Button>
+                  )}
+                </div>
                 <Button
                   type="button"
                   variant="ghost"

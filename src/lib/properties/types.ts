@@ -69,6 +69,13 @@ export type OrganizationSummary = Omit<ListingOrganization, "id" | "phone"> & {
   about?: string;
 };
 
+export type OrganizationProfile = OrganizationSummary & {
+  id: string;
+  website?: string;
+  logoUrl?: string;
+  phone?: string;
+};
+
 export type PartnerSummary = {
   name: string;
   slug: string;

@@ -22,6 +22,8 @@ export type ManagedListing = {
   imageUrl?: string;
   isFeatured: boolean;
   updatedAt: string;
+  viewCount?: number;
+  enquiryCount?: number;
 };
 
 type ManagedRow = Pick<
@@ -50,6 +52,10 @@ export async function getManagedListings(organizationId: string, status?: Listin
     .limit(200);
   if (error) throw new DataLoadError("your listings", error);
 
+  const { data: analytics, error: analyticsError } = await supabase.rpc("get_listing_analytics", { org_uuid: organizationId });
+  if (analyticsError) console.error("Listing analytics are temporarily unavailable", analyticsError);
+  const statsById = new Map((analytics ?? []).map((item) => [item.property_id, item] as const));
+
   return (data as unknown as ManagedRow[]).map((row) => ({
     id: row.id,
     slug: row.slug,
@@ -62,6 +68,8 @@ export async function getManagedListings(organizationId: string, status?: Listin
     imageUrl: row.property_images[0]?.url,
     isFeatured: row.is_featured,
     updatedAt: row.updated_at,
+    viewCount: statsById.get(row.id)?.view_count,
+    enquiryCount: statsById.get(row.id)?.enquiry_count,
   }));
 }
 

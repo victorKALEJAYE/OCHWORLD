@@ -22,6 +22,7 @@ export default async function ListingsPage({ searchParams }: Props) {
   const params = await searchParams;
   const account = await requireOnboardedAccount("/dashboard/listings");
   const membership = activeMembership(account, params.org);
+  const isLandlord = membership.type === "landlord";
   const status = FILTERS.find((f) => f && f === params.status);
 
   let listings: ManagedListing[] | null = null;
@@ -37,15 +38,19 @@ export default async function ListingsPage({ searchParams }: Props) {
     <>
       <DashboardPageHeader
         eyebrow={membership.name}
-        title="Listings"
-        description="Drafts are only visible to your team. Publish a listing to put it on the marketplace."
+        title={isLandlord ? "Your properties" : "Listings"}
+        description={
+          isLandlord
+            ? "Manage your sale and rental properties. Drafts stay private until you publish them."
+            : "Drafts are only visible to your team. Publish a listing to put it on the marketplace."
+        }
         memberships={account.memberships}
         activeId={membership.id}
         basePath="/dashboard/listings"
         action={
           <Button asChild>
             <Link href={`/dashboard/listings/new?org=${membership.id}`}>
-              <Plus /> Add a listing
+              <Plus /> {isLandlord ? "Add a property" : "Add a listing"}
             </Link>
           </Button>
         }
@@ -54,6 +59,9 @@ export default async function ListingsPage({ searchParams }: Props) {
       {params.deleted && <FormAlert state={{ type: "success", message: "Listing deleted." }} />}
       {params.error === "delete" && (
         <FormAlert state={{ type: "error", message: "That listing couldn't be deleted. Only owners and admins can delete listings." }} />
+      )}
+      {params.error === "duplicate" && (
+        <FormAlert state={{ type: "error", message: "That property couldn't be duplicated. Check that it still belongs to this organization and try again." }} />
       )}
 
       <nav aria-label="Filter by status" className="flex flex-wrap gap-2">
@@ -79,11 +87,11 @@ export default async function ListingsPage({ searchParams }: Props) {
           icon={Building2}
           className="bg-background"
           title={status ? `No ${LISTING_STATUS_LABELS[status].toLowerCase()} listings` : "No listings yet"}
-          description="Add your first property: details first, then photos, then publish."
+          description={isLandlord ? "Add your property details, upload photos, then publish it for people across Abuja." : "Add your first property: details first, then photos, then publish."}
           action={
             <Button asChild>
               <Link href={`/dashboard/listings/new?org=${membership.id}`}>
-                <Plus /> Add a listing
+                <Plus /> {isLandlord ? "Add a property" : "Add a listing"}
               </Link>
             </Button>
           }

@@ -63,10 +63,15 @@ Done
 - Photos: browser resize, upload to Storage, cover photo, delete.
 - Enquiry inbox with status; team invitations by link; roles; leave/remove.
 
+Implemented in the working tree (1 Dec 2026; validation and migration deployment pending)
+- Landlord-specific signup, onboarding entry and dashboard wording.
+- Anonymous property views (one browser/property/day) and per-listing view/enquiry totals.
+- Drag and button-based photo reordering; bulk publish, unpublish and archive; duplicate listing as a draft.
+- Public provider profiles at `/agents/[slug]` with published listings; landlord phone numbers remain private.
+- Migration `20261201000012_landlord_tools.sql` adds the protected analytics and listing/photo RPCs. It has not been applied to a database.
+
 Remaining
-- Listing performance (views, enquiries per listing).
-- Drag-to-reorder photos; bulk actions; duplicate listing.
-- Agent/agency public profile page with their listings.
+- Run the app and database checks, review the UI, then deploy migration 12 through the normal migration workflow.
 
 ## 7. Property discovery and listing lifecycle 🟡
 

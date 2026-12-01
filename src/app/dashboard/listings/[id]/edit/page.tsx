@@ -18,12 +18,12 @@ export const metadata: Metadata = { title: "Edit listing" };
 
 type Props = {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ created?: string }>;
+  searchParams: Promise<{ created?: string; duplicated?: string }>;
 };
 
 export default async function EditListingPage({ params, searchParams }: Props) {
   const { id } = await params;
-  const { created } = await searchParams;
+  const { created, duplicated } = await searchParams;
   const account = await requireOnboardedAccount(`/dashboard/listings/${id}/edit`);
   const [listing, districts] = await Promise.all([getEditableListing(id), getDistrictOptions()]);
 
@@ -60,7 +60,12 @@ export default async function EditListingPage({ params, searchParams }: Props) {
 
       {created && (
         <FormAlert
-          state={{ type: "success", message: "Draft saved. Add photos below, then publish when you're ready." }}
+          state={{
+            type: "success",
+            message: duplicated
+              ? "Draft duplicated. Add photos below, then publish when you're ready."
+              : "Draft saved. Add photos below, then publish when you're ready.",
+          }}
         />
       )}
 

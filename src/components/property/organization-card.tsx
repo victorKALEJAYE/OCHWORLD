@@ -39,8 +39,8 @@ export function OrganizationCard({ organization }: { organization: ListingOrgani
             </a>
           )}
           {organization.slug && (
-            <Link href={`/properties?agency=${organization.slug}`} className="link">
-              More listings
+            <Link href={`/agents/${organization.slug}`} className="link">
+              View profile and properties
             </Link>
           )}
         </div>

@@ -90,6 +90,7 @@ Open http://localhost:3000 for the homepage, and http://localhost:3000/design-sy
 | `/properties/[slug]` | Property page: photos, facts, enquiry form, save, similar listings |
 | `/areas` | Districts with listing counts |
 | `/agents` | Agencies, developers and landlords |
+| `/agents/[slug]` | Public provider profile and published listings |
 | `/list-property` | For agents/landlords; sign-up entry point |
 | `/sign-in` | Google, Apple or email sign-in |
 | `/sign-up` | Account type, name, email, phone, password strength, terms |

@@ -12,6 +12,7 @@ import {
 import type {
   DistrictSummary,
   OrganizationSummary,
+  OrganizationProfile,
   OrganizationType,
   PartnerSummary,
   PropertyCardData,
@@ -58,6 +59,52 @@ export const getOrganizations = cache(async (): Promise<OrganizationSummary[]> =
   if (error) throw new DataLoadError("agents", error);
   return data.map(toOrganizationSummary);
 });
+
+/** Public organization details. Private landlord phone numbers stay withheld by the database view. */
+export const getOrganizationProfile = cache(async (slug: string): Promise<OrganizationProfile | null> => {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("organizations")
+    .select("id, name, slug, type, about, website, logo_url")
+    .eq("slug", slug)
+    .maybeSingle();
+  if (error) throw new DataLoadError("organization profile", error);
+  if (!data) return null;
+
+  const { data: contact, error: contactError } = await supabase
+    .from("organization_contacts")
+    .select("phone")
+    .eq("id", data.id)
+    .maybeSingle();
+  if (contactError) throw new DataLoadError("organization contact", contactError);
+
+  return {
+    id: data.id,
+    name: data.name,
+    slug: data.slug,
+    type: data.type,
+    about: data.about ?? undefined,
+    website: data.website ?? undefined,
+    logoUrl: data.logo_url ?? undefined,
+    phone: contact?.phone ?? undefined,
+  };
+});
+
+/** Public, published listings for one organization profile. */
+export async function getOrganizationProperties(organizationId: string, limit = 100): Promise<PropertyCardData[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("properties")
+    .select(CARD_COLUMNS)
+    .eq("organization_id", organizationId)
+    .eq("status", "published")
+    .order("published_at", { ascending: false })
+    .order("position", { referencedTable: "property_images" })
+    .limit(1, { referencedTable: "property_images" })
+    .limit(limit);
+  if (error) throw new DataLoadError("organization listings", error);
+  return data.map(toPropertyCard);
+}
 
 /** Featured listings first, then the newest. Used on the homepage. */
 export async function getFeaturedProperties(limit = 6): Promise<PropertyCardData[]> {

@@ -8,13 +8,13 @@ export const metadata: Metadata = {
 };
 
 const steps = [
-  { title: "Create your account", text: "Sign up as an agent or landlord. It's free." },
-  { title: "Add your listing", text: "Photos, price, district and the details buyers and tenants ask about." },
-  { title: "Receive enquiries", text: "People contact you from your listing page by email or phone." },
+  { title: "Create your landlord account", text: "Set up your profile in a few minutes. It's free to get started." },
+  { title: "Add your property", text: "Share the price, district, photos and details people need." },
+  { title: "Manage enquiries", text: "Keep messages from interested buyers and tenants in your dashboard." },
 ];
 
 /**
- * Entry point for agents and landlords. Registration happens here because
+ * Entry point for private landlords. Registration happens here because
  * listing requires an account; browsing never does.
  */
 export default function ListPropertyPage() {
@@ -22,10 +22,10 @@ export default function ListPropertyPage() {
     <>
       <main className="mx-auto max-w-content px-4 py-16 sm:px-6">
         <div className="max-w-2xl">
-          <p className="eyebrow">For agents and landlords</p>
-          <h1 className="mt-2 text-4xl font-bold sm:text-5xl">List your property on OCHWORLD</h1>
+          <p className="eyebrow">For landlords</p>
+          <h1 className="mt-2 text-4xl font-bold sm:text-5xl">Rent or sell your property on OCHWORLD</h1>
           <p className="mt-4 text-lg text-muted-foreground">
-            Reach people looking for homes, offices and land across Abuja.
+            Reach people looking for homes, offices and land across Abuja. Manage your listing and enquiries in one place.
           </p>
         </div>
 
@@ -41,13 +41,13 @@ export default function ListPropertyPage() {
           ))}
         </ol>
 
-        <div className="mt-10 flex flex-wrap items-center gap-4">
+        <div className="mt-10 flex flex-wrap items-center gap-3">
           <Button asChild size="lg">
-            <Link href="/sign-up?type=agent">Create an agent account</Link>
+            <Link href="/sign-up?type=landlord">Create a landlord account</Link>
           </Button>
-          <p className="text-sm text-muted-foreground">
-            Listing tools are being finished. Create your account now to be ready when they open.
-          </p>
+          <Button asChild size="lg" variant="outline">
+            <Link href="/sign-up?type=agent">I manage properties for clients</Link>
+          </Button>
         </div>
       </main>
     </>

@@ -161,6 +161,69 @@ export async function setListingStatus(formData: FormData): Promise<void> {
   refreshPublicPages(data?.slug);
 }
 
+/** Change several listings together; the database checks membership for every id atomically. */
+export async function bulkSetListingStatus(propertyIds: string[], status: ListingStatus): Promise<ActionResult> {
+  const ids = z.array(uuid).min(1).max(200).safeParse(propertyIds);
+  const nextStatus = z.enum(STATUSES).safeParse(status);
+  if (!ids.success || new Set(ids.data).size !== ids.data.length || !nextStatus.success) {
+    return { ok: false, message: "Select valid listings and try again." };
+  }
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("bulk_set_listing_status", {
+    property_ids: ids.data,
+    next_status: nextStatus.data,
+  });
+  if (error) {
+    console.error("bulkSetListingStatus failed", error);
+    return { ok: false, message: error.code === "42501" ? "You don't have access to every selected listing." : "The selected listings couldn't be updated." };
+  }
+
+  refreshPublicPages();
+  return { ok: true };
+}
+
+/** Clone listing details into a new private draft. Photos and admin-only merchandising are not copied. */
+export async function duplicateListing(formData: FormData): Promise<void> {
+  const id = uuid.safeParse(formData.get("propertyId"));
+  const organizationId = formData.get("organizationId");
+  if (!id.success || typeof organizationId !== "string" || !uuid.safeParse(organizationId).success) return;
+
+  const supabase = await createClient();
+  const { data: source, error: sourceError } = await supabase
+    .from("properties")
+    .select("organization_id, district_id, title, description, listing_type, category, property_type, price, rent_period, address, bedrooms, bathrooms, area_sqm, is_furnished, features")
+    .eq("id", id.data)
+    .eq("organization_id", organizationId)
+    .maybeSingle();
+  if (sourceError || !source) {
+    if (sourceError) console.error("duplicateListing source failed", sourceError);
+    redirect(`/dashboard/listings?org=${encodeURIComponent(organizationId)}&error=duplicate`);
+  }
+
+  const title = `${source.title.slice(0, 112).trimEnd()} (copy)`;
+  const { data: duplicate, error } = await supabase
+    .from("properties")
+    .insert({
+      ...source,
+      title,
+      slug: newSlug(title),
+      status: "draft",
+      is_featured: false,
+      deal_label: null,
+      published_at: null,
+    })
+    .select("id")
+    .single();
+  if (error || !duplicate) {
+    if (error) console.error("duplicateListing failed", error);
+    redirect(`/dashboard/listings?org=${encodeURIComponent(organizationId)}&error=duplicate`);
+  }
+
+  revalidatePath("/dashboard", "layout");
+  redirect(`/dashboard/listings/${duplicate.id}/edit?created=1&duplicated=1`);
+}
+
 /** Deletes a listing and its photo files. Owners and admins only (RLS). */
 export async function deleteListing(formData: FormData): Promise<void> {
   const id = uuid.safeParse(formData.get("propertyId"));
@@ -263,6 +326,26 @@ export async function setCoverPhoto(propertyId: string, imageId: string): Promis
   );
   const failed = results.find((r) => r.error);
   if (failed?.error) return { ok: false, message: friendlyError(failed.error) };
+
+  const { data: property } = await supabase.from("properties").select("slug").eq("id", propertyId).maybeSingle();
+  refreshPublicPages(property?.slug);
+  return { ok: true };
+}
+
+/** Persist the full order in one database transaction. */
+export async function savePhotoOrder(propertyId: string, imageIds: string[]): Promise<ActionResult> {
+  if (!uuid.safeParse(propertyId).success) return { ok: false, message: "Listing not found." };
+  const parsedIds = z.array(uuid).max(LISTING_PHOTO_RULES.maxPhotos).safeParse(imageIds);
+  if (!parsedIds.success || new Set(parsedIds.data).size !== parsedIds.data.length) {
+    return { ok: false, message: "That photo order is invalid." };
+  }
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("reorder_property_images", {
+    property_uuid: propertyId,
+    image_ids: parsedIds.data,
+  });
+  if (error) return { ok: false, message: friendlyError(error) };
 
   const { data: property } = await supabase.from("properties").select("slug").eq("id", propertyId).maybeSingle();
   refreshPublicPages(property?.slug);

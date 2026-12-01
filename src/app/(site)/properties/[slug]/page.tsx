@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { PropertyDetailView } from "@/components/property/property-detail-view";
+import { PropertyViewTracker } from "@/components/property/property-view-tracker";
 import { getViewer } from "@/lib/auth/viewer";
 import { formatPrice } from "@/lib/format";
 import { getFavouriteIds, getPropertyBySlug, getSimilarProperties, isPropertySaved } from "@/lib/properties/queries";
@@ -37,6 +38,7 @@ export default async function PropertyPage({ params }: Props) {
 
   return (
     <>
+      <PropertyViewTracker propertyId={property.id} />
       <PropertyDetailView
         property={property}
         similar={similar}

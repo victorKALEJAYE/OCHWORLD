@@ -49,6 +49,13 @@ export async function sendEnquiry(_prev: EnquiryState, formData: FormData): Prom
 
 export type FavouriteResult = { status: "ok" } | { status: "signed-out" } | { status: "error" };
 
+/** Records one anonymized view for this browser and listing during the current UTC day. */
+export async function recordPropertyView(propertyId: string, visitorId: string): Promise<void> {
+  if (!z.string().uuid().safeParse(propertyId).success || !z.string().uuid().safeParse(visitorId).success) return;
+  const supabase = await createClient();
+  await supabase.rpc("record_property_view", { property_uuid: propertyId, visitor_uuid: visitorId });
+}
+
 /**
  * Adds or removes a listing from the signed-in user's favourites
  * (`saved_properties`). Called from the heart button on cards and property
