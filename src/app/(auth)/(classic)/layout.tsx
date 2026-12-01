@@ -19,10 +19,10 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
         </div>
       </header>
 
-      <div className="mx-auto grid w-full max-w-content flex-1 lg:grid-cols-2 lg:gap-10 lg:px-6 lg:py-10">
+      <div className="mx-auto grid w-full max-w-content flex-1 grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,460px)] lg:gap-10 lg:px-6 lg:py-10">
         <BrandPanel />
-        <main className="flex flex-col items-center justify-start px-4 pb-[max(2.5rem,env(safe-area-inset-bottom))] pt-8 sm:px-6 lg:justify-center lg:px-0 lg:py-0">
-          <div className="w-full max-w-[460px]">{children}</div>
+        <main className="flex w-full min-w-0 flex-col items-center justify-start px-4 pb-[max(2.5rem,env(safe-area-inset-bottom))] pt-8 sm:px-6 lg:justify-center lg:px-0 lg:py-0">
+          <div className="w-full min-w-0 max-w-[460px]">{children}</div>
         </main>
       </div>
     </div>

@@ -10,7 +10,7 @@ import { siteConfig } from "@/config/site";
  */
 export function BrandPanel() {
   return (
-    <aside className="dark relative hidden min-h-[560px] flex-col justify-end overflow-hidden rounded-lg bg-background p-10 text-foreground lg:flex xl:p-12">
+    <aside className="dark relative hidden min-h-[560px] w-full min-w-0 flex-col justify-end overflow-hidden rounded-lg bg-background p-10 text-foreground lg:flex xl:p-12">
       {heroPhoto && (
         <>
           <Image src={heroPhoto} alt="" fill sizes="50vw" className="object-cover" />

@@ -94,7 +94,7 @@ export function SignUpForm({
   if (sentTo) return <CheckEmailCard email={sentTo} />;
 
   return (
-    <Card>
+    <Card className="w-full min-w-0">
       <CardHeader className="text-center">
         <CardTitle as="h1">Create your account</CardTitle>
         <CardDescription>Join OCHWORLD and find your place in Abuja.</CardDescription>
@@ -123,7 +123,7 @@ export function SignUpForm({
             />
           </FormField>
 
-          <div className="grid gap-5 sm:grid-cols-2">
+          <div className="grid min-w-0 gap-5">
             <FormField id="email" label="Email" error={errors.email?.message}>
               <Input
                 id="email"
