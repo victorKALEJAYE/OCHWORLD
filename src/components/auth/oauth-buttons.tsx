@@ -54,7 +54,7 @@ export function OAuthButtons({ next = "/dashboard", disabled, onError, long = fa
           onClick={() => signInWith(id)}
         >
           {pending === id ? <Loader2 className="animate-spin" /> : <Icon className="size-5" />}
-          {long && <span className="hidden min-w-0 truncate min-[380px]:inline">Continue with</span>}
+          {long && <span className="hidden min-w-0 truncate min-[480px]:inline">Continue with</span>}
           <span className="min-w-0 truncate">{label}</span>
         </Button>
       ))}
