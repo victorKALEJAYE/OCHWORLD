@@ -42,20 +42,20 @@ export function OAuthButtons({ next = "/dashboard", disabled, onError, long = fa
   }
 
   return (
-    <div className="grid grid-cols-2 gap-3">
+    <div className="grid min-w-0 grid-cols-2 gap-3">
       {providers.map(({ id, label, Icon }) => (
         <Button
           key={id}
           type="button"
           variant="outline"
           size="lg"
-          className={long ? "h-12 rounded-xl px-2 text-[0.8rem] sm:text-sm" : undefined}
+          className="h-12 w-full min-w-0 gap-1 overflow-hidden rounded-xl px-2 text-sm"
           disabled={disabled || pending !== null}
           onClick={() => signInWith(id)}
         >
           {pending === id ? <Loader2 className="animate-spin" /> : <Icon className="size-5" />}
-          {long && <span className="hidden min-[380px]:inline">Continue with</span>}
-          {label}
+          {long && <span className="hidden min-w-0 truncate min-[380px]:inline">Continue with</span>}
+          <span className="min-w-0 truncate">{label}</span>
         </Button>
       ))}
     </div>
