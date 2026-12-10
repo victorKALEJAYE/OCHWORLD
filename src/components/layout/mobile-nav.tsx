@@ -52,7 +52,7 @@ export function MobileNav({
       <div
         id={panelId}
         hidden={!open}
-        className="absolute inset-x-0 top-full border-b bg-background px-4 pb-6 pt-2 shadow-elevated"
+        className="absolute inset-x-0 top-full border-b bg-card px-4 pb-6 pt-2 shadow-elevated"
       >
         <nav aria-label="Mobile">
           <ul className="flex flex-col">

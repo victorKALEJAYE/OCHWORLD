@@ -38,7 +38,7 @@ export function SiteHeaderView({
   return (
     <header
       className={cn(
-        "sticky top-0 z-40 border-b bg-background text-foreground pt-[env(safe-area-inset-top)]",
+        "sticky top-0 z-40 border-b bg-card text-foreground pt-[env(safe-area-inset-top)]",
         tone === "dark" && "dark",
         className
       )}
@@ -64,7 +64,7 @@ export function SiteHeaderView({
         <div className="ml-auto flex items-center gap-2">
           {account ? (
             <>
-              <Button asChild variant={isMember ? "primary" : "ghost"} size="sm" className="hidden lg:inline-flex">
+              <Button asChild variant={isMember ? "secondary" : "ghost"} size="sm" className="hidden lg:inline-flex">
                 <Link href={listHref}>{isMember ? "Add a listing" : "List a property"}</Link>
               </Button>
               <AccountMenu account={account} className="ml-1" />
@@ -74,7 +74,7 @@ export function SiteHeaderView({
               <Button asChild variant="ghost" size="sm">
                 <Link href="/sign-in">Sign in</Link>
               </Button>
-              <Button asChild variant="primary" size="sm">
+              <Button asChild variant="secondary" size="sm">
                 <Link href="/list-property">List a property</Link>
               </Button>
             </div>

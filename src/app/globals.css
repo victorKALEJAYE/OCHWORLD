@@ -97,7 +97,7 @@
 
   /* Small uppercase label above headings. */
   .eyebrow {
-    @apply text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground;
+    @apply text-xs font-semibold uppercase tracking-[0.18em] text-primary-ink;
   }
 
   /* Small gold pill label on photos and dark cards ("Abuja Master Plan", "OCHWORLD Legal"). */

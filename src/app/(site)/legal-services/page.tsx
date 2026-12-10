@@ -27,7 +27,7 @@ export default async function LegalServicesPage({ searchParams }: Props) {
   return (
     <>
       <main>
-        <section className="border-b bg-surface">
+        <section className="dark border-b bg-background text-foreground">
           <div className="mx-auto max-w-content px-4 py-14 sm:px-6 sm:py-20">
             <p className="eyebrow">Property legal services</p>
             <DisplayHeading lead="Check it" accent="before you pay." className="mt-5" />

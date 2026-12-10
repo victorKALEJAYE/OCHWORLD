@@ -232,16 +232,16 @@ const PACKAGE_NAMES: Record<number, string> = { 2: "Two million", 5: "Five milli
 export function PricePackages({ counts }: { counts: Record<number, number | null> }) {
   return (
     <section aria-labelledby="packages-heading" className="mx-auto mt-3 max-w-content px-3 sm:mt-5 sm:px-6">
-      <div className="rounded-xl bg-primary p-3 text-black shadow-card sm:p-5">
+      <div className="rounded-xl bg-black p-3 text-white shadow-card sm:p-5">
         <div className="flex items-start gap-3">
-          <span className="grid size-10 shrink-0 place-items-center rounded-full bg-black text-brand-gold sm:size-12">
+          <span className="grid size-10 shrink-0 place-items-center rounded-full bg-primary text-black sm:size-12">
             <Home className="size-5 sm:size-6" aria-hidden="true" />
           </span>
           <div className="min-w-0">
             <h2 id="packages-heading" className="text-base font-bold sm:text-xl">
               Affordable property deals
             </h2>
-            <p className="text-xs text-black/75 sm:text-sm">Own or rent a home from as low as ₦2 million.</p>
+            <p className="text-xs text-white/70 sm:text-sm">Own or rent a home from as low as ₦2 million.</p>
           </div>
         </div>
         <ul className="mt-3 grid grid-cols-3 gap-2 sm:mt-4 sm:gap-4">
@@ -252,7 +252,7 @@ export function PricePackages({ counts }: { counts: Record<number, number | null
               <li key={amount}>
                 <Link
                   href={propertiesHref({ maxPrice: amount, sort: "price_asc" })}
-                  className="flex h-full flex-col rounded-lg bg-card p-2.5 text-center text-foreground shadow-card transition-colors hover:ring-2 hover:ring-black sm:p-4"
+                  className="flex h-full flex-col rounded-lg bg-card p-2.5 text-center text-foreground shadow-card transition-colors hover:ring-2 hover:ring-primary sm:p-4"
                 >
                   <span className="text-[0.65rem] font-semibold uppercase tracking-wide text-muted-foreground">Under</span>
                   <span className="font-display text-lg font-extrabold leading-tight sm:text-3xl">{formatNairaCompact(amount)}</span>
@@ -292,7 +292,7 @@ export function BrowseCategories() {
         {categories.map(({ icon: Icon, label, href }) => (
           <li key={label}>
             <Link href={href} className="group flex flex-col items-center gap-1.5 px-1 text-center">
-              <span className="grid size-11 place-items-center rounded-full bg-primary text-primary-foreground shadow-card transition-transform group-hover:scale-105 sm:size-12">
+              <span className="grid size-11 place-items-center rounded-full bg-black text-primary shadow-card transition-transform group-hover:scale-105 sm:size-12">
                 <Icon className="size-5" aria-hidden="true" />
               </span>
               <span className="text-xs font-semibold sm:text-sm">{label}</span>
@@ -305,7 +305,7 @@ export function BrowseCategories() {
 }
 
 // ---------------------------------------------------------------------------
-// 5. Hot deals: Jumia "flash sales" style gold header strip
+// 5. Hot deals: red header strip (owner's 10 Dec colour use)
 // ---------------------------------------------------------------------------
 
 export function HotDeals({ deals, favouriteIds }: { deals: PropertyCardData[]; favouriteIds?: ReadonlySet<string> }) {
@@ -313,7 +313,7 @@ export function HotDeals({ deals, favouriteIds }: { deals: PropertyCardData[]; f
   return (
     <section className="mx-auto mt-3 max-w-content px-3 sm:mt-5 sm:px-6">
       <div className="overflow-hidden rounded-xl bg-card shadow-card">
-        <div className="flex items-center justify-between gap-3 bg-primary px-3 py-2.5 text-black sm:px-5 sm:py-3">
+        <div className="flex items-center justify-between gap-3 bg-destructive px-3 py-2.5 text-destructive-foreground sm:px-5 sm:py-3">
           <h2 className="flex items-center gap-2 text-base font-bold sm:text-xl">
             <Flame className="size-5" aria-hidden="true" />
             Hot deals
@@ -419,7 +419,7 @@ export function PropertySupport({ services }: { services: LegalServiceSummary[] 
               title={t.text}
               className="flex h-full flex-col items-center gap-1.5 rounded-lg border px-1 py-2.5 text-center transition-colors hover:border-primary"
             >
-              <span className="grid size-8 place-items-center rounded-lg bg-primary text-primary-foreground sm:size-9">{t.icon}</span>
+              <span className="grid size-8 place-items-center rounded-lg bg-black text-primary sm:size-9">{t.icon}</span>
               <span className="text-[0.7rem] font-semibold leading-tight sm:text-xs">{t.title}</span>
             </Link>
           </li>

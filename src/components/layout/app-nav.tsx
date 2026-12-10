@@ -51,7 +51,7 @@ export function AppNav({ signedIn, listHref }: AppNavProps) {
       aria-label="App"
       className={cn(
         // Phones and tablets: bottom bar.
-        "fixed inset-x-0 bottom-0 z-40 border-t bg-background/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_16px_rgba(0,0,0,0.06)] backdrop-blur",
+        "fixed inset-x-0 bottom-0 z-40 border-t bg-card/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_16px_rgba(0,0,0,0.06)] backdrop-blur",
         // Laptops: left rail under the header.
         "lg:sticky lg:inset-x-auto lg:bottom-auto lg:top-16 lg:h-[calc(100dvh-4rem)] lg:w-24 lg:shrink-0 lg:self-start lg:border-r lg:border-t-0 lg:pb-0 lg:shadow-none",
         onPropertyPage && "hidden lg:block"
@@ -76,10 +76,10 @@ export function AppNav({ signedIn, listHref }: AppNavProps) {
                 <span
                   className={cn(
                     "grid h-8 w-12 place-items-center rounded-full transition-colors",
-                    active ? "bg-primary/15 text-foreground" : "group-hover:bg-muted"
+                    active ? "bg-black text-primary" : "group-hover:bg-muted"
                   )}
                 >
-                  <Icon className={cn("size-5", active && "text-primary")} aria-hidden="true" />
+                  <Icon className="size-5" aria-hidden="true" />
                 </span>
               )}
               {label}

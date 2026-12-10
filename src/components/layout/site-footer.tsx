@@ -25,7 +25,7 @@ const columns = [
 
 export function SiteFooter() {
   return (
-    <footer className="border-t bg-surface pb-[env(safe-area-inset-bottom)]">
+    <footer className="dark border-t bg-background pb-[env(safe-area-inset-bottom)] text-foreground">
       <div className="mx-auto grid max-w-content grid-cols-2 gap-x-6 gap-y-8 px-4 py-10 sm:px-6 sm:py-12 md:grid-cols-[2fr_1fr_1fr] md:gap-10">
         <div className="col-span-2 space-y-3 md:col-span-1">
           <Logo />
@@ -39,7 +39,7 @@ export function SiteFooter() {
         </div>
         {columns.map((col) => (
           <nav key={col.title} aria-label={col.title}>
-            <h2 className="text-sm font-semibold">{col.title}</h2>
+            <h2 className="text-sm font-semibold text-primary">{col.title}</h2>
             <ul className="mt-3 space-y-2">
               {col.links.map((l) => (
                 <li key={l.href}>
