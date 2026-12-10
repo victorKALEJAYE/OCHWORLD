@@ -7,7 +7,8 @@ import { navSection, type NavSection } from "@/components/layout/nav-section";
 import { mainNav } from "@/config/site";
 import { cn } from "@/lib/utils";
 
-const META: { section: NavSection; icon: typeof House }[] = [
+/** Icon and section for each `mainNav` item, in the same order (also used by the phone menu). */
+export const NAV_META: { section: NavSection; icon: typeof House }[] = [
   { section: "buy", icon: House },
   { section: "rent", icon: KeyRound },
   { section: "shortlet", icon: BedDouble },
@@ -27,7 +28,7 @@ export function CategoryNav() {
     <nav aria-label="Main" className="hidden border-t bg-card lg:block">
       <ul className="mx-auto flex h-14 max-w-content items-center justify-between gap-1 px-6">
         {mainNav.map((item, i) => {
-          const { section, icon: Icon } = META[i];
+          const { section, icon: Icon } = NAV_META[i];
           const current = active === section;
           return (
             <li key={item.href}>

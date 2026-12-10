@@ -1,6 +1,8 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { Logo } from "@/components/brand/logo";
 import { AccountMenu } from "@/components/layout/account-menu";
+import { CategoryNav, CategoryNavFallback } from "@/components/layout/category-nav";
 import { MobileNav } from "@/components/layout/mobile-nav";
 import { Button } from "@/components/ui/button";
 import { mainNav } from "@/config/site";
@@ -46,20 +48,6 @@ export function SiteHeaderView({
       <div className="mx-auto flex h-16 max-w-content items-center gap-6 px-4 sm:px-6">
         <Logo />
 
-        <nav aria-label="Main" className="hidden flex-1 justify-center lg:flex">
-          <ul className="flex items-center gap-1">
-            {mainNav.map((item) => (
-              <li key={item.href}>
-                <Link
-                  href={item.href}
-                  className="rounded-md px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
-                >
-                  {item.label}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </nav>
 
         <div className="ml-auto flex items-center gap-2">
           {account ? (
@@ -82,6 +70,9 @@ export function SiteHeaderView({
           <MobileNav items={mainNav} signedIn={Boolean(account)} listHref={listHref} className="lg:hidden" />
         </div>
       </div>
+      <Suspense fallback={<CategoryNavFallback />}>
+        <CategoryNav />
+      </Suspense>
     </header>
   );
 }

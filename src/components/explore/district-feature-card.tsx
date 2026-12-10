@@ -52,7 +52,7 @@ export function DistrictFeatureCard({ name, slug, ratings }: { name: string; slu
           <div>
             <h3 className="text-xl font-extrabold sm:text-2xl">
               <Link href={`/areas/${slug}`} className="hover:underline">
-                {name} District
+                {/district$/i.test(name) ? name : `${name} District`}
               </Link>
             </h3>
             {profile && <p className="mt-0.5 text-sm font-semibold text-primary-ink sm:hidden">{profile.phase}</p>}

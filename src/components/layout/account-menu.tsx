@@ -106,7 +106,7 @@ export function AccountMenu({ account, className }: { account: HeaderAccount; cl
         ref={panelRef}
         id={panelId}
         hidden={!open}
-        className="absolute right-0 top-full z-50 mt-3 w-72 overflow-hidden rounded-lg border bg-background text-foreground shadow-elevated"
+        className="absolute right-0 top-full z-50 mt-3 w-72 overflow-hidden rounded-xl border bg-card text-foreground shadow-elevated"
       >
         <AccountMenuContent account={account} />
       </div>
@@ -127,12 +127,12 @@ export function AccountMenuContent({ account }: { account: HeaderAccount }) {
       </div>
       {accountMenuGroups(account).map((group, i) => (
         <div key={i} className="border-b py-2">
-          {group.title && <p className="px-4 pb-1 pt-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">{group.title}</p>}
+          {group.title && <p className="px-4 pb-1 pt-2 text-xs font-semibold uppercase tracking-wider text-primary-ink">{group.title}</p>}
           <ul>
             {group.links.map(({ href, label, icon: Icon }) => (
               <li key={href + label}>
-                <Link href={href} className="flex items-center gap-3 px-4 py-2.5 text-sm font-medium transition-colors hover:bg-muted">
-                  <Icon className="size-4 text-muted-foreground" aria-hidden="true" />
+                <Link href={href} className="flex items-center gap-3 px-4 py-2.5 text-[0.95rem] font-semibold transition-colors hover:bg-muted">
+                  <Icon className="size-[1.1rem] text-primary-ink" aria-hidden="true" />
                   {label}
                 </Link>
               </li>
@@ -141,8 +141,8 @@ export function AccountMenuContent({ account }: { account: HeaderAccount }) {
         </div>
       ))}
       <form action="/auth/sign-out" method="post" className="py-2">
-        <button type="submit" className="flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm font-medium transition-colors hover:bg-muted">
-          <LogOut className="size-4 text-muted-foreground" aria-hidden="true" />
+        <button type="submit" className="flex w-full items-center gap-3 px-4 py-2.5 text-left text-[0.95rem] font-semibold transition-colors hover:bg-muted">
+          <LogOut className="size-[1.1rem] text-primary-ink" aria-hidden="true" />
           Sign out
         </button>
       </form>

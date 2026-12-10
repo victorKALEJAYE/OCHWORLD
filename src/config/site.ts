@@ -17,13 +17,15 @@ export const siteConfig = {
 export type NavItem = { label: string; href: string };
 
 /**
- * Public navigation. Routes are built in Phase 3 (property discovery);
- * until then the header is only shown on the design-system review page.
+ * Public navigation: the icon menu row under the header on laptops
+ * (components/layout/category-nav.tsx) and the phone dropdown menu.
  */
 export const mainNav: NavItem[] = [
-  { label: "Buy", href: "/properties?listing=sale" },
-  { label: "Rent", href: "/properties?listing=rent" },
-  { label: "Commercial", href: "/properties?category=commercial" },
+  { label: "Buy Property", href: "/properties?listing=sale" },
+  { label: "Rent a Home", href: "/properties?listing=rent" },
+  { label: "Book an Apartment", href: "/properties?listing=rent&period=day" },
+  { label: "Commercial Space", href: "/properties?category=commercial" },
+  { label: "Legal", href: "/legal-services" },
+  { label: "Mortgage", href: "/legal-services/mortgage-assistance" },
   { label: "Explore Abuja", href: "/areas" },
-  { label: "Agents", href: "/agents" },
 ];
