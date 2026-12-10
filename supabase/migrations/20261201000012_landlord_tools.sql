@@ -1,7 +1,7 @@
 -- Landlord and organization listing tools: deduplicated views, analytics,
 -- atomic photo ordering and multi-listing status changes.
 
-create table public.property_views (
+create table if not exists public.property_views (
   property_id uuid not null references public.properties (id) on delete cascade,
   visitor_id uuid not null,
   viewed_on date not null default (timezone('utc', now()))::date,
@@ -9,7 +9,7 @@ create table public.property_views (
   primary key (property_id, visitor_id, viewed_on)
 );
 
-create index property_views_property_idx on public.property_views (property_id);
+create index if not exists property_views_property_idx on public.property_views (property_id);
 alter table public.property_views enable row level security;
 revoke all on public.property_views from anon, authenticated;
 grant all on public.property_views to service_role;
