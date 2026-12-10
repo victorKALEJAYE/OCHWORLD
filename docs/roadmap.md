@@ -76,7 +76,8 @@ Customers can book and pay for a property inspection with an OCHWORLD property a
 - Database (migration 13): rules, assistants, vehicles, time off, bookings, reservations with a no-overlap constraint, holds that expire, payments and history; 41 security and scheduling tests.
 - Property page "Schedule an Inspection": only free dates and times, transport option, price summary, hold then pay with Paystack.
 - Dashboard → Inspections (customer): countdown, pay, reschedule, cancel, history. Dashboard → Operations (team): day board per assistant, list with filters, conflicts and "needs attention", assign and reassign, settings.
-- **To switch on:** real prices, at least one assistant, Paystack keys and `npm run payments:token`. No email notifications yet.
+- **Pay later** (migration 14): while Paystack registration is in progress, customers confirm and pay the team directly; the team uses "Mark paid". Switch on "Require online payment" once Paystack keys and `npm run payments:token` are set.
+- **To switch on:** real prices and at least one assistant. No email notifications yet.
 
 ## 6. Agent and landlord property management 🟡
 

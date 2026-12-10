@@ -40,7 +40,7 @@ export default async function PropertyPage({ params }: Props) {
       .catch((): DistrictRatings => ({})),
     // Inspection booking: hidden (never an error) until it is set up.
     Promise.all([getInspectionTypes(), getInspectionSettings()])
-      .then(([types, settings]) => ({ types, transportPrice: settings.transportPrice, holdMinutes: settings.holdMinutes }))
+      .then(([types, settings]) => ({ types, transportPrice: settings.transportPrice, holdMinutes: settings.holdMinutes, payLater: !settings.onlinePaymentRequired }))
       .catch(() => null),
   ]);
 

@@ -1,6 +1,6 @@
 # Inspection booking and scheduling
 
-Status: **built 10 Dec 2026** (migration `20261210000013_inspection_booking.sql`). Customers book and pay for a property inspection with an OCHWORLD property assistant, with optional transport.
+Status: **built 10 Dec 2026** (migrations `20261210000013_inspection_booking.sql` and `20261210000014_inspection_pay_later.sql`). Customers book and pay for a property inspection with an OCHWORLD property assistant, with optional transport.
 
 ## Switching it on
 
@@ -10,7 +10,8 @@ Status: **built 10 Dec 2026** (migration `20261210000013_inspection_booking.sql`
    - Check opening hours: Mon–Fri 9:00–17:00, Sat 10:00–15:00, Sun closed.
    - Add at least one **property assistant**: no assistant means no free times are shown.
    - Add **vehicles**, if you offer transport.
-3. **Payments (Paystack):**
+3. **Pay later (the default, migration 14):** while Paystack isn't registered, "Require online payment" stays **off** in Operations → Settings. Customers then hold a time and press **Confirm booking**, and the team arranges payment directly (transfer or cash). In Operations, each confirmed unpaid booking has a **Mark paid** button. Turn the setting on only after step 4 is done.
+4. **Payments (Paystack, later):**
    - Put `PAYSTACK_SECRET_KEY` (start with `sk_test_…`) in `.env.local` and in Vercel's server variables. **Never** use a `NEXT_PUBLIC_` variable for it.
    - Run `npm run payments:token` (add `-- --production` for the live database). Put the printed token in `INSPECTION_PAYMENT_TOKEN`, in the same places.
    - In Paystack, set the webhook URL to `https://<site>/api/paystack/webhook`.

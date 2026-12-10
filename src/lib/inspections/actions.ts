@@ -116,9 +116,14 @@ export async function payForInspection(bookingId: string): Promise<{ ok: false; 
   if (!uuid.safeParse(bookingId).success) return { ok: false, message: "Invalid booking." };
   const db = untyped(await createClient());
 
-  const { data: booking } = await db.from("inspection_bookings").select("total_price").eq("id", bookingId).maybeSingle();
-  if (booking && booking.total_price === 0) {
-    const { error } = await db.rpc("confirm_free_inspection", { p_booking: bookingId });
+  const [{ data: booking }, { data: settings }] = await Promise.all([
+    db.from("inspection_bookings").select("total_price").eq("id", bookingId).maybeSingle(),
+    db.from("inspection_settings").select("online_payment_required").maybeSingle(),
+  ]);
+  const payLater = !(settings?.online_payment_required ?? false);
+  if (booking && (booking.total_price === 0 || payLater)) {
+    // Free, or "pay later" while online payment is switched off: confirm now.
+    const { error } = await db.rpc(booking.total_price === 0 ? "confirm_free_inspection" : "confirm_inspection_pay_later", { p_booking: bookingId });
     if (error) return { ok: false, message: inspectionErrorMessage(error) };
     revalidatePath(`/dashboard/inspections/${bookingId}`);
     redirect(`/dashboard/inspections/${bookingId}`);
@@ -195,6 +200,16 @@ export async function setInspectionOutcome(bookingId: string, outcome: "complete
   const { error } = await db.rpc("set_inspection_outcome", { p_booking: bookingId, p_status: outcome });
   if (error) return { ok: false, message: error.message === "cannot_change" ? "Only past, confirmed inspections can be marked." : inspectionErrorMessage(error) };
   revalidatePath("/dashboard/operations");
+  return { ok: true, data: undefined };
+}
+
+export async function markInspectionPaid(bookingId: string): Promise<Result> {
+  if (!uuid.safeParse(bookingId).success) return { ok: false, message: "Invalid request." };
+  const db = untyped(await createClient());
+  const { error } = await db.rpc("mark_inspection_paid_offline", { p_booking: bookingId });
+  if (error) return { ok: false, message: "Only confirmed, unpaid bookings can be marked paid." };
+  revalidatePath("/dashboard/operations");
+  revalidatePath(`/dashboard/inspections/${bookingId}`);
   return { ok: true, data: undefined };
 }
 

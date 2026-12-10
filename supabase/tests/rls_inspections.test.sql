@@ -221,4 +221,33 @@ select pg_temp.check('transport is booked when a vehicle is free',
    from public.inspection_bookings where id = (select v::uuid from ids where k = 'b3')));
 reset role;
 
+-- ── Pay later (migration 14): book without online payment while Paystack isn't live ──
+set role authenticated;
+select set_config('request.jwt.claim.sub', 'c1000000-0000-4000-a000-0000000000c1', false);
+insert into ids select 'b4', public.hold_inspection((select v::uuid from ids where k = 'insp-test-one'),
+  (select v::uuid from ids where k = 'type'), (select min(t) from pg_temp.slots('insp-test-one') t), false, null, 'Customer One', '08030000001', gen_random_uuid())::text;
+select public.confirm_inspection_pay_later((select v::uuid from ids where k = 'b4'));
+select pg_temp.check('pay later confirms the booking, still unpaid',
+  (select status::text || '/' || payment_status::text from public.inspection_bookings where id = (select v::uuid from ids where k = 'b4')) = 'confirmed/unpaid'
+  and not exists (select 1 from public.inspection_reservations where booking_id = (select v::uuid from ids where k = 'b4') and is_active and expires_at is not null));
+do $$ begin
+  perform public.mark_inspection_paid_offline((select v::uuid from ids where k = 'b4'));
+  perform pg_temp.check('customers cannot mark their own booking paid', false);
+exception when insufficient_privilege then perform pg_temp.check('customers cannot mark their own booking paid', true); end $$;
+select set_config('request.jwt.claim.sub', 'd0000000-0000-4000-a000-00000000000d', false);
+select public.mark_inspection_paid_offline((select v::uuid from ids where k = 'b4'));
+select pg_temp.check('the team marks a direct payment as paid',
+  (select payment_status::text from public.inspection_bookings where id = (select v::uuid from ids where k = 'b4')) = 'paid');
+reset role;
+update public.inspection_settings set online_payment_required = true;
+set role authenticated;
+select set_config('request.jwt.claim.sub', 'c2000000-0000-4000-a000-0000000000c2', false);
+insert into ids select 'b5', public.hold_inspection((select v::uuid from ids where k = 'insp-test-one'),
+  (select v::uuid from ids where k = 'type'), (select max(t) from pg_temp.slots('insp-test-one') t), false, null, 'Customer Two', '08030000002', gen_random_uuid())::text;
+do $$ begin
+  perform public.confirm_inspection_pay_later((select v::uuid from ids where k = 'b5'));
+  perform pg_temp.check('pay later is refused once online payment is required', false);
+exception when others then perform pg_temp.check('pay later is refused once online payment is required', sqlerrm = 'payment_required'); end $$;
+reset role;
+
 rollback;

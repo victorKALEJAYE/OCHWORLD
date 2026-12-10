@@ -28,7 +28,7 @@ export function HoldCountdown({ until }: { until: string }) {
   );
 }
 
-export function PayButton({ bookingId, total }: { bookingId: string; total: number }) {
+export function PayButton({ bookingId, total, payLater = false }: { bookingId: string; total: number; payLater?: boolean }) {
   const [pending, start] = useTransition();
   const [message, setMessage] = useState<string>();
   return (
@@ -44,7 +44,7 @@ export function PayButton({ bookingId, total }: { bookingId: string; total: numb
         }
       >
         {pending ? <Loader2 className="animate-spin" aria-hidden="true" /> : <CreditCard aria-hidden="true" />}
-        {total === 0 ? "Confirm booking" : `Pay ${formatNaira(total)} with Paystack`}
+        {total === 0 || payLater ? "Confirm booking" : `Pay ${formatNaira(total)} with Paystack`}
       </Button>
       {message && (
         <p role="alert" className="text-sm text-destructive">

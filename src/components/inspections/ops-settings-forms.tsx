@@ -84,6 +84,11 @@ export function SettingsForm({ settings: s }: { settings: InspectionSettings }) 
         <NumberField name="transport_return_minutes" label="Vehicle return drive (minutes)" value={s.transportReturnMinutes} max={480} />
         <NumberField name="cancellation_cutoff_hours" label="Free changes until (hours before)" value={s.cancellationCutoffHours} max={336} />
       </div>
+      <Check
+        name="online_payment_required"
+        label="Require online payment with Paystack (leave off until Paystack keys are set; customers then confirm and pay the team directly)"
+        defaultChecked={s.onlinePaymentRequired}
+      />
       <Check name="allow_group_inspections" label="Allow several customers to inspect the same property at the same time" defaultChecked={s.allowGroupInspections} />
       <div className="flex items-center gap-3">
         <Save pending={pending} />

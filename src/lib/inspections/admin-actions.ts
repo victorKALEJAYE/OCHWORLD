@@ -39,12 +39,14 @@ const settingsSchema = z.object({
   transport_return_minutes: int(0, 480),
   cancellation_cutoff_hours: int(0, 336),
   allow_group_inspections: z.boolean(),
+  online_payment_required: z.boolean(),
 });
 
 export async function saveInspectionSettings(_p: AdminFormState, f: FormData): Promise<AdminFormState> {
   const parsed = settingsSchema.safeParse({
-    ...Object.fromEntries([...f.entries()].filter(([k]) => k !== "allow_group_inspections")),
+    ...Object.fromEntries([...f.entries()].filter(([k]) => k !== "allow_group_inspections" && k !== "online_payment_required")),
     allow_group_inspections: f.get("allow_group_inspections") === "on",
+    online_payment_required: f.get("online_payment_required") === "on",
   });
   if (!parsed.success) return { status: "error", message: "Please check the numbers: one of them is outside the allowed range." };
   const db = untyped(await createClient());

@@ -61,6 +61,7 @@ export async function getInspectionSettings(): Promise<InspectionSettings> {
     transportReturnMinutes: r.transport_return_minutes,
     cancellationCutoffHours: r.cancellation_cutoff_hours,
     allowGroupInspections: r.allow_group_inspections,
+    onlinePaymentRequired: r.online_payment_required ?? false,
   };
 }
 

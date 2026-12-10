@@ -44,6 +44,7 @@ export default async function InspectionPage({ params, searchParams }: Props) {
   const future = new Date(booking.startsAt).getTime() > Date.now();
   const cutoffHours = settings?.cancellationCutoffHours ?? 24;
   const insideCutoff = new Date(booking.startsAt).getTime() < Date.now() + cutoffHours * 3_600_000;
+  const payLater = !(settings?.onlinePaymentRequired ?? false) && booking.totalPrice > 0;
   const holdLive = booking.status === "held" && booking.holdExpiresAt && new Date(booking.holdExpiresAt).getTime() > Date.now();
   const canChange =
     future &&
@@ -70,6 +71,11 @@ export default async function InspectionPage({ params, searchParams }: Props) {
           {PAYMENT_OUTCOME[payment]}
         </p>
       )}
+      {booking.status === "confirmed" && booking.totalPrice > 0 && ["unpaid", "pending"].includes(booking.paymentStatus) && (
+        <p className="rounded-md bg-muted px-4 py-3 text-sm">
+          Your inspection is confirmed. The OCHWORLD team will contact you to arrange payment of {formatNaira(booking.totalPrice)}.
+        </p>
+      )}
       {booking.needsAttention && (
         <p className="rounded-md bg-destructive/10 px-4 py-3 text-sm text-destructive">
           {ATTENTION_LABELS[booking.needsAttention] ?? booking.needsAttention}
@@ -82,13 +88,17 @@ export default async function InspectionPage({ params, searchParams }: Props) {
             <div>
               <h2 className="font-bold">Your time is held</h2>
               <p className="text-sm text-muted-foreground">
-                {booking.totalPrice === 0 ? "Confirm" : "Pay"} before the timer ends, or the time is released for others.
+                {booking.totalPrice === 0 || payLater ? "Confirm" : "Pay"} before the timer ends, or the time is released for others.
               </p>
             </div>
             <HoldCountdown until={booking.holdExpiresAt!} />
           </div>
-          <PayButton bookingId={booking.id} total={booking.totalPrice} />
-          <p className="text-xs text-muted-foreground">Payments are handled by Paystack. OCHWORLD never sees your card details.</p>
+          <PayButton bookingId={booking.id} total={booking.totalPrice} payLater={payLater} />
+          <p className="text-xs text-muted-foreground">
+            {payLater
+              ? `Online payment isn't available yet. Confirm now and the OCHWORLD team will contact you to arrange payment of ${formatNaira(booking.totalPrice)} before the inspection.`
+              : "Payments are handled by Paystack. OCHWORLD never sees your card details."}
+          </p>
         </section>
       )}
       {booking.status === "expired" && booking.paymentStatus !== "paid" && (

@@ -32,6 +32,8 @@ export type InspectionSettings = {
   transportReturnMinutes: number;
   cancellationCutoffHours: number;
   allowGroupInspections: boolean;
+  /** Off: customers confirm now and pay the OCHWORLD team directly (while Paystack isn't live). */
+  onlinePaymentRequired: boolean;
 };
 
 export type InspectionSlot = {

@@ -18,6 +18,8 @@ type Props = {
   types: InspectionType[];
   transportPrice: number;
   holdMinutes: number;
+  /** Online payment switched off: confirm now, pay the OCHWORLD team later. */
+  payLater?: boolean;
   signedIn: boolean;
   defaultName?: string;
 };
@@ -29,7 +31,7 @@ const newKey = () => (typeof crypto !== "undefined" && "randomUUID" in crypto ? 
  * nothing; "Reserve" asks the database to hold the property, an assistant and
  * (if asked) a vehicle together, then opens the booking to pay.
  */
-export function InspectionBooker({ propertyId, propertySlug, types, transportPrice, holdMinutes, signedIn, defaultName }: Props) {
+export function InspectionBooker({ propertyId, propertySlug, types, transportPrice, holdMinutes, payLater = false, signedIn, defaultName }: Props) {
   const [typeId, setTypeId] = useState(types[0]?.id ?? "");
   const [needsTransport, setNeedsTransport] = useState(false);
   const [startsAt, setStartsAt] = useState<string>();
@@ -181,7 +183,7 @@ export function InspectionBooker({ propertyId, propertySlug, types, transportPri
           {signedIn ? (
             <Button type="button" className="w-full" onClick={reserve} disabled={pending}>
               {pending ? <Loader2 className="animate-spin" aria-hidden="true" /> : <CalendarCheck aria-hidden="true" />}
-              {total === 0 ? "Reserve this time" : `Reserve and pay ${formatNaira(total)}`}
+              {total === 0 || payLater ? "Reserve this time" : `Reserve and pay ${formatNaira(total)}`}
             </Button>
           ) : (
             <Link
@@ -192,7 +194,8 @@ export function InspectionBooker({ propertyId, propertySlug, types, transportPri
             </Link>
           )}
           <p className="text-xs text-muted-foreground">
-            We hold the time for {holdMinutes} minutes while you {total === 0 ? "confirm" : "pay"}. If it isn&apos;t completed, the time is released.
+            We hold the time for {holdMinutes} minutes while you {total === 0 || payLater ? "confirm" : "pay"}. If it isn&apos;t completed, the time is released.
+            {payLater && total > 0 && " Online payment is coming soon: for now the OCHWORLD team will contact you to arrange payment."}
           </p>
         </div>
       )}

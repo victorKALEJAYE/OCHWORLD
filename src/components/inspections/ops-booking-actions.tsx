@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
-import { assignInspection, markInspectionRefunded, setInspectionOutcome } from "@/lib/inspections/actions";
+import { assignInspection, markInspectionPaid, markInspectionRefunded, setInspectionOutcome } from "@/lib/inspections/actions";
 import type { InspectionBooking } from "@/lib/inspections/types";
 
 type Option = { id: string; name: string };
@@ -90,6 +90,11 @@ export function OpsBookingActions({
               No-show
             </Button>
           </>
+        )}
+        {["confirmed", "completed", "no_show"].includes(booking.status) && booking.totalPrice > 0 && ["unpaid", "pending"].includes(booking.paymentStatus) && (
+          <Button size="sm" variant="outline" disabled={pending} onClick={() => run(() => markInspectionPaid(booking.id), "Marked paid.")}>
+            Mark paid
+          </Button>
         )}
         {booking.paymentStatus === "refund_due" && (
           <Button size="sm" variant="outline" disabled={pending} onClick={() => run(() => markInspectionRefunded(booking.id), "Marked refunded.")}>

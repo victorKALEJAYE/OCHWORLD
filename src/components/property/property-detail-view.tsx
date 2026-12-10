@@ -32,7 +32,7 @@ type Props = {
   /** Which similar listings the viewer has favourited. */
   similarFavouriteIds?: ReadonlySet<string>;
   /** Inspection booking, when it is set up (types exist and the tables are live). */
-  inspection?: { types: InspectionType[]; transportPrice: number; holdMinutes: number } | null;
+  inspection?: { types: InspectionType[]; transportPrice: number; holdMinutes: number; payLater: boolean } | null;
 };
 
 type Kind = "sale" | "rent" | "shortlet";
@@ -210,6 +210,7 @@ export function PropertyDetailView({ property, similar, viewer, saved, ratings =
                   types={inspection.types}
                   transportPrice={inspection.transportPrice}
                   holdMinutes={inspection.holdMinutes}
+                  payLater={inspection.payLater}
                   signedIn={!!viewer}
                   defaultName={viewer?.name}
                 />
