@@ -4,8 +4,10 @@
  */
 export const siteConfig = {
   name: "OCHWORLD",
-  tagline: "Live Abuja",
-  description: "Find homes and commercial spaces for sale and rent across Abuja.",
+  tagline: "Buy Smart. Invest Safely",
+  /** Line in the black bar at the top of every page. */
+  strapline: "Legal Service, Property Acquisition & Management",
+  description: "Find homes, short-lets, land and commercial spaces to buy or rent across Abuja, with legal help when you need it.",
   locale: "en-NG",
   /** Public contact line for calls and WhatsApp. */
   phone: "07050308648",
@@ -17,13 +19,18 @@ export const siteConfig = {
 export type NavItem = { label: string; href: string };
 
 /**
- * Public navigation. Routes are built in Phase 3 (property discovery);
- * until then the header is only shown on the design-system review page.
+ * The menu row under the header on laptops (owner's 10 Dec 2026 mockup).
+ * Icons and the active state live in components/layout/category-nav.tsx.
  */
 export const mainNav: NavItem[] = [
-  { label: "Buy", href: "/properties?listing=sale" },
-  { label: "Rent", href: "/properties?listing=rent" },
-  { label: "Commercial", href: "/properties?category=commercial" },
+  { label: "Buy Property", href: "/properties?listing=sale" },
+  { label: "Rent a Home", href: "/properties?listing=rent" },
+  { label: "Book an Apartment", href: "/properties?listing=rent&period=day" },
+  { label: "Commercial Space", href: "/properties?category=commercial" },
+  { label: "Legal", href: "/legal-services" },
+  { label: "Mortgage", href: "/legal-services/mortgage-assistance" },
   { label: "Explore Abuja", href: "/areas" },
-  { label: "Agents", href: "/agents" },
 ];
+
+/** Service page for the "AGIS Legal Check" link in the top bar and title-check buttons. */
+export const titleCheckHref = "/legal-services/property-due-diligence";

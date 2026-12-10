@@ -36,7 +36,7 @@ export default function MasterPlanPage() {
 
           <div className="mt-10 space-y-12">
             {MASTER_PLAN_SECTIONS.map((s) => (
-              <section key={s.id} id={s.id} className="scroll-mt-24 space-y-4">
+              <section key={s.id} id={s.id} className="scroll-mt-20 space-y-4 lg:scroll-mt-48">
                 <h2 className="text-2xl font-bold">{s.title}</h2>
                 {s.paragraphs.map((p) => (
                   <p key={p.slice(0, 40)} className="leading-relaxed">

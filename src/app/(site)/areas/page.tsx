@@ -1,12 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, Landmark, Map as MapIcon, MapPinned } from "lucide-react";
-import { DisplayHeading } from "@/components/brand/display-heading";
+import { Map as MapIcon, Stamp, TreePine } from "lucide-react";
 import { MediaBackground } from "@/components/brand/media-background";
 import { DistrictGrid } from "@/components/directory/district-grid";
+import { DistrictFeatureCard } from "@/components/explore/district-feature-card";
 import { ExploreNav } from "@/components/explore/explore-nav";
 import { ErrorState } from "@/components/feedback/error-state";
+import { MobilePageBar } from "@/components/layout/mobile-page-bar";
 import { explorePhoto, exploreVideo } from "@/config/photos";
+import { getDistrict, getDistrictRatings, getTopRatedDistricts, type DistrictRatings } from "@/lib/explore/queries";
 import { getDistricts } from "@/lib/properties/queries";
 import type { DistrictSummary } from "@/lib/properties/types";
 
@@ -17,26 +19,30 @@ export const metadata: Metadata = {
 
 const GUIDES = [
   {
-    href: "/areas/master-plan",
+    href: "/areas/master-plan#structure",
     icon: MapIcon,
-    title: "Abuja Master Plan",
-    text: "Why Abuja was built, how the city is laid out in phases and districts, land use, and how approvals work.",
+    title: "FCT Structure & Cadastral Zones",
+    text: "Why Abuja was planned in phases, districts and satellite towns, with residential, commercial and green-belt zones.",
+  },
+  {
+    href: "/areas/master-plan#approvals",
+    icon: Stamp,
+    title: "Land-Use & Planning Approvals",
+    text: "How land-use designations, development control and building plan approvals protect what you buy.",
   },
   {
     href: "/areas/attractions",
-    icon: Landmark,
-    title: "Attractions",
-    text: "Landmarks, parks, markets and culture across the city and the wider territory.",
-  },
-  {
-    href: "#districts",
-    icon: MapPinned,
-    title: "Districts",
-    text: "Each district on a map, rated by our team for security, roads, power, flooding and more.",
+    icon: TreePine,
+    title: "City Attractions & Lifestyle",
+    text: "Aso Rock, Millennium Park, Jabi Lake, the National Mosque and more across the capital.",
   },
 ];
 
-/** Explore Abuja hub: the three guides and every district. */
+/**
+ * Explore Abuja hub (owner's 10 Dec 2026 mockup): photo hero, three guide
+ * cards, the two best-rated districts in detail (or the two busiest before
+ * any are rated), then every district.
+ */
 export default async function AreasPage() {
   let districts: DistrictSummary[] | null = null;
   try {
@@ -45,47 +51,74 @@ export default async function AreasPage() {
     console.error(error);
   }
 
+  // Two featured districts: best rated, else busiest.
+  const rated = await getTopRatedDistricts(2);
+  const picks =
+    rated.length > 0
+      ? rated.map((d) => ({ name: d.name, slug: d.slug }))
+      : [...(districts ?? [])].sort((a, b) => b.listingCount - a.listingCount).slice(0, 2);
+  const featured = await Promise.all(
+    picks.map(async (d) => ({
+      ...d,
+      ratings: await getDistrict(d.slug)
+        .then((row) => (row ? getDistrictRatings(row.id) : {}))
+        .catch((): DistrictRatings => ({})),
+    }))
+  );
+
   return (
     <>
+      <MobilePageBar title="Explore Abuja" subtitle="District intelligence" />
       <ExploreNav active="overview" />
-      <main>
-        <section className="dark relative isolate flex min-h-[420px] items-center overflow-hidden bg-black text-white sm:min-h-[520px]">
+      <main className="mx-auto max-w-content px-4 pb-12 pt-4 sm:px-6 sm:pt-6">
+        <section className="relative isolate flex min-h-[230px] flex-col justify-end overflow-hidden rounded-2xl bg-black p-5 text-white shadow-card sm:min-h-[320px] sm:p-9">
           <MediaBackground photo={explorePhoto} video={exploreVideo} tint="bg-black/55" priority />
-          <div className="mx-auto w-full max-w-content px-4 py-16 sm:px-6">
-            <p className="eyebrow">Explore Abuja</p>
-            <DisplayHeading lead="Know the city" accent="before you move." size="xl" className="mt-5 max-w-3xl" />
-            <p className="mt-6 max-w-2xl text-lg text-white/85">
-              Abuja is one of the few capitals in the world planned from scratch. Understanding the plan and the districts
-              helps you choose where to buy or rent.
-            </p>
-          </div>
+          <span className="pill">Abuja Master Plan</span>
+          <h1 className="mt-3 max-w-2xl font-display text-[1.7rem] font-extrabold leading-[1.1] sm:text-5xl">
+            <span className="sm:hidden">FCT Districts & Cadastral Zones</span>
+            <span className="hidden sm:inline">Explore Abuja Districts & Cadastral Zones</span>
+          </h1>
+          <p className="mt-3 hidden max-w-2xl text-white/85 sm:block">
+            Understand how the FCT is planned, land-use designations and approvals, the city&apos;s attractions, and how our team rates each
+            district before you buy or rent.
+          </p>
         </section>
 
-        <section className="mx-auto max-w-content px-4 py-14 sm:px-6">
-          <ul className="grid gap-4 md:grid-cols-3">
-            {GUIDES.map(({ href, icon: Icon, title, text }) => (
-              <li key={href}>
-                <Link href={href} className="group flex h-full flex-col rounded-lg border bg-card p-6 shadow-card transition-colors hover:border-foreground">
+        <ul className="mt-4 grid gap-4 sm:mt-6 md:grid-cols-3">
+          {GUIDES.map(({ href, icon: Icon, title, text }, i) => (
+            <li key={href} className={i > 0 ? "hidden md:block" : undefined}>
+              <Link href={href} className="panel flex h-full gap-4 p-5 transition-colors hover:border-primary md:flex-col md:p-6">
+                <span className="grid size-12 shrink-0 place-items-center rounded-xl bg-black text-brand-gold md:bg-black">
                   <Icon className="size-6" aria-hidden="true" />
-                  <h2 className="mt-4 text-lg font-bold">{title}</h2>
-                  <p className="mt-1 flex-1 text-sm text-muted-foreground">{text}</p>
-                  <span className="mt-4 inline-flex items-center gap-1 text-sm font-semibold">
-                    Open <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" aria-hidden="true" />
+                </span>
+                <span>
+                  <span className="block text-lg font-bold">
+                    <span className="md:hidden">Master Plan Overview</span>
+                    <span className="hidden md:inline">{title}</span>
                   </span>
-                </Link>
+                  <span className="mt-1 block text-sm text-muted-foreground">{text}</span>
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+
+        {featured.length > 0 && (
+          <ul className="mt-4 grid gap-4 sm:mt-6 sm:gap-6 lg:grid-cols-2">
+            {featured.map((d) => (
+              <li key={d.slug}>
+                <DistrictFeatureCard name={d.name} slug={d.slug} ratings={d.ratings} />
               </li>
             ))}
           </ul>
-        </section>
+        )}
 
-        <section id="districts" className="scroll-mt-24 border-t bg-surface">
-          <div className="mx-auto max-w-content px-4 py-14 sm:px-6">
-            <h2 className="text-2xl font-bold sm:text-3xl">Explore districts</h2>
-            <p className="mt-1 max-w-2xl text-muted-foreground">
-              Pick a district for its profile, map, location rating and the properties available there.
-            </p>
-            <div className="mt-8">{districts ? <DistrictGrid districts={districts} /> : <ErrorState />}</div>
-          </div>
+        <section id="districts" className="mt-10 scroll-mt-20 lg:scroll-mt-48">
+          <h2 className="text-xl font-bold sm:text-2xl">All districts</h2>
+          <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
+            Pick a district for its profile, map, location rating and the properties available there.
+          </p>
+          <div className="mt-5">{districts ? <DistrictGrid districts={districts} /> : <ErrorState />}</div>
         </section>
       </main>
     </>

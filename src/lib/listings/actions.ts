@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import type { ListingStatus } from "@/lib/listings/queries";
 import { createClient } from "@/lib/supabase/server";
 import { LISTING_PHOTO_RULES, PROPERTY_TYPE_CATEGORY, listingSchema } from "@/lib/validations/listing";
 

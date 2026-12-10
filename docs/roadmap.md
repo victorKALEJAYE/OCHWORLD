@@ -56,6 +56,19 @@ Remaining
 - Real landmark photos (cards use district photos for now); second phone number to confirm.
 - Admin screen to set hot deals and premium partners (Phase 11; for now in the Supabase table editor).
 
+## "Buy Smart. Invest Safely" redesign (10 Dec 2026, between phases)
+
+Restyled the public site to the owner's new mockups (desktop and phone).
+
+- **Look:** warm cream page, white rounded cards, near-black brown ink (`#1A150E`, Tailwind `black` now means this), brighter gold `#D4A537`, `primary-ink` darker gold for small gold text on white, red strip for Hot deals. Tagline is now "Buy Smart. Invest Safely".
+- **Header:** black top bar (strapline, AGIS Legal Check, List a Property); logo badge, wide search, Account, black List Property; laptop menu row (Buy Property, Rent a Home, Book an Apartment, Commercial Space, Legal, Mortgage, Explore Abuja). Phones: heart, sign-in, "List", search underneath. The old left rail and hamburger menu are gone.
+- **Phone bottom bar:** Home, Buy, Rent, Shortlet, Legal. Inner pages show a title bar (back, title, gold subtitle, round logo) via `MobilePageBar`.
+- **Homepage:** property-types list, photo banner and two side cards; featured (4); offer banners; Fastest Finger packages with Under ₦2M/₦5M/₦10M tabs; categories; hot deals; district ratings; legal & property support; Explore Abuja; landmarks; premium partners; list-a-property banner. Phones show the shorter mockup order.
+- **Property page:** photo card, info card with big price, fact and feature tiles, district location rating, black price box, enquiry card ("Request a Viewing" / "Book Rental Inspection" / "Request to Book"), black Legal Due Diligence card. Wording changes for sale, rent and short-let.
+- **Explore Abuja and Legal services:** rebuilt to the mockups (featured district cards with scores; service cards with what each covers and its own button).
+- **Kept true:** no "Verified", "AGIS checked", "0% agency fee", star reviews, instant booking or online payment on listings, because none of these exist yet. Cost breakdowns (brokerage, caution, service charge), development progress and cadastral codes are not shown because listings don't store them yet.
+- Also fixed a missing `ListingStatus` import in `lib/listings/actions.ts` that broke the typecheck.
+
 ## 6. Agent and landlord property management 🟡
 
 Done

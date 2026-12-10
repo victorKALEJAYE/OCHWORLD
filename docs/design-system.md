@@ -11,11 +11,12 @@ gold again. The teal history is in git.)
 
 | Token | Value | Use |
 |---|---|---|
-| `brand-gold` / `primary` | `#C38C25` (HSL 39 68% 45%) | Logo, primary buttons (black text), deals, accents, active states |
-| `brand-black` | `#000000` | Text, strong banners (ads, "List your property"), tints over photos |
+| `brand-gold` / `primary` | `#D4A537` (HSL 42 65% 52%) since 10 Dec 2026; logo artwork stays `#C38C25` | Logo, primary buttons (black text), deals, accents, active states |
+| `brand-black` / Tailwind `black` | `#1A150E` warm near-black since 10 Dec 2026 | Text, strong banners (ads, "List your property"), tints over photos |
 
 Rules:
 
+- **`primary-ink`** (HSL 36 80% 28%): darker gold for small gold text on white or cream, e.g. eyebrows and "View all" links.
 - **No other golds.** Softer gold is made with opacity (`bg-primary/10`, `border-primary/30`), never a new hex value.
 - **No gradients** on surfaces, text or buttons.
 - Logo files `public/ochworld-mark.png` and `public/ochworld-logo.png` are flat `#C38C25`; copies are kept in `docs/brand/`.

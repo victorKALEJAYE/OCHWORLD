@@ -8,12 +8,14 @@ type PropertyGridProps = {
   /** Ids the signed-in user has favourited. Omit (or empty) for guests: hearts start empty. */
   favouriteIds?: ReadonlySet<string>;
   /**
-   * "row": on phones, one swipeable row (next card peeking in) instead of a
-   * long stack; a normal grid from tablet width up. Use for short previews
-   * (homepage, "More in ..."), not for search results.
+   * "grid": search results (1, 2, then 3 across).
+   * "row": on phones, one swipeable row (next card peeking in); a grid from
+   *        tablet width up. For short previews such as "More in …".
+   * "home": homepage rows from the owner's mockups: two small cards per row on
+   *         phones, four full cards across on laptops.
    */
-  layout?: "grid" | "row";
-  /** Small cards: two per phone screen in a row, four across on laptops. */
+  layout?: "grid" | "row" | "home";
+  /** Small cards on phones (set automatically for "home"). */
   compact?: boolean;
 };
 
@@ -24,24 +26,22 @@ type PropertyGridProps = {
  */
 export function PropertyGrid({ properties, favouriteIds, layout = "grid", compact = false }: PropertyGridProps) {
   const row = layout === "row";
+  const home = layout === "home";
   return (
     <ul
       className={cn(
-        compact ? "sm:grid sm:grid-cols-3 sm:gap-3 lg:grid-cols-4 xl:grid-cols-6" : "sm:grid sm:grid-cols-2 sm:gap-6 lg:grid-cols-3",
-        row
-          ? cn(
-              "flex snap-x snap-mandatory overflow-x-auto pb-1 [scrollbar-width:none] sm:mx-0 sm:overflow-visible sm:px-0 sm:pb-0 [&::-webkit-scrollbar]:hidden",
-              compact ? "-mx-3 scroll-px-3 gap-2.5 px-3" : "-mx-4 scroll-px-4 gap-4 px-4"
-            )
-          : "grid gap-6"
+        home && "grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4",
+        layout === "grid" && "grid gap-6 sm:grid-cols-2 lg:grid-cols-3",
+        row &&
+          "-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-4 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-6 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-3 [&::-webkit-scrollbar]:hidden"
       )}
     >
       {properties.map((p, i) => (
-        <li key={p.id} className={cn(row && "shrink-0 snap-start sm:w-auto", row && (compact ? "w-[46%]" : "w-[85%]"))}>
+        <li key={p.id} className={cn(row && "w-[85%] shrink-0 snap-start sm:w-auto")}>
           <PropertyCard
             property={p}
             priority={i < 3}
-            compact={compact}
+            compact={home || compact}
             className="h-full"
             saveAction={<FavouriteButton propertyId={p.id} initialFavourite={favouriteIds?.has(p.id) ?? false} />}
           />

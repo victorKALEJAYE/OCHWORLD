@@ -29,17 +29,25 @@ const config: Config = {
         display: ["var(--font-montserrat)", "var(--font-inter)", "sans-serif"],
       },
       colors: {
+        // Brighter gold and warm near-black from the owner's 10 Dec 2026 mockups.
+        // `black` is overridden so every bg-black / text-black uses the brand ink.
         brand: {
-          gold: "#C38C25",
-          black: "#000000",
+          gold: "#D4A537",
+          black: "#1A150E",
         },
+        black: "#1A150E",
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",
         ring: "hsl(var(--ring))",
         background: "hsl(var(--background))",
         foreground: "hsl(var(--foreground))",
         surface: "hsl(var(--surface))",
-        primary: { DEFAULT: "hsl(var(--primary))", foreground: "hsl(var(--primary-foreground))" },
+        // `ink`: darker gold for small gold text on white (the brand gold is too light there).
+        primary: {
+          DEFAULT: "hsl(var(--primary))",
+          foreground: "hsl(var(--primary-foreground))",
+          ink: "hsl(var(--primary-ink))",
+        },
         destructive: { DEFAULT: "hsl(var(--destructive))", foreground: "hsl(var(--destructive-foreground))" },
         success: { DEFAULT: "hsl(var(--success))", foreground: "hsl(var(--success-foreground))" },
         muted: { DEFAULT: "hsl(var(--muted))", foreground: "hsl(var(--muted-foreground))" },

@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { PropertyDetailView } from "@/components/property/property-detail-view";
 import { PropertyViewTracker } from "@/components/property/property-view-tracker";
 import { getViewer } from "@/lib/auth/viewer";
+import { getDistrict, getDistrictRatings, type DistrictRatings } from "@/lib/explore/queries";
 import { formatPrice } from "@/lib/format";
 import { getFavouriteIds, getPropertyBySlug, getSimilarProperties, isPropertySaved } from "@/lib/properties/queries";
 
@@ -29,9 +30,13 @@ export default async function PropertyPage({ params }: Props) {
   if (!property) notFound();
 
   const viewer = await getViewer();
-  const [similar, saved] = await Promise.all([
+  const [similar, saved, ratings] = await Promise.all([
     getSimilarProperties(property.districtSlug, property.id).catch(() => []),
     viewer ? isPropertySaved(property.id).catch(() => false) : false,
+    // The district's team ratings, shown as "Location rating". Extra information: never breaks the page.
+    getDistrict(property.districtSlug)
+      .then((d) => (d ? getDistrictRatings(d.id) : {}))
+      .catch((): DistrictRatings => ({})),
   ]);
 
   const similarFavouriteIds = await getFavouriteIds(similar.map((p) => p.id));
@@ -44,6 +49,7 @@ export default async function PropertyPage({ params }: Props) {
         similar={similar}
         viewer={viewer}
         saved={saved}
+        ratings={ratings}
         similarFavouriteIds={similarFavouriteIds}
       />
     </>
