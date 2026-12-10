@@ -3,7 +3,6 @@ import { notFound } from "next/navigation";
 import { PropertyDetailView } from "@/components/property/property-detail-view";
 import { PropertyViewTracker } from "@/components/property/property-view-tracker";
 import { getViewer } from "@/lib/auth/viewer";
-import { getDistrict, getDistrictRatings, type DistrictRatings } from "@/lib/explore/queries";
 import { formatPrice } from "@/lib/format";
 import { getInspectionSettings, getInspectionTypes } from "@/lib/inspections/queries";
 import { getFavouriteIds, getPropertyBySlug, getSimilarProperties, isPropertySaved } from "@/lib/properties/queries";
@@ -31,13 +30,9 @@ export default async function PropertyPage({ params }: Props) {
   if (!property) notFound();
 
   const viewer = await getViewer();
-  const [similar, saved, ratings, inspection] = await Promise.all([
+  const [similar, saved, inspection] = await Promise.all([
     getSimilarProperties(property.districtSlug, property.id).catch(() => []),
     viewer ? isPropertySaved(property.id).catch(() => false) : false,
-    // The district's team ratings, shown as "Location rating". Extra information: never breaks the page.
-    getDistrict(property.districtSlug)
-      .then((d) => (d ? getDistrictRatings(d.id) : {}))
-      .catch((): DistrictRatings => ({})),
     // Inspection booking: hidden (never an error) until it is set up.
     Promise.all([getInspectionTypes(), getInspectionSettings()])
       .then(([types, settings]) => ({ types, transportPrice: settings.transportPrice, holdMinutes: settings.holdMinutes, payLater: !settings.onlinePaymentRequired }))
@@ -54,7 +49,6 @@ export default async function PropertyPage({ params }: Props) {
         similar={similar}
         viewer={viewer}
         saved={saved}
-        ratings={ratings}
         similarFavouriteIds={similarFavouriteIds}
         inspection={inspection}
       />

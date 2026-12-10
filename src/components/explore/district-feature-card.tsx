@@ -1,11 +1,23 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ScoreBadge } from "@/components/home/home-sections";
 import { districtPhoto } from "@/config/photos";
 import { DISTRICT_PROFILES } from "@/content/explore/districts";
 import { RATING_CATEGORIES, overallScore } from "@/lib/explore/constants";
 import type { DistrictRatings } from "@/lib/explore/queries";
 import { propertiesHref } from "@/lib/properties/filters";
+import { cn } from "@/lib/utils";
+
+/** "4.2 ★" pill, or "Not rated yet". */
+function ScoreBadge({ score, className }: { score: number | null; className?: string }) {
+  if (score === null) {
+    return <span className={cn("shrink-0 text-[0.7rem] font-semibold text-muted-foreground", className)}>Not rated yet</span>;
+  }
+  return (
+    <span aria-label={`${score.toFixed(1)} out of 5`} className={cn("shrink-0 rounded-full bg-black px-2.5 py-0.5 text-xs font-bold text-brand-gold", className)}>
+      {score.toFixed(1)} ★
+    </span>
+  );
+}
 
 /** Short labels for the score tiles (full names and help live on the district page). */
 const SHORT: Record<string, string> = {

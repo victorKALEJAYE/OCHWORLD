@@ -13,7 +13,7 @@ export type ExploreSection = (typeof ITEMS)[number]["key"];
 /** Section tabs shared by every Explore Abuja page. */
 export function ExploreNav({ active }: { active: ExploreSection }) {
   return (
-    <div className="border-b bg-card">
+    <div className="border-b bg-background">
       <nav aria-label="Explore Abuja" className="mx-auto flex max-w-content gap-6 overflow-x-auto px-4 [scrollbar-width:none] sm:px-6">
         {ITEMS.map((item) => (
           <Link

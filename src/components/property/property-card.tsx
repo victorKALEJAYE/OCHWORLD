@@ -1,8 +1,9 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Bath, BedDouble, Building2, MapPin, Ruler } from "lucide-react";
-import { formatNaira } from "@/lib/format";
-import type { PropertyCardData, RentPeriod } from "@/lib/properties/types";
+import { Badge } from "@/components/ui/badge";
+import { formatPrice } from "@/lib/format";
+import type { PropertyCardData } from "@/lib/properties/types";
 import { cn } from "@/lib/utils";
 
 type PropertyCardProps = {
@@ -15,16 +16,12 @@ type PropertyCardProps = {
   className?: string;
   /** Set on the first cards in view so their image loads eagerly. */
   priority?: boolean;
-  /** Two-per-row phone card: price, title and area only on phones; full card from tablet width. */
+  /** Small card for homepage rows (two per phone screen): price, title, area only. */
   compact?: boolean;
 };
 
-const PERIOD_SHORT: Record<RentPeriod, string> = { year: "/yr", month: "/mo", day: "/night" };
-
 /**
- * Listing card (owner's 10 Dec 2026 mockups): rounded white card, a pill on
- * the photo (deal label in red, "Featured" in gold, otherwise sale/rent),
- * a bold naira price with a small period, title, district and key specs.
+ * Listing card used on the homepage, search results and agent profiles.
  * The whole card is one link; the save button sits above it in the stacking order.
  */
 export function PropertyCard({ property, saveAction, className, priority, compact = false }: PropertyCardProps) {
@@ -32,7 +29,7 @@ export function PropertyCard({ property, saveAction, className, priority, compac
     property;
 
   return (
-    <article className={cn("group relative flex flex-col overflow-hidden rounded-2xl border bg-card shadow-card", className)}>
+    <article className={cn("group relative flex flex-col overflow-hidden rounded-lg border bg-card shadow-card", className)}>
       <div className="relative aspect-[4/3] overflow-hidden bg-muted">
         {imageUrl ? (
           <Image
@@ -40,7 +37,7 @@ export function PropertyCard({ property, saveAction, className, priority, compac
             alt=""
             fill
             priority={priority}
-            sizes={compact ? "(min-width: 1024px) 25vw, 50vw" : "(min-width: 1280px) 25vw, (min-width: 768px) 33vw, 100vw"}
+            sizes={compact ? "(min-width: 768px) 25vw, 50vw" : "(min-width: 1280px) 25vw, (min-width: 768px) 33vw, 100vw"}
             className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
           />
         ) : (
@@ -49,57 +46,57 @@ export function PropertyCard({ property, saveAction, className, priority, compac
           </div>
         )}
 
-        <span
-          className={cn(
-            "absolute left-2 top-2 rounded-full px-2.5 py-0.5 text-[0.7rem] font-bold sm:left-3 sm:top-3 sm:text-xs",
-            dealLabel
-              ? "bg-destructive text-destructive-foreground"
-              : isFeatured
-                ? "bg-primary text-primary-foreground"
-                : "bg-black/80 text-white"
+        <div className={cn("absolute flex gap-1.5", compact ? "left-2 top-2" : "left-3 top-3")}>
+          {!(compact && (dealLabel || isFeatured)) && (
+            <Badge variant="solid">{listingType === "sale" ? "For sale" : "For rent"}</Badge>
           )}
-        >
-          {dealLabel ?? (isFeatured ? "Featured" : listingType === "sale" ? "For sale" : rentPeriod === "day" ? "Short-let" : "For rent")}
-        </span>
+          {dealLabel ? (
+            <Badge variant="brand">{dealLabel}</Badge>
+          ) : (
+            isFeatured && <Badge variant="brand">Featured</Badge>
+          )}
+        </div>
 
         {saveAction && (
-          <div className={cn("absolute right-2 top-2 z-10 sm:right-3 sm:top-3", compact && "origin-top-right scale-[0.8] sm:scale-100")}>
-            {saveAction}
-          </div>
+          <div className={cn("absolute z-10", compact ? "right-2 top-2 origin-top-right scale-[0.8]" : "right-3 top-3")}>{saveAction}</div>
         )}
       </div>
 
-      <div className={cn("flex flex-1 flex-col gap-1", compact ? "p-2.5 sm:p-4" : "p-4")}>
-        <p className={cn("font-display font-extrabold leading-tight", compact ? "text-[0.95rem] sm:text-lg" : "text-lg")}>
-          {formatNaira(price)}
-          {rentPeriod && <span className="ml-0.5 text-xs font-semibold text-muted-foreground">{PERIOD_SHORT[rentPeriod]}</span>}
+      <div className={cn("flex flex-1 flex-col", compact ? "gap-0.5 p-2.5" : "gap-2 p-4")}>
+        {compact && (
+          <p className="flex items-center gap-1 text-xs text-muted-foreground">
+            <MapPin className="size-3.5 shrink-0 text-primary" aria-hidden="true" />
+            <span className="truncate">{district}</span>
+          </p>
+        )}
+        <p className={cn("font-display font-bold", compact ? "text-[0.95rem] leading-snug" : "text-xl")}>
+          {formatPrice(price, rentPeriod)}
         </p>
 
-        <h3 className={cn("line-clamp-1 font-semibold", compact ? "text-xs sm:text-sm" : "text-sm")}>
+        <h3 className={cn("line-clamp-1 font-semibold", compact ? "text-xs text-muted-foreground" : "text-base")}>
           <Link
             href={`/properties/${slug}`}
-            className="after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:rounded-2xl focus-visible:after:ring-2 focus-visible:after:ring-ring"
+            className="after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:rounded-lg focus-visible:after:ring-2 focus-visible:after:ring-ring"
           >
             {title}
           </Link>
         </h3>
-        <p className="flex items-center gap-1 text-xs text-muted-foreground">
-          <MapPin className="size-3.5 shrink-0 text-primary-ink" aria-hidden="true" />
-          <span className="truncate">{district}, Abuja</span>
-        </p>
 
-        <PropertySpecs bedrooms={bedrooms} bathrooms={bathrooms} areaSqm={areaSqm} className={cn(compact && "hidden sm:flex")} />
+        {!compact && (
+          <>
+            <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
+              <MapPin className="size-4 shrink-0" aria-hidden="true" />
+              {district}, Abuja
+            </p>
+            <PropertySpecs bedrooms={bedrooms} bathrooms={bathrooms} areaSqm={areaSqm} />
+          </>
+        )}
       </div>
     </article>
   );
 }
 
-function PropertySpecs({
-  bedrooms,
-  bathrooms,
-  areaSqm,
-  className,
-}: Pick<PropertyCardData, "bedrooms" | "bathrooms" | "areaSqm"> & { className?: string }) {
+function PropertySpecs({ bedrooms, bathrooms, areaSqm }: Pick<PropertyCardData, "bedrooms" | "bathrooms" | "areaSqm">) {
   const specs = [
     bedrooms !== undefined && { icon: BedDouble, label: `${bedrooms} bed` },
     bathrooms !== undefined && { icon: Bath, label: `${bathrooms} bath` },
@@ -109,10 +106,10 @@ function PropertySpecs({
   if (specs.length === 0) return null;
 
   return (
-    <ul className={cn("mt-auto flex flex-wrap gap-x-3 gap-y-1 pt-2 text-xs text-muted-foreground", className)}>
+    <ul className="mt-auto flex flex-wrap gap-x-4 gap-y-1 border-t pt-3 text-sm text-foreground">
       {specs.map(({ icon: Icon, label }) => (
-        <li key={label} className="flex items-center gap-1">
-          <Icon className="size-3.5" aria-hidden="true" />
+        <li key={label} className="flex items-center gap-1.5">
+          <Icon className="size-4 text-muted-foreground" aria-hidden="true" />
           {label}
         </li>
       ))}

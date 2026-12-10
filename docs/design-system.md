@@ -14,6 +14,8 @@ gold again. The teal history is in git.)
 | `brand-gold` / `primary` | `#D4A537` (HSL 42 65% 52%) since 10 Dec 2026; logo artwork stays `#C38C25` | Logo, primary buttons (black text), deals, accents, active states |
 | `brand-black` / Tailwind `black` | `#1A150E` warm near-black since 10 Dec 2026 | Text, strong banners (ads, "List your property"), tints over photos |
 
+Layout: the 9 Dec 2026 layout (restored in Phase 5) with the 10 Dec colours below.
+
 Rules:
 
 - **`primary-ink`** (HSL 36 80% 28%): darker gold for small gold text on white or cream, e.g. eyebrows and "View all" links.

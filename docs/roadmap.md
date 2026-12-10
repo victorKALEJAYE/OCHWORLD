@@ -69,6 +69,19 @@ Restyled the public site to the owner's new mockups (desktop and phone).
 - **Kept true:** no "Verified", "AGIS checked", "0% agency fee", star reviews, instant booking or online payment on listings, because none of these exist yet. Cost breakdowns (brokerage, caution, service charge), development progress and cadastral codes are not shown because listings don't store them yet.
 - Also fixed a missing `ListingStatus` import in `lib/listings/actions.ts` that broke the typecheck.
 
+## Phase 5 (new numbering): original layout restored, new colours kept (10 Dec 2026)
+
+The client chose to keep the redesign's colours but return to the original layout and wording. See [plans/2026-12-product-direction.md](plans/2026-12-product-direction.md).
+
+- **Restored from the 9 Dec layout (`daf4d15`):**
+  - header (centred menu Buy · Rent · Commercial · Explore Abuja · Agents, Sign in, List a property) and the phone menu;
+  - tagline "Live Abuja";
+  - homepage section order (hero search, categories, featured, ad banners, price packages, hot deals, paired rows, list-your-property);
+  - property page, property cards, footer, Explore Abuja and Legal services pages.
+- **Kept from the redesign:** the colour tokens (cream page, warm near-black `#1A150E`, gold `#D4A537`, `primary-ink`), the `.panel` and `.pill` styles, and the legal services `covers` field.
+- **Added to the restored property page:** "Schedule an Inspection" panel (main column, under the details). The redesign's "Location rating" card was not kept, because it wasn't part of the original page.
+- **Not deleted, now unused:** `category-nav`, `mobile-page-bar`, `nav-section`, `package-tabs`, `district-feature-card`, `feature-icon`.
+
 ## Inspection booking and payment (10 Dec 2026, between phases)
 
 Customers can book and pay for a property inspection with an OCHWORLD property assistant, with optional transport. See [inspection-scheduling.md](inspection-scheduling.md).

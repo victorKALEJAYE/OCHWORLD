@@ -14,7 +14,7 @@ export function DistrictGrid({ districts }: { districts: DistrictSummary[] }) {
           <li key={d.slug}>
             <Link
               href={`/areas/${d.slug}`}
-              className="group flex items-center justify-between rounded-xl border bg-card p-5 shadow-card transition-colors hover:border-primary"
+              className="group flex items-center justify-between rounded-lg border bg-card p-5 transition-colors hover:border-foreground"
             >
               <span>
                 <span className="block font-display text-lg font-bold">{d.name}</span>

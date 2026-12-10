@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils";
 /** Same footprint as <PropertyCard>, so the grid doesn't jump when data arrives. */
 export function PropertyCardSkeleton({ className }: { className?: string }) {
   return (
-    <div className={cn("flex flex-col overflow-hidden rounded-2xl border bg-card", className)}>
+    <div className={cn("flex flex-col overflow-hidden rounded-lg border bg-card", className)}>
       <Skeleton className="aspect-[4/3] rounded-none" />
       <div className="flex flex-col gap-3 p-4">
         <Skeleton className="h-6 w-2/5" />
@@ -21,12 +21,9 @@ export function PropertyCardSkeleton({ className }: { className?: string }) {
 }
 
 /** A grid of skeleton cards for listing pages. */
-export function PropertyGridSkeleton({ count = 6, layout = "grid" }: { count?: number; layout?: "grid" | "home" }) {
+export function PropertyGridSkeleton({ count = 6 }: { count?: number }) {
   return (
-    <div
-      role="status"
-      className={layout === "home" ? "grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4" : "grid gap-6 sm:grid-cols-2 lg:grid-cols-3"}
-    >
+    <div role="status" className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
       <span className="sr-only">Loading properties</span>
       {Array.from({ length: count }, (_, i) => (
         <PropertyCardSkeleton key={i} />
