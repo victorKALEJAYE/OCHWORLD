@@ -1,6 +1,7 @@
 import Link from "next/link";
-import { ChevronRight, CircleCheck, MapPin, ShieldCheck } from "lucide-react";
+import { CalendarCheck, ChevronRight, CircleCheck, MapPin, ShieldCheck } from "lucide-react";
 import { ScoreBadge } from "@/components/home/home-sections";
+import { InspectionBooker } from "@/components/inspections/inspection-booker";
 import { MobilePageBar } from "@/components/layout/mobile-page-bar";
 import { EnquiryForm } from "@/components/property/enquiry-form";
 import { featureIcon } from "@/components/property/feature-icon";
@@ -11,6 +12,7 @@ import { PropertyFacts } from "@/components/property/property-facts";
 import { PropertyGallery } from "@/components/property/property-gallery";
 import { PropertyGrid } from "@/components/property/property-grid";
 import { RATING_CATEGORIES, overallScore } from "@/lib/explore/constants";
+import type { InspectionType } from "@/lib/inspections/types";
 import type { DistrictRatings } from "@/lib/explore/queries";
 import { formatListedDate, formatNaira, formatPrice } from "@/lib/format";
 import { SUGGESTED_SERVICE } from "@/lib/legal/constants";
@@ -29,6 +31,8 @@ type Props = {
   ratings?: DistrictRatings;
   /** Which similar listings the viewer has favourited. */
   similarFavouriteIds?: ReadonlySet<string>;
+  /** Inspection booking, when it is set up (types exist and the tables are live). */
+  inspection?: { types: InspectionType[]; transportPrice: number; holdMinutes: number } | null;
 };
 
 type Kind = "sale" | "rent" | "shortlet";
@@ -68,11 +72,12 @@ const COPY: Record<
  * Property page from the owner's 10 Dec 2026 mockups: photo card, an info card
  * (eyebrow, title, location, big price), facts and features as icon tiles,
  * the district's location rating, a black price box and the enquiry form,
- * and a black "legal due diligence" card. Booking and payment are not built,
- * so short-lets use the enquiry form as a booking request; the legal card
- * offers a title check rather than claiming one was done.
+ * a "Schedule an Inspection" panel (pick a free time, hold it, pay), and a
+ * black "legal due diligence" card. Short-let stays still use the enquiry form
+ * as a booking request; the legal card offers a title check rather than
+ * claiming one was done.
  */
-export function PropertyDetailView({ property, similar, viewer, saved, ratings = {}, similarFavouriteIds }: Props) {
+export function PropertyDetailView({ property, similar, viewer, saved, ratings = {}, similarFavouriteIds, inspection }: Props) {
   const kind: Kind = property.listingType === "sale" ? "sale" : property.rentPeriod === "day" ? "shortlet" : "rent";
   const copy = COPY[kind];
   const location = [property.address, property.district, "Abuja"].filter(Boolean).join(", ");
@@ -187,6 +192,29 @@ export function PropertyDetailView({ property, similar, viewer, saved, ratings =
                 <span className="font-display text-xl font-extrabold">{formatPrice(property.price, property.rentPeriod)}</span>
               </div>
             </div>
+
+            {inspection && inspection.types.length > 0 && (
+              <div id="inspection" className="panel scroll-mt-20 space-y-5 p-5 sm:p-6 lg:scroll-mt-48">
+                <div className="flex items-center gap-3">
+                  <span className="grid size-10 place-items-center rounded-xl bg-primary/15 text-primary-ink">
+                    <CalendarCheck className="size-5" aria-hidden="true" />
+                  </span>
+                  <div>
+                    <h2 className="text-lg font-bold">Schedule an Inspection</h2>
+                    <p className="text-sm text-muted-foreground">Visit with an OCHWORLD property assistant.</p>
+                  </div>
+                </div>
+                <InspectionBooker
+                  propertyId={property.id}
+                  propertySlug={property.slug}
+                  types={inspection.types}
+                  transportPrice={inspection.transportPrice}
+                  holdMinutes={inspection.holdMinutes}
+                  signedIn={!!viewer}
+                  defaultName={viewer?.name}
+                />
+              </div>
+            )}
 
             <div id="contact" className="panel scroll-mt-20 space-y-5 p-5 sm:p-6 lg:scroll-mt-48">
               <h2 className="text-lg font-bold">{copy.contactTitle}</h2>

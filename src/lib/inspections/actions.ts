@@ -1,0 +1,208 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { z } from "zod";
+import { createClient } from "@/lib/supabase/server";
+import { inspectionErrorMessage, untyped } from "@/lib/inspections/db";
+import type { InspectionDay, InspectionSlot } from "@/lib/inspections/types";
+import { initializeTransaction, paymentsConfigured } from "@/lib/payments/paystack";
+
+/**
+ * Inspection booking writes. Every rule (free times, double booking, holds,
+ * who may do what) is enforced by the database functions in migration 13;
+ * these actions validate input, call them and turn error codes into plain words.
+ */
+
+type Result<T = undefined> = { ok: true; data: T } | { ok: false; message: string };
+
+const uuid = z.string().uuid();
+const isoDay = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+
+// ── Browsing (read-only; nothing is written) ──
+
+export async function getInspectionDays(propertyId: string, typeId: string, fromDay: string, days = 21): Promise<Result<InspectionDay[]>> {
+  if (!uuid.safeParse(propertyId).success || !uuid.safeParse(typeId).success || !isoDay.safeParse(fromDay).success) {
+    return { ok: false, message: "Invalid request." };
+  }
+  const db = untyped(await createClient());
+  const { data, error } = await db.rpc("inspection_available_days", {
+    p_property: propertyId,
+    p_type: typeId,
+    p_from: fromDay,
+    p_days: Math.min(Math.max(days, 1), 62),
+  });
+  if (error) {
+    console.error("getInspectionDays failed", error);
+    return { ok: false, message: "We couldn't load available dates. Please try again." };
+  }
+  return { ok: true, data: (data ?? []).map((r: { day: string; slots: number }) => ({ day: r.day, slots: r.slots })) };
+}
+
+export async function getInspectionSlots(propertyId: string, typeId: string, day: string): Promise<Result<InspectionSlot[]>> {
+  if (!uuid.safeParse(propertyId).success || !uuid.safeParse(typeId).success || !isoDay.safeParse(day).success) {
+    return { ok: false, message: "Invalid request." };
+  }
+  const db = untyped(await createClient());
+  const { data, error } = await db.rpc("inspection_available_slots", { p_property: propertyId, p_type: typeId, p_day: day });
+  if (error) {
+    console.error("getInspectionSlots failed", error);
+    return { ok: false, message: "We couldn't load available times. Please try again." };
+  }
+  return {
+    ok: true,
+    data: (data ?? []).map((r: { starts_at: string; ends_at: string; transport_available: boolean }) => ({
+      startsAt: r.starts_at,
+      endsAt: r.ends_at,
+      transportAvailable: r.transport_available,
+    })),
+  };
+}
+
+// ── Customer ──
+
+const holdSchema = z
+  .object({
+    propertyId: uuid,
+    typeId: uuid,
+    startsAt: z.string().datetime({ offset: true }),
+    needsTransport: z.boolean(),
+    pickup: z.string().trim().max(300).optional(),
+    contactName: z.string().trim().min(2, "Enter your name").max(100),
+    contactPhone: z
+      .string()
+      .trim()
+      .min(7, "Enter a phone number")
+      .max(20)
+      .regex(/^[+0-9 ()-]+$/, "Use digits only"),
+    idempotencyKey: uuid,
+  })
+  .refine((v) => !v.needsTransport || (v.pickup && v.pickup.length >= 3), {
+    path: ["pickup"],
+    message: "Tell us where to pick you up",
+  });
+
+export type HoldInput = z.input<typeof holdSchema>;
+
+/** Holds the chosen time and sends the customer to their booking to pay. */
+export async function holdInspection(input: HoldInput): Promise<{ ok: false; message: string; fieldErrors?: Record<string, string> }> {
+  const parsed = holdSchema.safeParse(input);
+  if (!parsed.success) {
+    const fieldErrors = Object.fromEntries(Object.entries(parsed.error.flatten().fieldErrors).map(([k, v]) => [k, v?.[0] ?? ""]));
+    return { ok: false, message: "Please check the highlighted fields.", fieldErrors };
+  }
+  const v = parsed.data;
+  const db = untyped(await createClient());
+  const { data, error } = await db.rpc("hold_inspection", {
+    p_property: v.propertyId,
+    p_type: v.typeId,
+    p_starts_at: v.startsAt,
+    p_needs_transport: v.needsTransport,
+    p_pickup: v.needsTransport ? (v.pickup ?? null) : null,
+    p_contact_name: v.contactName,
+    p_contact_phone: v.contactPhone,
+    p_idempotency_key: v.idempotencyKey,
+  });
+  if (error || !data) {
+    if (error && !["slot_unavailable", "transport_unavailable"].includes(error.message)) console.error("holdInspection failed", error);
+    return { ok: false, message: inspectionErrorMessage(error) };
+  }
+  revalidatePath("/dashboard/inspections");
+  redirect(`/dashboard/inspections/${data as string}`);
+}
+
+/** Starts Paystack checkout for a held booking (or confirms a free one). */
+export async function payForInspection(bookingId: string): Promise<{ ok: false; message: string }> {
+  if (!uuid.safeParse(bookingId).success) return { ok: false, message: "Invalid booking." };
+  const db = untyped(await createClient());
+
+  const { data: booking } = await db.from("inspection_bookings").select("total_price").eq("id", bookingId).maybeSingle();
+  if (booking && booking.total_price === 0) {
+    const { error } = await db.rpc("confirm_free_inspection", { p_booking: bookingId });
+    if (error) return { ok: false, message: inspectionErrorMessage(error) };
+    revalidatePath(`/dashboard/inspections/${bookingId}`);
+    redirect(`/dashboard/inspections/${bookingId}`);
+  }
+
+  if (!paymentsConfigured()) {
+    return { ok: false, message: "Online payment isn't switched on yet. Please contact OCHWORLD to complete your booking." };
+  }
+  const { data, error } = await db.rpc("begin_inspection_payment", { p_booking: bookingId });
+  const row = Array.isArray(data) ? data[0] : data;
+  if (error || !row) return { ok: false, message: inspectionErrorMessage(error) };
+
+  let url: string;
+  try {
+    url = await initializeTransaction({
+      email: row.email,
+      amountNaira: row.amount,
+      reference: row.payment_reference,
+      callbackUrl: `${process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"}/inspections/payment/callback`,
+      metadata: { booking_id: bookingId },
+    });
+  } catch (e) {
+    console.error("payForInspection: Paystack initialize failed", e);
+    return { ok: false, message: "We couldn't open the payment page. Please try again in a moment." };
+  }
+  redirect(url);
+}
+
+export async function cancelInspection(bookingId: string, reason?: string): Promise<Result> {
+  if (!uuid.safeParse(bookingId).success) return { ok: false, message: "Invalid booking." };
+  const db = untyped(await createClient());
+  const { error } = await db.rpc("cancel_inspection", { p_booking: bookingId, p_reason: reason?.slice(0, 300) ?? null });
+  if (error) return { ok: false, message: inspectionErrorMessage(error) };
+  revalidatePath("/dashboard/inspections");
+  revalidatePath(`/dashboard/inspections/${bookingId}`);
+  revalidatePath("/dashboard/operations");
+  return { ok: true, data: undefined };
+}
+
+export async function rescheduleInspection(bookingId: string, newStart: string): Promise<Result> {
+  if (!uuid.safeParse(bookingId).success || !z.string().datetime({ offset: true }).safeParse(newStart).success) {
+    return { ok: false, message: "Invalid request." };
+  }
+  const db = untyped(await createClient());
+  const { error } = await db.rpc("reschedule_inspection", { p_booking: bookingId, p_new_start: newStart });
+  if (error) return { ok: false, message: inspectionErrorMessage(error) };
+  revalidatePath("/dashboard/inspections");
+  revalidatePath(`/dashboard/inspections/${bookingId}`);
+  revalidatePath("/dashboard/operations");
+  return { ok: true, data: undefined };
+}
+
+// ── Operations team (the database rejects non-admins) ──
+
+export async function assignInspection(bookingId: string, assistantId: string, vehicleId?: string): Promise<Result> {
+  if (!uuid.safeParse(bookingId).success || !uuid.safeParse(assistantId).success || (vehicleId && !uuid.safeParse(vehicleId).success)) {
+    return { ok: false, message: "Invalid request." };
+  }
+  const db = untyped(await createClient());
+  const { error } = await db.rpc("assign_inspection_resources", {
+    p_booking: bookingId,
+    p_assistant: assistantId,
+    p_vehicle: vehicleId || null,
+  });
+  if (error) return { ok: false, message: inspectionErrorMessage(error) };
+  revalidatePath("/dashboard/operations");
+  revalidatePath(`/dashboard/inspections/${bookingId}`);
+  return { ok: true, data: undefined };
+}
+
+export async function setInspectionOutcome(bookingId: string, outcome: "completed" | "no_show"): Promise<Result> {
+  if (!uuid.safeParse(bookingId).success || !["completed", "no_show"].includes(outcome)) return { ok: false, message: "Invalid request." };
+  const db = untyped(await createClient());
+  const { error } = await db.rpc("set_inspection_outcome", { p_booking: bookingId, p_status: outcome });
+  if (error) return { ok: false, message: error.message === "cannot_change" ? "Only past, confirmed inspections can be marked." : inspectionErrorMessage(error) };
+  revalidatePath("/dashboard/operations");
+  return { ok: true, data: undefined };
+}
+
+export async function markInspectionRefunded(bookingId: string): Promise<Result> {
+  if (!uuid.safeParse(bookingId).success) return { ok: false, message: "Invalid request." };
+  const db = untyped(await createClient());
+  const { error } = await db.rpc("mark_inspection_refunded", { p_booking: bookingId });
+  if (error) return { ok: false, message: "Only bookings with a refund due can be marked refunded." };
+  revalidatePath("/dashboard/operations");
+  return { ok: true, data: undefined };
+}

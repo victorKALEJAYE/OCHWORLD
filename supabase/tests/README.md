@@ -4,6 +4,7 @@ Two suites, each printing `PASS`/`FAIL` per check:
 
 - `rls_listings.test.sql`: public access to listings, enquiries, saved properties, contact privacy and data constraints (migration 2).
 - `rls_management.test.sql`: listing management, featuring, invitations and team list (migration 5).
+- `rls_inspections.test.sql`: inspection booking: holds, double-booking protection, travel gaps, expiry, payments, reschedule, cancel and who sees what (migration 13).
 - `rls_tenancy.test.sql`: tenant isolation and roles across two organizations, an agent, a seeker and a platform admin; onboarding; storage uploads (migration 3).
 
  Each run is wrapped in a transaction and rolled back, so it leaves no data behind.

@@ -69,6 +69,15 @@ Restyled the public site to the owner's new mockups (desktop and phone).
 - **Kept true:** no "Verified", "AGIS checked", "0% agency fee", star reviews, instant booking or online payment on listings, because none of these exist yet. Cost breakdowns (brokerage, caution, service charge), development progress and cadastral codes are not shown because listings don't store them yet.
 - Also fixed a missing `ListingStatus` import in `lib/listings/actions.ts` that broke the typecheck.
 
+## Inspection booking and payment (10 Dec 2026, between phases)
+
+Customers can book and pay for a property inspection with an OCHWORLD property assistant, with optional transport. See [inspection-scheduling.md](inspection-scheduling.md).
+
+- Database (migration 13): rules, assistants, vehicles, time off, bookings, reservations with a no-overlap constraint, holds that expire, payments and history; 41 security and scheduling tests.
+- Property page "Schedule an Inspection": only free dates and times, transport option, price summary, hold then pay with Paystack.
+- Dashboard → Inspections (customer): countdown, pay, reschedule, cancel, history. Dashboard → Operations (team): day board per assistant, list with filters, conflicts and "needs attention", assign and reassign, settings.
+- **To switch on:** real prices, at least one assistant, Paystack keys and `npm run payments:token`. No email notifications yet.
+
 ## 6. Agent and landlord property management 🟡
 
 Done

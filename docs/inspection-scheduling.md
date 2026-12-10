@@ -1,0 +1,99 @@
+# Inspection booking and scheduling
+
+Status: **built 10 Dec 2026** (migration `20261210000013_inspection_booking.sql`). Customers book and pay for a property inspection with an OCHWORLD property assistant, with optional transport.
+
+## Switching it on
+
+1. **Database:** CI applies migration 13 to production on push. Note the "Apply migrations" step was failing on 10 Dec 2026, so check it actually ran. The property page simply hides the booking panel until the tables exist.
+2. **Operations setup** (Dashboard → Operations → Settings, platform admins only):
+   - Set the real **prices**. The two inspection types (Standard ₦10,000, Land ₦20,000) and transport (₦5,000) are placeholders.
+   - Check opening hours: Mon–Fri 9:00–17:00, Sat 10:00–15:00, Sun closed.
+   - Add at least one **property assistant**: no assistant means no free times are shown.
+   - Add **vehicles**, if you offer transport.
+3. **Payments (Paystack):**
+   - Put `PAYSTACK_SECRET_KEY` (start with `sk_test_…`) in `.env.local` and in Vercel's server variables. **Never** use a `NEXT_PUBLIC_` variable for it.
+   - Run `npm run payments:token` (add `-- --production` for the live database). Put the printed token in `INSPECTION_PAYMENT_TOKEN`, in the same places.
+   - In Paystack, set the webhook URL to `https://<site>/api/paystack/webhook`.
+   - Until both variables are set, a paid booking can be held but shows "Online payment isn't switched on yet". Free inspection types (price 0) work without Paystack.
+
+Emails and SMS are **not** sent yet (OCHWORLD has no email provider). Customers see everything under **Dashboard → Inspections**, and the team sees it under **Operations**.
+
+## How it works
+
+The **database decides availability**, not the browser:
+
+1. **Browsing writes nothing.** `inspection_available_days` and `inspection_available_slots` are read-only. They return only the times when:
+   - the property is free;
+   - a suitable assistant is free (working that day and time, not on leave, and the travel gap to their other jobs fits);
+   - a vehicle is free, if transport is wanted (reported per time as `transport_available`).
+2. **Choosing a time creates a short hold.** `hold_inspection` re-checks everything and, in one transaction, reserves:
+   - the property;
+   - the best-matching assistant (fewest nearby jobs, then shortest drive from their base district);
+   - a vehicle, if transport was asked for.
+
+   The hold lasts `hold_minutes` (default 15). The price is frozen on the booking at this moment.
+3. **Paying confirms it.**
+   - The customer pays on Paystack.
+   - The website hears about the payment twice: when Paystack sends the customer back (`/inspections/payment/callback`), and from the webhook.
+   - Either way it checks the payment **with Paystack directly**, then calls `record_inspection_payment`.
+
+### No double bookings
+
+- **Exclusion constraint:** `inspection_reservations` has `EXCLUDE USING gist (resource =, resource_id =, period &&) WHERE (is_active)`. Postgres refuses two overlapping live reservations for the same property, assistant or vehicle, even if a function had a bug.
+- **One lock:** every function that reserves takes the same transaction-level advisory lock. Availability checks (including travel gaps, which a constraint can't express) and inserts therefore never interleave. Two people pressing "Reserve" at once means one wins; the other gets "that time was just taken" and the list refreshes.
+- **Locked down:** customers cannot write the booking tables at all. Only the functions can, and the internal helpers aren't callable by customers.
+
+### Time blocked per resource
+
+| Resource | Blocks |
+|---|---|
+| Property | start → end (not blocked at all if group inspections are allowed) |
+| Assistant | (start − prep) → end, plus a travel gap to their jobs before and after. The gap uses `inspection_travel_times` or the default buffers. A 10:00 job never blocks their afternoon. |
+| Vehicle | (start − pickup drive) → (end + return drive) |
+
+### Statuses
+
+`held` → `confirmed` → `completed` / `no_show`. Also `cancelled`, plus `expired` (the hold ran out). Payment has its own status: `unpaid`, `pending`, `paid`, `refund_due`, `refunded` or `not_required`.
+
+| Situation | Handling |
+|---|---|
+| Abandoned checkout | Expired holds are ignored at once by availability. They are marked `expired` and freed on the next booking call and by a `pg_cron` job every minute (where pg_cron is enabled). |
+| Double click / resent form | Each attempt carries an idempotency key, so a repeat returns the same booking. |
+| Payment after the hold ran out | Same time kept if still free. Otherwise the booking is flagged `paid_needs_new_time`, and the customer picks a new time or cancels for a refund. Nothing moves without them. |
+| Duplicate webhook | Each payment reference is recorded once (`duplicate`). |
+| Paid twice / underpaid / paid after cancelling | Flagged in "Needs attention" on the operations page. |
+| Reschedule | The new time is reserved before the old one is released, in one transaction. If the new time is taken, nothing changes. Customers can change until `cancellation_cutoff_hours` before; admins any time. |
+| Reassign assistant or vehicle | The same reserve-then-release step, and only to someone actually free. |
+| Leave added over a booking | Shown as a conflict on the operations page until reassigned. |
+| Cancel | Reservations freed at once; a paid booking becomes `refund_due`. Refunds are made in Paystack by the team, then marked "refunded". |
+
+Every change is written to `inspection_booking_events`, which the customer and admins can read.
+
+## Who sees what (RLS)
+
+- **Customers:** their own bookings, payments and history.
+- **Assistants with a linked account:** their assigned bookings (a "My jobs" screen isn't built yet).
+- **The listing's organization:** bookings on its listings (read only).
+- **Platform admins:** everything, including the settings tables.
+
+## Code
+
+| Where | What |
+|---|---|
+| `supabase/migrations/20261210000013_inspection_booking.sql` | Tables, constraint, functions, RLS, cron |
+| `supabase/tests/rls_inspections.test.sql` | 41 checks: holds, double booking, travel gaps, expiry, payments, reschedule, cancel, permissions |
+| `src/lib/inspections/` | Queries, actions (customer + admin), date formatting in Abuja time |
+| `src/lib/payments/paystack.ts`, `src/app/api/paystack/webhook`, `src/app/inspections/payment/callback` | Paystack |
+| `src/components/inspections/` | Booking panel, slot picker, booking actions, operations controls and settings forms |
+| `src/app/dashboard/inspections`, `src/app/dashboard/operations` | Customer and operations pages |
+| `scripts/payment-token.mjs` | Payment server token |
+
+## Not built yet
+
+- Email/SMS notifications and reminders.
+- An assistant's own "My jobs" page.
+- A drive-time editor for district pairs (the table exists; it can be filled in SQL).
+- Automatic refunds through Paystack's API.
+- Map-based travel times (Phase 8).
+
+The simultaneous-booking guarantee comes from the constraint and the lock. The test suite checks the constraint and the rules in one session; it does not fire truly parallel requests.

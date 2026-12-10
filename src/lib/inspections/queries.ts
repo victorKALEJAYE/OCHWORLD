@@ -1,0 +1,265 @@
+import { DataLoadError } from "@/lib/errors";
+import { createClient } from "@/lib/supabase/server";
+import { untyped } from "@/lib/inspections/db";
+import type {
+  InspectionAssistant,
+  InspectionBooking,
+  InspectionEvent,
+  InspectionSettings,
+  InspectionStatus,
+  InspectionType,
+  InspectionVehicle,
+  OperatingHours,
+  TimeOff,
+} from "@/lib/inspections/types";
+
+/**
+ * Server-only reads for inspection booking. RLS decides which bookings each
+ * person sees: customers their own, admins all, agencies those on their listings.
+ */
+
+type Row = Record<string, unknown>;
+const str = (v: unknown) => (typeof v === "string" && v ? v : undefined);
+
+export function toInspectionType(r: Row): InspectionType {
+  return {
+    id: r.id as string,
+    slug: r.slug as string,
+    name: r.name as string,
+    description: str(r.description),
+    durationMinutes: r.duration_minutes as number,
+    prepMinutes: r.prep_minutes as number,
+    price: r.price as number,
+    isActive: r.is_active as boolean,
+    sortOrder: r.sort_order as number,
+  };
+}
+
+export async function getInspectionTypes(includeInactive = false): Promise<InspectionType[]> {
+  const db = untyped(await createClient());
+  let q = db.from("inspection_types").select("*").order("sort_order").order("name");
+  if (!includeInactive) q = q.eq("is_active", true);
+  const { data, error } = await q;
+  if (error) throw new DataLoadError("inspection types", error);
+  return (data ?? []).map(toInspectionType);
+}
+
+export async function getInspectionSettings(): Promise<InspectionSettings> {
+  const db = untyped(await createClient());
+  const { data: r, error } = await db.from("inspection_settings").select("*").maybeSingle();
+  if (error || !r) throw new DataLoadError("inspection settings", error);
+  return {
+    timeZone: r.time_zone,
+    slotStepMinutes: r.slot_step_minutes,
+    holdMinutes: r.hold_minutes,
+    minNoticeHours: r.min_notice_hours,
+    maxAdvanceDays: r.max_advance_days,
+    travelBufferMinutes: r.travel_buffer_minutes,
+    sameDistrictTravelMinutes: r.same_district_travel_minutes,
+    transportPrice: r.transport_price,
+    transportLeadMinutes: r.transport_lead_minutes,
+    transportReturnMinutes: r.transport_return_minutes,
+    cancellationCutoffHours: r.cancellation_cutoff_hours,
+    allowGroupInspections: r.allow_group_inspections,
+  };
+}
+
+export async function getOperatingHours(): Promise<OperatingHours[]> {
+  const db = untyped(await createClient());
+  const { data, error } = await db.from("inspection_operating_hours").select("*").order("weekday");
+  if (error) throw new DataLoadError("opening hours", error);
+  return (data ?? []).map((r: Row) => ({
+    weekday: r.weekday as number,
+    opensAt: str(r.opens_at)?.slice(0, 5),
+    closesAt: str(r.closes_at)?.slice(0, 5),
+  }));
+}
+
+export async function getClosures(): Promise<{ day: string; reason?: string }[]> {
+  const db = untyped(await createClient());
+  const today = new Date().toISOString().slice(0, 10);
+  const { data, error } = await db.from("inspection_closures").select("*").gte("day", today).order("day");
+  if (error) throw new DataLoadError("closed days", error);
+  return (data ?? []).map((r: Row) => ({ day: r.day as string, reason: str(r.reason) }));
+}
+
+const BOOKING_COLUMNS = `id, reference, customer_id, status, payment_status, starts_at, ends_at, hold_expires_at, needs_transport,
+  pickup_details, contact_name, contact_phone, contact_email, inspection_price, transport_price, total_price,
+  needs_attention, cancel_reason, created_at,
+  type:inspection_types(id, name),
+  property:properties(id, title, slug, address, district:districts(name), organization:organizations(name)),
+  assistant:inspection_assistants(id, name, phone),
+  vehicle:inspection_vehicles(id, name)`;
+
+function toBooking(r: Row): InspectionBooking {
+  const p = r.property as Row | null;
+  const a = r.assistant as Row | null;
+  const v = r.vehicle as Row | null;
+  const t = r.type as Row | null;
+  return {
+    id: r.id as string,
+    reference: r.reference as string,
+    customerId: r.customer_id as string,
+    status: r.status as InspectionStatus,
+    paymentStatus: r.payment_status as InspectionBooking["paymentStatus"],
+    startsAt: r.starts_at as string,
+    endsAt: r.ends_at as string,
+    holdExpiresAt: str(r.hold_expires_at),
+    needsTransport: r.needs_transport as boolean,
+    pickupDetails: str(r.pickup_details),
+    contactName: r.contact_name as string,
+    contactPhone: r.contact_phone as string,
+    contactEmail: str(r.contact_email),
+    inspectionPrice: r.inspection_price as number,
+    transportPrice: r.transport_price as number,
+    totalPrice: r.total_price as number,
+    needsAttention: str(r.needs_attention),
+    cancelReason: str(r.cancel_reason),
+    createdAt: r.created_at as string,
+    type: t ? { id: t.id as string, name: t.name as string } : null,
+    property: p
+      ? {
+          id: p.id as string,
+          title: p.title as string,
+          slug: p.slug as string,
+          address: str(p.address),
+          district: str((p.district as Row | null)?.name),
+          organizationName: str((p.organization as Row | null)?.name),
+        }
+      : null,
+    assistant: a ? { id: a.id as string, name: a.name as string, phone: str(a.phone) } : null,
+    vehicle: v ? { id: v.id as string, name: v.name as string } : null,
+  };
+}
+
+/** The signed-in customer's bookings, newest first. */
+export async function getMyInspections(userId: string): Promise<InspectionBooking[]> {
+  const db = untyped(await createClient());
+  const { data, error } = await db
+    .from("inspection_bookings")
+    .select(BOOKING_COLUMNS)
+    .eq("customer_id", userId)
+    .order("starts_at", { ascending: false })
+    .limit(100);
+  if (error) throw new DataLoadError("your inspections", error);
+  return (data ?? []).map(toBooking);
+}
+
+/** One booking the viewer may see (RLS), or null. */
+export async function getInspection(id: string): Promise<InspectionBooking | null> {
+  const db = untyped(await createClient());
+  const { data, error } = await db.from("inspection_bookings").select(BOOKING_COLUMNS).eq("id", id).maybeSingle();
+  if (error) throw new DataLoadError("the inspection", error);
+  return data ? toBooking(data) : null;
+}
+
+export async function getInspectionEvents(bookingId: string): Promise<InspectionEvent[]> {
+  const db = untyped(await createClient());
+  const { data, error } = await db
+    .from("inspection_booking_events")
+    .select("id, event, details, created_at")
+    .eq("booking_id", bookingId)
+    .order("created_at");
+  if (error) throw new DataLoadError("booking history", error);
+  return (data ?? []).map((r: Row) => ({
+    id: r.id as number,
+    event: r.event as string,
+    details: (r.details as Record<string, unknown>) ?? {},
+    createdAt: r.created_at as string,
+  }));
+}
+
+export type InspectionFilters = {
+  from?: string;
+  to?: string;
+  status?: InspectionStatus | "attention";
+  assistantId?: string;
+  propertyQuery?: string;
+  organization?: string;
+};
+
+/** Operations list (admins see everything via RLS). */
+export async function searchInspections(f: InspectionFilters): Promise<InspectionBooking[]> {
+  const db = untyped(await createClient());
+  let q = db.from("inspection_bookings").select(BOOKING_COLUMNS).order("starts_at").limit(300);
+  if (f.from) q = q.gte("starts_at", f.from);
+  if (f.to) q = q.lt("starts_at", f.to);
+  if (f.status === "attention") q = q.not("needs_attention", "is", null);
+  else if (f.status) q = q.eq("status", f.status);
+  if (f.assistantId) q = q.eq("assistant_id", f.assistantId);
+  const { data, error } = await q;
+  if (error) throw new DataLoadError("inspections", error);
+  let rows = (data ?? []).map(toBooking);
+  const needle = f.propertyQuery?.trim().toLowerCase();
+  if (needle) rows = rows.filter((b) => b.property?.title.toLowerCase().includes(needle) || b.reference.toLowerCase().includes(needle));
+  const org = f.organization?.trim().toLowerCase();
+  if (org) rows = rows.filter((b) => b.property?.organizationName?.toLowerCase().includes(org));
+  return rows;
+}
+
+export async function getAssistants(): Promise<InspectionAssistant[]> {
+  const db = untyped(await createClient());
+  const { data, error } = await db.from("inspection_assistants").select("*").order("name");
+  if (error) throw new DataLoadError("assistants", error);
+  return (data ?? []).map((r: Row) => ({
+    id: r.id as string,
+    name: r.name as string,
+    phone: str(r.phone),
+    baseDistrictId: (r.base_district_id as number | null) ?? undefined,
+    workDays: (r.work_days as number[]) ?? [],
+    startsAt: (r.starts_at as string).slice(0, 5),
+    endsAt: (r.ends_at as string).slice(0, 5),
+    isActive: r.is_active as boolean,
+  }));
+}
+
+export async function getVehicles(): Promise<InspectionVehicle[]> {
+  const db = untyped(await createClient());
+  const { data, error } = await db.from("inspection_vehicles").select("*").order("name");
+  if (error) throw new DataLoadError("vehicles", error);
+  return (data ?? []).map((r: Row) => ({
+    id: r.id as string,
+    name: r.name as string,
+    seats: r.seats as number,
+    isActive: r.is_active as boolean,
+  }));
+}
+
+/** Upcoming leave / servicing. Ranges come back as Postgres text: ["from","to"). */
+export async function getTimeOff(): Promise<TimeOff[]> {
+  const db = untyped(await createClient());
+  const { data, error } = await db.from("inspection_time_off").select("*").order("created_at", { ascending: false }).limit(100);
+  if (error) throw new DataLoadError("time off", error);
+  return (data ?? [])
+    .map((r: Row) => {
+      const m = /^[[(]"?([^",]+)"?,"?([^",)\]]+)"?[)\]]$/.exec(String(r.period));
+      return {
+        id: r.id as string,
+        resource: r.resource as "assistant" | "vehicle",
+        resourceId: r.resource_id as string,
+        from: m?.[1] ?? "",
+        to: m?.[2] ?? "",
+        reason: str(r.reason),
+      };
+    })
+    .filter((t: TimeOff) => !t.to || new Date(t.to) > new Date());
+}
+
+/** Upcoming bookings with a problem (assistant on leave, nobody assigned…). Admins only. */
+export async function getInspectionConflicts(): Promise<Map<string, string[]>> {
+  const db = untyped(await createClient());
+  const { data, error } = await db.rpc("inspection_conflicts");
+  if (error) throw new DataLoadError("scheduling conflicts", error);
+  const map = new Map<string, string[]>();
+  for (const r of (data ?? []) as { booking_id: string; reason: string }[]) {
+    map.set(r.booking_id, [...(map.get(r.booking_id) ?? []), r.reason]);
+  }
+  return map;
+}
+
+export async function getDistrictOptions(): Promise<{ id: number; name: string }[]> {
+  const db = untyped(await createClient());
+  const { data, error } = await db.from("districts").select("id, name").order("name");
+  if (error) throw new DataLoadError("districts", error);
+  return (data ?? []) as { id: number; name: string }[];
+}

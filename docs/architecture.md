@@ -104,6 +104,20 @@ Enquirer details are visible only to the receiving organization. Private
 landlords' phone numbers are never public (`organization_contacts` view).
 Emails are never public.
 
+**D10. Inspection payments are recorded with a narrow server token, not the secret key.**
+Paystack has no user session when its webhook arrives, but D1 keeps the
+secret key off the website. So `record_inspection_payment` accepts an
+anonymous call only with a server-only token (`INSPECTION_PAYMENT_TOKEN`)
+whose SHA-256 hash is stored in `private.payment_server_token`. The token can do
+exactly one thing (record a payment that the server has already confirmed with
+Paystack's verify API); it can't read or change anything else.
+
+**D11. Scheduling conflicts are prevented in Postgres.**
+Inspection reservations carry an exclusion constraint (no overlapping live
+reservation of one property, assistant or vehicle), and every reserving
+function takes one advisory lock so travel-gap checks and inserts can't
+interleave. See [inspection-scheduling.md](inspection-scheduling.md).
+
 ## 4. Code layout
 
 ```
@@ -230,7 +244,7 @@ to write to production without an explicit `--production`.
 |---|---|---|
 | `.env.local` (your computer, git-ignored) | **Staging** URL, publishable key, `SUPABASE_SECRET_KEY` | Local dev and admin scripts use staging |
 | Vercel → Preview (branch `staging`) | Staging URL + publishable key, staging site URL | |
-| Vercel → Production | Production URL + publishable key, live site URL | **Never** a secret key |
+| Vercel → Production | Production URL + publishable key, live site URL, `PAYSTACK_SECRET_KEY`, `INSPECTION_PAYMENT_TOKEN` (server-only, not `NEXT_PUBLIC_`) | **Never** the Supabase secret key |
 | GitHub → Environments → `staging` | `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`, `SUPABASE_PROJECT_ID` (staging) | Used by the migrate job |
 | GitHub → Environments → `production` | Same three, for production | Used by the migrate job |
 

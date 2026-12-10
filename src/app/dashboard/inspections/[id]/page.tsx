@@ -1,0 +1,243 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { CalendarCheck, Car, MapPin, User } from "lucide-react";
+import { CancelButton, HoldCountdown, PayButton, RescheduleControl } from "@/components/inspections/booking-actions";
+import { InspectionStatusBadge, PaymentBadge } from "@/components/inspections/status-badge";
+import { requireOnboardedAccount } from "@/lib/auth/account";
+import { formatNaira } from "@/lib/format";
+import { formatInspectionDate, formatInspectionTime } from "@/lib/inspections/format";
+import { getInspection, getInspectionEvents, getInspectionSettings } from "@/lib/inspections/queries";
+import { ATTENTION_LABELS, PAYMENT_LABELS, STATUS_LABELS, type InspectionEvent } from "@/lib/inspections/types";
+
+export const metadata: Metadata = { title: "Inspection" };
+
+type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ payment?: string }> };
+
+const PAYMENT_OUTCOME: Record<string, string> = {
+  confirmed: "Payment received: your inspection is confirmed.",
+  duplicate: "Payment received: your inspection is confirmed.",
+  already_paid: "This booking was already paid. If you were charged twice, the OCHWORLD team will refund you.",
+  underpaid: "The amount paid was less than the total. The OCHWORLD team will contact you.",
+  paid_needs_new_time:
+    "Payment received, but your hold ran out and the time was taken meanwhile. Please choose a new time below, or cancel for a refund.",
+  refund_due: "This booking was cancelled before the payment arrived. You'll be refunded.",
+};
+
+/** One booking: hold countdown and payment, then details, changes and history. */
+export default async function InspectionPage({ params, searchParams }: Props) {
+  const { id } = await params;
+  const { payment } = await searchParams;
+  const account = await requireOnboardedAccount(`/dashboard/inspections/${id}`);
+  if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
+
+  const [booking, events, settings] = await Promise.all([
+    getInspection(id),
+    getInspectionEvents(id).catch((): InspectionEvent[] => []),
+    getInspectionSettings().catch(() => null),
+  ]);
+  if (!booking) notFound();
+
+  const isAdmin = account.isPlatformAdmin;
+  // Agencies can see bookings on their listings, but only the customer or the OCHWORLD team can change them.
+  const isCustomer = booking.customerId === account.userId || isAdmin;
+  const future = new Date(booking.startsAt).getTime() > Date.now();
+  const cutoffHours = settings?.cancellationCutoffHours ?? 24;
+  const insideCutoff = new Date(booking.startsAt).getTime() < Date.now() + cutoffHours * 3_600_000;
+  const holdLive = booking.status === "held" && booking.holdExpiresAt && new Date(booking.holdExpiresAt).getTime() > Date.now();
+  const canChange =
+    future &&
+    booking.property &&
+    booking.type &&
+    ((booking.status === "confirmed" && (isAdmin || !insideCutoff)) || (booking.status === "expired" && booking.paymentStatus === "paid"));
+
+  return (
+    <div className="mx-auto max-w-3xl space-y-6">
+      <div className="space-y-2">
+        <Link href={isAdmin ? "/dashboard/operations" : "/dashboard/inspections"} className="text-sm font-semibold text-primary-ink hover:underline">
+          ← {isAdmin ? "Operations" : "My inspections"}
+        </Link>
+        <div className="flex flex-wrap items-center gap-2">
+          <InspectionStatusBadge status={booking.status} />
+          <PaymentBadge status={booking.paymentStatus} />
+          <span className="text-sm text-muted-foreground">{booking.reference}</span>
+        </div>
+        <h1 className="font-display text-2xl font-extrabold sm:text-3xl">{booking.property?.title ?? "Inspection"}</h1>
+      </div>
+
+      {payment && PAYMENT_OUTCOME[payment] && (
+        <p role="status" className="rounded-md bg-muted px-4 py-3 text-sm font-medium">
+          {PAYMENT_OUTCOME[payment]}
+        </p>
+      )}
+      {booking.needsAttention && (
+        <p className="rounded-md bg-destructive/10 px-4 py-3 text-sm text-destructive">
+          {ATTENTION_LABELS[booking.needsAttention] ?? booking.needsAttention}
+        </p>
+      )}
+
+      {holdLive && (
+        <section className="panel space-y-4 p-5 sm:p-6">
+          <div className="flex items-center justify-between gap-4">
+            <div>
+              <h2 className="font-bold">Your time is held</h2>
+              <p className="text-sm text-muted-foreground">
+                {booking.totalPrice === 0 ? "Confirm" : "Pay"} before the timer ends, or the time is released for others.
+              </p>
+            </div>
+            <HoldCountdown until={booking.holdExpiresAt!} />
+          </div>
+          <PayButton bookingId={booking.id} total={booking.totalPrice} />
+          <p className="text-xs text-muted-foreground">Payments are handled by Paystack. OCHWORLD never sees your card details.</p>
+        </section>
+      )}
+      {booking.status === "expired" && booking.paymentStatus !== "paid" && (
+        <p className="rounded-md bg-muted px-4 py-3 text-sm">
+          This hold ran out before it was {booking.totalPrice === 0 ? "confirmed" : "paid"}, so the time was released.{" "}
+          {booking.property && (
+            <Link href={`/properties/${booking.property.slug}#inspection`} className="font-semibold underline">
+              Choose a time again
+            </Link>
+          )}
+        </p>
+      )}
+
+      <section className="panel grid gap-5 p-5 sm:grid-cols-2 sm:p-6">
+        <Detail icon={CalendarCheck} label="When">
+          {formatInspectionDate(booking.startsAt)}
+          <br />
+          {formatInspectionTime(booking.startsAt)} – {formatInspectionTime(booking.endsAt)} (Abuja time)
+        </Detail>
+        <Detail icon={MapPin} label="Where">
+          {[booking.property?.address, booking.property?.district, "Abuja"].filter(Boolean).join(", ")}
+          {booking.property && (
+            <>
+              <br />
+              <Link href={`/properties/${booking.property.slug}`} className="text-sm font-semibold text-primary-ink hover:underline">
+                View listing
+              </Link>
+            </>
+          )}
+        </Detail>
+        <Detail icon={User} label="Property assistant">
+          {booking.status === "confirmed" || isAdmin
+            ? (booking.assistant?.name ?? "Being assigned")
+            : "Assigned when your booking is confirmed"}
+          {isAdmin && booking.assistant?.phone && <span className="block text-sm text-muted-foreground">{booking.assistant.phone}</span>}
+        </Detail>
+        <Detail icon={Car} label="Transport">
+          {booking.needsTransport ? (
+            <>
+              Pickup: {booking.pickupDetails}
+              {isAdmin && booking.vehicle && <span className="block text-sm text-muted-foreground">Vehicle: {booking.vehicle.name}</span>}
+            </>
+          ) : (
+            "Not needed"
+          )}
+        </Detail>
+        <dl className="space-y-1 border-t pt-4 text-sm sm:col-span-2">
+          <Price label={booking.type?.name ?? "Inspection"} value={booking.inspectionPrice} />
+          {booking.needsTransport && <Price label="Transport" value={booking.transportPrice} />}
+          <div className="flex justify-between border-t pt-2 font-bold">
+            <dt>Total</dt>
+            <dd>{booking.totalPrice === 0 ? "Free" : formatNaira(booking.totalPrice)}</dd>
+          </div>
+          <p className="pt-1 text-xs text-muted-foreground">
+            Booked for {booking.contactName}, {booking.contactPhone}
+            {isAdmin && booking.contactEmail ? `, ${booking.contactEmail}` : ""}.
+          </p>
+        </dl>
+      </section>
+
+      {isCustomer && (canChange || ["held", "confirmed"].includes(booking.status) || (booking.status === "expired" && booking.paymentStatus === "paid")) && (
+        <section className="panel space-y-3 p-5 sm:p-6">
+          <h2 className="font-bold">Change or cancel</h2>
+          {canChange && booking.property && booking.type && (
+            <RescheduleControl
+              bookingId={booking.id}
+              propertyId={booking.property.id}
+              typeId={booking.type.id}
+              needsTransport={booking.needsTransport}
+            />
+          )}
+          {booking.status === "confirmed" && insideCutoff && !isAdmin && (
+            <p className="text-sm text-muted-foreground">
+              It&apos;s less than {cutoffHours} hours to your inspection, so it can&apos;t be moved online. Please contact OCHWORLD.
+            </p>
+          )}
+          {future && (
+            <CancelButton
+              bookingId={booking.id}
+              warning={
+                booking.paymentStatus === "paid"
+                  ? insideCutoff && !isAdmin
+                    ? `You're cancelling less than ${cutoffHours} hours before. The OCHWORLD team will decide on a refund under the cancellation policy.`
+                    : "You'll be refunded to the card or account you paid with."
+                  : undefined
+              }
+            />
+          )}
+        </section>
+      )}
+
+      {events.length > 0 && (
+        <section className="panel space-y-3 p-5 sm:p-6">
+          <h2 className="font-bold">History</h2>
+          <ol className="space-y-2 text-sm">
+            {events.map((e) => (
+              <li key={e.id} className="flex flex-wrap justify-between gap-2 border-b pb-2 last:border-0">
+                <span>{describeEvent(e)}</span>
+                <time className="text-muted-foreground" dateTime={e.createdAt}>
+                  {formatInspectionDate(e.createdAt)}, {formatInspectionTime(e.createdAt)}
+                </time>
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
+    </div>
+  );
+}
+
+function describeEvent(e: InspectionEvent): string {
+  const d = e.details as Record<string, string>;
+  switch (e.event) {
+    case "created":
+      return "Time held";
+    case "status":
+      return `Status: ${STATUS_LABELS[d.to as keyof typeof STATUS_LABELS] ?? d.to}`;
+    case "rescheduled":
+      return `Moved to ${formatInspectionDate(d.to)}, ${formatInspectionTime(d.to)}`;
+    case "payment":
+      return `Payment: ${PAYMENT_LABELS[d.to as keyof typeof PAYMENT_LABELS] ?? d.to}`;
+    case "assistant":
+      return "Property assistant assigned";
+    case "vehicle":
+      return "Vehicle assigned";
+    default:
+      return e.event;
+  }
+}
+
+function Detail({ icon: Icon, label, children }: { icon: typeof MapPin; label: string; children: React.ReactNode }) {
+  return (
+    <div className="flex gap-3">
+      <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-muted text-primary-ink">
+        <Icon className="size-4" aria-hidden="true" />
+      </span>
+      <div>
+        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{label}</p>
+        <div className="font-medium">{children}</div>
+      </div>
+    </div>
+  );
+}
+
+function Price({ label, value }: { label: string; value: number }) {
+  return (
+    <div className="flex justify-between">
+      <dt className="text-muted-foreground">{label}</dt>
+      <dd className="font-semibold">{value === 0 ? "Free" : formatNaira(value)}</dd>
+    </div>
+  );
+}

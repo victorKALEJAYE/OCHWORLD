@@ -12,6 +12,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
 
   const items: DashboardNavItem[] = [
     { href: "/dashboard", label: "Overview" },
+    { href: "/dashboard/inspections", label: "Inspections" },
     ...(isMember
       ? [
           { href: "/dashboard/listings", label: "Listings" },
@@ -19,6 +20,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
           { href: "/dashboard/team", label: "Team" },
         ]
       : []),
+    ...(account.isPlatformAdmin ? [{ href: "/dashboard/operations", label: "Operations" }] : []),
   ];
 
   return (

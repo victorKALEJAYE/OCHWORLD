@@ -1,0 +1,122 @@
+/**
+ * Inspection booking view-models. The database (migration 13) decides
+ * availability and enforces every rule; these types only describe what the
+ * pages show. See docs/inspection-scheduling.md.
+ */
+
+export type InspectionStatus = "held" | "confirmed" | "completed" | "no_show" | "cancelled" | "expired";
+export type InspectionPaymentStatus = "unpaid" | "pending" | "paid" | "refund_due" | "refunded" | "not_required";
+
+export type InspectionType = {
+  id: string;
+  slug: string;
+  name: string;
+  description?: string;
+  durationMinutes: number;
+  prepMinutes: number;
+  price: number;
+  isActive: boolean;
+  sortOrder: number;
+};
+
+export type InspectionSettings = {
+  timeZone: string;
+  slotStepMinutes: number;
+  holdMinutes: number;
+  minNoticeHours: number;
+  maxAdvanceDays: number;
+  travelBufferMinutes: number;
+  sameDistrictTravelMinutes: number;
+  transportPrice: number;
+  transportLeadMinutes: number;
+  transportReturnMinutes: number;
+  cancellationCutoffHours: number;
+  allowGroupInspections: boolean;
+};
+
+export type InspectionSlot = {
+  startsAt: string;
+  endsAt: string;
+  transportAvailable: boolean;
+};
+
+export type InspectionDay = { day: string; slots: number };
+
+export type InspectionBooking = {
+  id: string;
+  reference: string;
+  customerId: string;
+  status: InspectionStatus;
+  paymentStatus: InspectionPaymentStatus;
+  startsAt: string;
+  endsAt: string;
+  holdExpiresAt?: string;
+  needsTransport: boolean;
+  pickupDetails?: string;
+  contactName: string;
+  contactPhone: string;
+  contactEmail?: string;
+  inspectionPrice: number;
+  transportPrice: number;
+  totalPrice: number;
+  needsAttention?: string;
+  cancelReason?: string;
+  createdAt: string;
+  type: { id: string; name: string } | null;
+  property: { id: string; title: string; slug: string; address?: string; district?: string; organizationName?: string } | null;
+  assistant: { id: string; name: string; phone?: string } | null;
+  vehicle: { id: string; name: string } | null;
+};
+
+export type InspectionEvent = {
+  id: number;
+  event: string;
+  details: Record<string, unknown>;
+  createdAt: string;
+};
+
+export type InspectionAssistant = {
+  id: string;
+  name: string;
+  phone?: string;
+  baseDistrictId?: number;
+  workDays: number[];
+  startsAt: string;
+  endsAt: string;
+  isActive: boolean;
+};
+
+export type InspectionVehicle = { id: string; name: string; seats: number; isActive: boolean };
+
+export type OperatingHours = { weekday: number; opensAt?: string; closesAt?: string };
+
+export type TimeOff = { id: string; resource: "assistant" | "vehicle"; resourceId: string; from: string; to: string; reason?: string };
+
+export const STATUS_LABELS: Record<InspectionStatus, string> = {
+  held: "Held, awaiting payment",
+  confirmed: "Confirmed",
+  completed: "Completed",
+  no_show: "No-show",
+  cancelled: "Cancelled",
+  expired: "Hold expired",
+};
+
+export const PAYMENT_LABELS: Record<InspectionPaymentStatus, string> = {
+  unpaid: "Not paid",
+  pending: "Payment started",
+  paid: "Paid",
+  refund_due: "Refund due",
+  refunded: "Refunded",
+  not_required: "Free",
+};
+
+export const ATTENTION_LABELS: Record<string, string> = {
+  paid_needs_new_time: "Paid after the hold ran out and the time was taken: agree a new time",
+  paid_twice: "Paid twice: refund one payment",
+  underpaid: "Paid less than the total: check the payment",
+  paid_after_cancel: "Paid after cancelling: refund",
+  refund_due: "Cancelled after paying: refund",
+  late_cancellation_refund_check: "Cancelled inside the cut-off: decide on the refund",
+};
+
+export const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"] as const;
