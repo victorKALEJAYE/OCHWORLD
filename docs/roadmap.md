@@ -92,6 +92,21 @@ Customers can book and pay for a property inspection with an OCHWORLD property a
 - **Pay later** (migration 14): while Paystack registration is in progress, customers confirm and pay the team directly; the team uses "Mark paid". Switch on "Require online payment" once Paystack keys and `npm run payments:token` are set.
 - **To switch on:** real prices and at least one assistant. No email notifications yet.
 
+## Back to the 10 Dec mockup design (11 Dec 2026)
+
+The owner asked to return to the "Buy Smart. Invest Safely" mockups (first built in `e35336f`).
+
+- **Restored:**
+  - black top bar and header;
+  - homepage (property types, hero, side cards, Fastest Finger tabs, categories, district ratings, legal support, Explore Abuja, landmarks, partners);
+  - phone bottom bar (Home · Buy · Rent · Shortlet · Legal) and phone title bars;
+  - property, legal and footer designs.
+- **Kept from after that:** inspection booking panel, Hot deals carousel, Homes for rent row, frosted glass, the Explore Abuja district cards, Phase 6.
+- **Owner's choices:**
+  - Premium Partners shows "Your company here" placeholders until real partners sign up;
+  - short-let "Reserve" sends a booking request (no online payment yet);
+  - badges such as Verified, C of O, 0% agency fee and reviews appear only when a listing actually has that fact.
+
 ## Phase 6 (new numbering): landlord and agency onboarding (11 Dec 2026)
 
 Onboarding now runs Account → Profile → Verification → Team. See [plans/2026-12-product-direction.md](plans/2026-12-product-direction.md), section 2.

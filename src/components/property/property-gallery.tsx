@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 export function PropertyGallery({ images, title }: { images: PropertyImage[]; title: string }) {
   if (images.length === 0) {
     return (
-      <div className="grid aspect-[16/9] place-items-center rounded-lg bg-muted text-muted-foreground sm:aspect-[21/9]">
+      <div className="grid aspect-[16/9] place-items-center rounded-xl bg-muted text-muted-foreground sm:aspect-[21/9]">
         <div className="flex flex-col items-center gap-2 text-sm">
           <Building2 className="size-10" aria-hidden="true" />
           No photos yet
@@ -25,7 +25,7 @@ export function PropertyGallery({ images, title }: { images: PropertyImage[]; ti
   return (
     <>
       <MobileGallery images={images} title={title} />
-      <div className={cn("hidden gap-2 overflow-hidden rounded-lg md:grid", thumbs.length > 0 && "md:grid-cols-4 md:grid-rows-2")}>
+      <div className={cn("hidden gap-2 overflow-hidden rounded-xl md:grid", thumbs.length > 0 && "md:grid-cols-4 md:grid-rows-2")}>
       <div className={cn("relative aspect-[4/3] bg-muted", thumbs.length > 0 && "md:col-span-2 md:row-span-2 md:aspect-auto")}>
         <Image src={main.url} alt={main.alt || title} fill priority sizes="(min-width: 768px) 50vw, 100vw" className="object-cover" />
       </div>
@@ -45,7 +45,7 @@ export function PropertyGallery({ images, title }: { images: PropertyImage[]; ti
  */
 function MobileGallery({ images, title }: { images: PropertyImage[]; title: string }) {
   return (
-    <div className="relative -mx-4 sm:-mx-6 md:hidden">
+    <div className="relative overflow-hidden rounded-xl md:hidden">
       <ul
         className="flex snap-x snap-mandatory overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         aria-label={`${images.length} photos of ${title}`}

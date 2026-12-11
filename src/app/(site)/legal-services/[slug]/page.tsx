@@ -110,7 +110,7 @@ export default async function LegalServicePage({ params, searchParams }: Props) 
             <LegalHowItWorks />
           </div>
 
-          <div id="request" className="scroll-mt-24 self-start lg:scroll-mt-40 rounded-xl border bg-background p-6 shadow-card sm:p-8 lg:sticky lg:top-40">
+          <div id="request" className="panel scroll-mt-20 self-start p-6 sm:p-8 lg:sticky lg:top-48 lg:scroll-mt-48">
             <h2 className="text-xl font-bold">Request {service.title.toLowerCase()}</h2>
             <p className="mb-6 mt-1 text-sm text-muted-foreground">Free to ask. A lawyer quotes before any work starts.</p>
             <LegalRequestForm

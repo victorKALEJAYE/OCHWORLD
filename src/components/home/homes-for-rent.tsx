@@ -16,12 +16,12 @@ export async function HomesForRent() {
     console.error(error);
     return null;
   });
-  const properties = result?.items.slice(0, 6) ?? [];
+  const properties = result?.items.slice(0, 4) ?? [];
   if (properties.length === 0) return null;
   const favouriteIds = await getFavouriteIds(properties.map((p) => p.id)).catch(() => new Set<string>());
   return (
     <RentShell>
-      <PropertyGrid properties={properties} favouriteIds={favouriteIds} layout="row" compact />
+      <PropertyGrid properties={properties} favouriteIds={favouriteIds} layout="home" />
     </RentShell>
   );
 }
@@ -29,14 +29,14 @@ export async function HomesForRent() {
 export function HomesForRentSkeleton() {
   return (
     <RentShell>
-      <PropertyGridSkeleton count={3} />
+      <PropertyGridSkeleton count={4} layout="home" />
     </RentShell>
   );
 }
 
 function RentShell({ children }: { children: React.ReactNode }) {
   return (
-    <HomeSection header="strip" title="Homes for rent" href={propertiesHref(FOR_RENT)}>
+    <HomeSection eyebrow="Fresh to let" title="Homes for Rent" href={propertiesHref(FOR_RENT)} linkLabel="View all rentals">
       {children}
     </HomeSection>
   );

@@ -13,7 +13,7 @@ import type { PropertyCardData } from "@/lib/properties/types";
 export async function FeaturedProperties() {
   let properties: PropertyCardData[];
   try {
-    properties = await getFeaturedProperties(6);
+    properties = await getFeaturedProperties(4);
   } catch (error) {
     console.error(error);
     return (
@@ -43,7 +43,7 @@ export function FeaturedPropertiesView({
   return (
     <FeaturedShell>
       {properties.length > 0 ? (
-        <PropertyGrid properties={properties} favouriteIds={favouriteIds} layout="row" compact />
+        <PropertyGrid properties={properties} favouriteIds={favouriteIds} layout="home" />
       ) : (
         <EmptyState
           icon={Building2}
@@ -63,14 +63,14 @@ export function FeaturedPropertiesView({
 export function FeaturedPropertiesSkeleton() {
   return (
     <FeaturedShell>
-      <PropertyGridSkeleton count={3} />
+      <PropertyGridSkeleton count={4} layout="home" />
     </FeaturedShell>
   );
 }
 
 function FeaturedShell({ children }: { children: React.ReactNode }) {
   return (
-    <HomeSection header="strip" title="Your dream home" href="/properties">
+    <HomeSection eyebrow="Handpicked residences" title="Featured Properties" href="/properties" linkLabel="View all listings">
       {children}
     </HomeSection>
   );

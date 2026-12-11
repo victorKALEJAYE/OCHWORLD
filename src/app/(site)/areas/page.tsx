@@ -9,6 +9,7 @@ import { explorePhoto, exploreVideo } from "@/config/photos";
 import { getDistrict, getDistrictRatings, getTopRatedDistricts, type DistrictRatings } from "@/lib/explore/queries";
 import { getDistricts } from "@/lib/properties/queries";
 import type { DistrictSummary } from "@/lib/properties/types";
+import { MobilePageBar } from "@/components/layout/mobile-page-bar";
 
 export const metadata: Metadata = {
   title: "Explore Abuja",
@@ -70,6 +71,7 @@ export default async function AreasPage() {
 
   return (
     <>
+      <MobilePageBar title="Explore Abuja" subtitle="District intelligence" />
       <main className="mx-auto max-w-content px-4 pb-12 pt-4 sm:px-6 sm:pt-6">
         <section className="relative isolate flex min-h-[230px] flex-col justify-end overflow-hidden rounded-2xl bg-black p-5 text-white shadow-card sm:min-h-[320px] sm:p-9">
           <MediaBackground photo={explorePhoto} video={exploreVideo} tint="bg-black/30" priority />
@@ -116,7 +118,7 @@ export default async function AreasPage() {
         )}
 
         {/* Not in the mockup, but the only full list of districts: the homepage, district pages and Explore tabs link here. */}
-        <section id="districts" className="mt-10 scroll-mt-20 lg:scroll-mt-40">
+        <section id="districts" className="mt-10 scroll-mt-20 lg:scroll-mt-48">
           <h2 className="text-xl font-bold sm:text-2xl">All districts</h2>
           <div className="mt-4">{districts ? <DistrictGrid districts={districts} /> : <ErrorState />}</div>
         </section>

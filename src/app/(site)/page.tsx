@@ -1,81 +1,92 @@
-import { HomesForRent, HomesForRentSkeleton } from "@/components/home/homes-for-rent";
 import { Suspense } from "react";
 import { FeaturedProperties, FeaturedPropertiesSkeleton } from "@/components/home/featured-properties";
+import { HomesForRent, HomesForRentSkeleton } from "@/components/home/homes-for-rent";
 import {
-  AdBanners,
+  BrowseCategories,
   DistrictRatingsStrip,
+  ExploreAbuja,
+  FastestFinger,
   HomeHero,
-  HomePair,
   HotDeals,
   Landmarks,
+  LegalSupport,
   ListPropertyCta,
-  PopularDistricts,
+  OfferBanners,
   PremiumPartners,
-  PricePackages,
   PRICE_PACKAGES,
-  PropertySupport,
 } from "@/components/home/home-sections";
 import { getTopRatedDistricts } from "@/lib/explore/queries";
-import { getLegalServices } from "@/lib/legal/queries";
 import {
   countListingsUpTo,
   getDistricts,
   getFavouriteIds,
   getHotDeals,
   getPremiumPartners,
+  searchProperties,
 } from "@/lib/properties/queries";
-import type { DistrictSummary } from "@/lib/properties/types";
+import type { DistrictSummary, PropertyCardData } from "@/lib/properties/types";
 
 /**
- * Homepage, in the owner's order (29 Nov 2026): compact hero with search, then
- * category circles, 1 your dream home (featured), 2 offer banners,
- * 3 price packages, 4 homes for rent, 5 hot deals, 6 district ratings, 7 legal & property support,
- * 8 popular areas, 9 landmarks, 10 premium partners, 11 list a property.
+ * Homepage from the owner's 10 Dec 2026 mockups ("Buy Smart. Invest Safely").
+ * Laptops: hero (property types · banner · side cards), featured, offer
+ * banners, Fastest Finger packages, categories, hot deals, district ratings,
+ * legal support, Explore Abuja, landmarks, partners, list-a-property.
+ * Phones: hero, four categories, featured, packages, hot deals, two district
+ * ratings and the list / legal-check banner (the rest is tablet and up).
  * Visitors never need an account to browse.
  */
 export default async function HomePage() {
   // Every loader below is safe: a failure leaves its section out (or empty)
   // rather than breaking the page.
-  const [districts, deals, counts, rated, services, partners] = await Promise.all([
+  const [districts, deals, counts, rated, partners, packages] = await Promise.all([
     getDistricts().catch((error): DistrictSummary[] => {
       console.error(error);
       return [];
     }),
-    getHotDeals(6),
-    countListingsUpTo(PRICE_PACKAGES).catch((error) => {
+    getHotDeals(8),
+    countListingsUpTo([PRICE_PACKAGES[0]]).catch((error) => {
       console.error(error);
       return {} as Record<number, number | null>;
     }),
     getTopRatedDistricts(4),
-    getLegalServices(),
-    getPremiumPartners(8),
+    getPremiumPartners(6),
+    Promise.all(
+      PRICE_PACKAGES.map(async (amount) => ({
+        amount,
+        items: await searchProperties({ maxPrice: amount, sort: "price_asc", page: 1 })
+          .then((r) => r.items.slice(0, 4))
+          .catch((error): PropertyCardData[] => {
+            console.error(error);
+            return [];
+          }),
+      }))
+    ),
   ]);
-  const dealFavourites = await getFavouriteIds(deals.map((d) => d.id)).catch(() => new Set<string>());
+
+  const shown = [...deals, ...packages.flatMap((p) => p.items)];
+  const favouriteIds = await getFavouriteIds([...new Set(shown.map((p) => p.id))]).catch(() => new Set<string>());
   const busiest = [...districts].sort((a, b) => b.listingCount - a.listingCount);
 
   return (
-    <main className="pb-6 sm:pb-12">
-      <HomeHero districts={districts} />
+    <main className="pb-8 sm:pb-12">
+      <HomeHero underTwoMillion={counts[PRICE_PACKAGES[0]] ?? null} />
+      <BrowseCategories placement="phone" />
       <Suspense fallback={<FeaturedPropertiesSkeleton />}>
         <FeaturedProperties />
       </Suspense>
-      <AdBanners />
-      <PricePackages counts={counts} />
+      <OfferBanners />
+      <FastestFinger packages={packages} favouriteIds={favouriteIds} />
+      <BrowseCategories placement="laptop" />
+      {/* Added at the owner's request (11 Dec), not in the mockup. */}
       <Suspense fallback={<HomesForRentSkeleton />}>
         <HomesForRent />
       </Suspense>
-      <HotDeals deals={deals} favouriteIds={dealFavourites} />
-      <HomePair>
-        <DistrictRatingsStrip rated={rated} fallback={busiest} />
-        <PropertySupport services={services} />
-      </HomePair>
-      <HomePair>
-        <PopularDistricts districts={districts} />
-        <Landmarks />
-      </HomePair>
-      <HomePair>
-        <PremiumPartners partners={partners} />
-      </HomePair>
+      <HotDeals deals={deals} favouriteIds={favouriteIds} />
+      <DistrictRatingsStrip rated={rated} fallback={busiest} />
+      <LegalSupport />
+      <ExploreAbuja districts={districts} />
+      <Landmarks districts={districts} />
+      <PremiumPartners partners={partners} />
       <ListPropertyCta />
     </main>
   );

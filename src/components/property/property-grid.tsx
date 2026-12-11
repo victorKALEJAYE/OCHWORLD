@@ -13,8 +13,10 @@ type PropertyGridProps = {
    * long stack; a normal grid from tablet width up. Use for short previews
    * (homepage, "More in ..."), not for search results.
    * "slider": one row at every width, for <AutoSlider> (homepage).
+   * "home": homepage rows from the owner's mockups: two small cards per row on
+   *         phones, four full cards across on laptops.
    */
-  layout?: "grid" | "row" | "slider";
+  layout?: "grid" | "row" | "slider" | "home";
   /** Small cards: two per phone screen in a row, four across on laptops. */
   compact?: boolean;
 };
@@ -26,6 +28,23 @@ type PropertyGridProps = {
  */
 export function PropertyGrid({ properties, favouriteIds, layout = "grid", compact = false }: PropertyGridProps) {
   const row = layout === "row";
+  if (layout === "home") {
+    return (
+      <ul className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
+        {properties.map((p, i) => (
+          <li key={p.id}>
+            <PropertyCard
+              property={p}
+              priority={i < 3}
+              compact
+              className="h-full"
+              saveAction={<FavouriteButton propertyId={p.id} initialFavourite={favouriteIds?.has(p.id) ?? false} />}
+            />
+          </li>
+        ))}
+      </ul>
+    );
+  }
   if (layout === "slider") {
     const { copies, slides } = repeatForSlider(properties);
     return (
@@ -43,7 +62,7 @@ export function PropertyGrid({ properties, favouriteIds, layout = "grid", compac
               "shrink-0 snap-start",
               clone && "motion-reduce:hidden",
               compact
-                ? "w-[46%] sm:w-[calc((100%_-_1.5rem)/3)] lg:w-[calc((100%_-_2.25rem)/4)] xl:w-[calc((100%_-_3.75rem)/6)]"
+                ? "w-[46%] sm:w-[calc((100%_-_1.5rem)/3)] lg:w-[calc((100%_-_2.25rem)/4)]"
                 : "w-[85%] sm:w-[calc((100%_-_0.75rem)/2)] lg:w-[calc((100%_-_1.5rem)/3)]"
             )}
           >
