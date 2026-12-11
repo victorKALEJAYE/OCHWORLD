@@ -4,7 +4,7 @@ import { Heart, Home, Search, ShieldCheck, UserRound } from "lucide-react";
 import { Logo } from "@/components/brand/logo";
 import { AccountMenu } from "@/components/layout/account-menu";
 import { CategoryNav, CategoryNavFallback } from "@/components/layout/category-nav";
-import { siteConfig, titleCheckHref } from "@/config/site";
+import { siteConfig } from "@/config/site";
 import { getHeaderAccount, type HeaderAccount } from "@/lib/auth/account";
 import { cn } from "@/lib/utils";
 
@@ -24,7 +24,7 @@ export async function SiteHeader(props: SiteHeaderProps) {
 
 /**
  * Header from the owner's 10 Dec 2026 mockups:
- * - black top bar with the strapline, "AGIS Legal Check" and "List a Property";
+ * - black top bar with the strapline and "List a Property";
  * - logo badge, a wide search box with a gold Search button, Account, and a
  *   black "List Property" button (phones: heart + "List", search underneath);
  * - laptops: the menu row (Buy Property … Explore Abuja).
@@ -124,9 +124,6 @@ function TopBar() {
           <span className="uppercase text-brand-gold">{siteConfig.tagline}</span>
         </p>
         <nav aria-label="Quick links" className="hidden items-center gap-6 lg:flex">
-          <Link href={titleCheckHref} className="text-brand-gold hover:underline">
-            AGIS Legal Check
-          </Link>
           <Link href="/list-property" className="hover:underline">
             List a Property
           </Link>

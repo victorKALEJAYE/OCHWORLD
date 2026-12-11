@@ -29,7 +29,7 @@ import type { DistrictSummary, PropertyCardData } from "@/lib/properties/types";
 /**
  * Homepage from the owner's 10 Dec 2026 mockups ("Buy Smart. Invest Safely").
  * Laptops: hero (property types · banner · side cards), featured, offer
- * banners, Fastest Finger packages, categories, hot deals, district ratings,
+ * banners, Budget Homes packages, categories, hot deals, district ratings,
  * legal support, Explore Abuja, landmarks, partners, list-a-property.
  * Phones: hero, four categories, featured, packages, hot deals, two district
  * ratings and the list / legal-check banner (the rest is tablet and up).

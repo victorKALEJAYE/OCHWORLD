@@ -4,7 +4,7 @@ import * as React from "react";
 import { cn } from "@/lib/utils";
 
 /**
- * "Under ₦2M / ₦5M / ₦10M" switcher for the Fastest Finger packages. Every
+ * "Under ₦2M / ₦5M / ₦10M" switcher for the Budget Homes packages. Every
  * panel is rendered on the server; this only shows one at a time. Follows the
  * WAI-ARIA tabs pattern (arrow keys move between tabs).
  */

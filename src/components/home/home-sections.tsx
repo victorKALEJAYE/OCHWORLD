@@ -170,7 +170,7 @@ export function HomeHero({ underTwoMillion }: { underTwoMillion: number | null }
             className="group flex flex-col justify-between rounded-2xl bg-black p-5 text-white shadow-card"
           >
             <span className="flex items-start justify-between">
-              <span className="pill">Fastest Finger</span>
+              <span className="pill">Budget Homes</span>
               <Zap className="size-5 text-brand-gold" aria-hidden="true" />
             </span>
             <span>
@@ -310,7 +310,7 @@ export function OfferBanners() {
 }
 
 // ---------------------------------------------------------------------------
-// Fastest Finger: affordable packages with Under ₦2M / ₦5M / ₦10M tabs
+// Budget Homes: affordable packages with Under ₦2M / ₦5M / ₦10M tabs
 // ---------------------------------------------------------------------------
 
 export const PRICE_PACKAGES = [2_000_000, 5_000_000, 10_000_000];
@@ -324,7 +324,7 @@ export function FastestFinger({
 }) {
   if (packages.every((p) => p.items.length === 0)) return null;
   return (
-    <section aria-label="Fastest Finger packages" className="mx-auto mt-8 max-w-content px-4 sm:mt-12 sm:px-6">
+    <section aria-label="Budget homes packages" className="mx-auto mt-8 max-w-content px-4 sm:mt-12 sm:px-6">
       <PackageTabs
         header={
           <div className="flex items-center gap-3">
@@ -333,7 +333,7 @@ export function FastestFinger({
             </span>
             <div>
               <h2 className="text-base font-bold sm:text-lg">
-                Fastest Finger <span className="hidden sm:inline">· Affordable Property Packages</span>
+                Budget Homes <span className="hidden sm:inline">· Affordable Property Packages</span>
               </h2>
               <p className="hidden text-xs text-white/70 sm:block">Budget-friendly homes and plots, lowest price first</p>
             </div>
