@@ -53,7 +53,7 @@ export function AppNav({ signedIn, listHref }: AppNavProps) {
         // Phones and tablets: bottom bar.
         "fixed inset-x-0 bottom-0 z-40 glass border-t pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_16px_rgba(0,0,0,0.06)]",
         // Laptops: left rail under the header.
-        "lg:sticky lg:inset-x-auto lg:bottom-auto lg:top-[173px] lg:h-[calc(100dvh-173px)] lg:w-24 lg:shrink-0 lg:self-start lg:border-r lg:border-t-0 lg:pb-0 lg:shadow-none",
+        "lg:sticky lg:inset-x-auto lg:bottom-auto lg:top-[137px] lg:h-[calc(100dvh-137px)] lg:w-24 lg:shrink-0 lg:self-start lg:border-r lg:border-t-0 lg:pb-0 lg:shadow-none",
         onPropertyPage && "hidden lg:block"
       )}
     >

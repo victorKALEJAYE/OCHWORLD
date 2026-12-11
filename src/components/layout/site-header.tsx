@@ -1,11 +1,11 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { Home, Search, ShieldCheck, UserRound } from "lucide-react";
+import { Home, Search, UserRound } from "lucide-react";
 import { Logo } from "@/components/brand/logo";
 import { AccountMenu } from "@/components/layout/account-menu";
 import { MobileNav } from "@/components/layout/mobile-nav";
 import { CategoryNav, CategoryNavFallback } from "@/components/layout/category-nav";
-import { mainNav, siteConfig, titleCheckHref } from "@/config/site";
+import { mainNav, siteConfig } from "@/config/site";
 import { getHeaderAccount, type HeaderAccount } from "@/lib/auth/account";
 import { cn } from "@/lib/utils";
 
@@ -25,7 +25,6 @@ export async function SiteHeader(props: SiteHeaderProps) {
 
 /**
  * Header from the owner's 10 Dec 2026 mockups:
- * - black top bar with the strapline, "AGIS Legal Check" and "List a Property";
  * - logo badge, a wide search box with a gold Search button, Account, and a
  *   black "List Property" button (phones: "List" + menu, search underneath;
  *   Saved and Account are in the bottom bar);
@@ -44,8 +43,6 @@ export function SiteHeaderView({
   return (
     // Sticky on laptops only: on phones the three rows would take too much of the screen.
     <header className={cn("glass relative z-40 text-foreground shadow-card pt-[env(safe-area-inset-top)] lg:sticky lg:top-0", className)}>
-      <TopBar />
-
       <div className="hide-with-page-bar mx-auto flex max-w-content items-center gap-3 px-4 py-3 sm:px-6 lg:gap-8 lg:py-4">
         <Logo
           variant="badge"
@@ -93,32 +90,6 @@ export function SiteHeaderView({
         </Suspense>
       )}
     </header>
-  );
-}
-
-/** Black strip across the very top: strapline, legal check and list links. */
-function TopBar() {
-  return (
-    <div className="bg-black text-white">
-      <div className="mx-auto flex h-9 max-w-content items-center justify-center gap-4 px-4 text-xs font-semibold sm:px-6 lg:justify-between lg:text-sm">
-        <p className="flex items-center gap-2 truncate tracking-wide lg:tracking-normal">
-          <ShieldCheck className="hidden size-4 text-brand-gold lg:block" aria-hidden="true" />
-          <span className="hidden font-normal text-white/90 lg:inline">
-            {siteConfig.name} · {siteConfig.strapline} —{" "}
-          </span>
-          <span className="text-brand-gold lg:hidden">{siteConfig.name} · </span>
-          <span className="uppercase text-brand-gold">{siteConfig.tagline}</span>
-        </p>
-        <nav aria-label="Quick links" className="hidden items-center gap-6 lg:flex">
-          <Link href={titleCheckHref} className="text-brand-gold hover:underline">
-            AGIS Legal Check
-          </Link>
-          <Link href="/list-property" className="hover:underline">
-            List a Property
-          </Link>
-        </nav>
-      </div>
-    </div>
   );
 }
 

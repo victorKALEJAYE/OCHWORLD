@@ -35,7 +35,7 @@ export function DashboardSection({
   children: React.ReactNode;
 }) {
   return (
-    <section id={id} className="scroll-mt-24 lg:scroll-mt-48 space-y-4">
+    <section id={id} className="scroll-mt-24 lg:scroll-mt-40 space-y-4">
       <div className="flex items-center justify-between gap-4">
         <h2 className="text-xl font-bold">{title}</h2>
         {action}

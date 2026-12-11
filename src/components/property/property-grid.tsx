@@ -1,6 +1,7 @@
 import { FavouriteButton } from "@/components/property/favourite-button";
 import { PropertyCard } from "@/components/property/property-card";
 import type { PropertyCardData } from "@/lib/properties/types";
+import { repeatForSlider } from "@/lib/slider";
 import { cn } from "@/lib/utils";
 
 type PropertyGridProps = {
@@ -11,8 +12,9 @@ type PropertyGridProps = {
    * "row": on phones, one swipeable row (next card peeking in) instead of a
    * long stack; a normal grid from tablet width up. Use for short previews
    * (homepage, "More in ..."), not for search results.
+   * "slider": one row at every width, for <AutoSlider> (homepage).
    */
-  layout?: "grid" | "row";
+  layout?: "grid" | "row" | "slider";
   /** Small cards: two per phone screen in a row, four across on laptops. */
   compact?: boolean;
 };
@@ -24,6 +26,39 @@ type PropertyGridProps = {
  */
 export function PropertyGrid({ properties, favouriteIds, layout = "grid", compact = false }: PropertyGridProps) {
   const row = layout === "row";
+  if (layout === "slider") {
+    const { copies, slides } = repeatForSlider(properties);
+    return (
+      <ul
+        data-slider-track
+        data-slider-copies={copies}
+        className="-mx-3 flex gap-2.5 overflow-x-auto px-3 pb-1 [scrollbar-width:none] sm:mx-0 sm:gap-3 sm:px-0 [&::-webkit-scrollbar]:hidden"
+      >
+        {slides.map(({ item: p, clone, key }, i) => (
+          <li
+            key={key}
+            aria-hidden={clone || undefined}
+            inert={clone || undefined}
+            className={cn(
+              "shrink-0",
+              clone && "motion-reduce:hidden",
+              compact
+                ? "w-[46%] sm:w-[calc((100%_-_1.5rem)/3)] lg:w-[calc((100%_-_2.25rem)/4)] xl:w-[calc((100%_-_3.75rem)/6)]"
+                : "w-[85%] sm:w-[calc((100%_-_0.75rem)/2)] lg:w-[calc((100%_-_1.5rem)/3)]"
+            )}
+          >
+            <PropertyCard
+              property={p}
+              priority={i < 3}
+              compact={compact}
+              className="h-full"
+              saveAction={<FavouriteButton propertyId={p.id} initialFavourite={favouriteIds?.has(p.id) ?? false} />}
+            />
+          </li>
+        ))}
+      </ul>
+    );
+  }
   return (
     <ul
       className={cn(

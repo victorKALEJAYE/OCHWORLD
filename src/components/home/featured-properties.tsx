@@ -4,6 +4,7 @@ import { HomeSection } from "@/components/home/home-sections";
 import { EmptyState } from "@/components/feedback/empty-state";
 import { ErrorState } from "@/components/feedback/error-state";
 import { PropertyGrid } from "@/components/property/property-grid";
+import { AutoSlider } from "@/components/ui/auto-slider";
 import { PropertyGridSkeleton } from "@/components/property/property-card-skeleton";
 import { Button } from "@/components/ui/button";
 import { getFavouriteIds, getFeaturedProperties } from "@/lib/properties/queries";
@@ -43,7 +44,9 @@ export function FeaturedPropertiesView({
   return (
     <FeaturedShell>
       {properties.length > 0 ? (
-        <PropertyGrid properties={properties} favouriteIds={favouriteIds} layout="row" compact />
+        <AutoSlider label="Your dream home">
+          <PropertyGrid properties={properties} favouriteIds={favouriteIds} layout="slider" compact />
+        </AutoSlider>
       ) : (
         <EmptyState
           icon={Building2}

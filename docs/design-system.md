@@ -33,6 +33,10 @@ Rules:
   menu. `.glass-dark` (frosted black) for things on photos: hero search tabs,
   the Explore Abuja title panel and pill. Never for cards, prices, forms or
   long text. Browsers without blur get the solid colour.
+- **Moving rows (11 Dec 2026).** Homepage "Your dream home", "Hot deals" and
+  "Properties near landmarks" glide slowly left and loop (`AutoSlider` +
+  `repeatForSlider`). They pause on hover, focus, touch or off screen, keep
+  swipe and laptop arrow buttons, and stay still for reduced-motion users.
 - Colours live in two places: `tailwind.config.ts` (`brand.gold`) and `globals.css` (`--primary`, `--ring`).
 
 ### Contrast (WCAG AA needs 4.5:1 for text)

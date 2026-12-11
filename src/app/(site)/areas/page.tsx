@@ -116,7 +116,7 @@ export default async function AreasPage() {
         )}
 
         {/* Not in the mockup, but the only full list of districts: the homepage, district pages and Explore tabs link here. */}
-        <section id="districts" className="mt-10 scroll-mt-20 lg:scroll-mt-48">
+        <section id="districts" className="mt-10 scroll-mt-20 lg:scroll-mt-40">
           <h2 className="text-xl font-bold sm:text-2xl">All districts</h2>
           <div className="mt-4">{districts ? <DistrictGrid districts={districts} /> : <ErrorState />}</div>
         </section>
