@@ -15,6 +15,8 @@ import { requireOnboardedAccount } from "@/lib/auth/account";
 import { getOrganizationStats, getSavedProperties } from "@/lib/dashboard/queries";
 import { getOrganizationEnquiries, getSentEnquiries } from "@/lib/enquiries/queries";
 import { getMyLegalRequests } from "@/lib/legal/queries";
+import { getMyOnboarding } from "@/lib/onboarding/queries";
+import { verificationState, type OrgOnboarding } from "@/lib/onboarding/types";
 
 export const metadata: Metadata = { title: "Dashboard" };
 
@@ -48,6 +50,15 @@ export default async function DashboardPage() {
     return null;
   });
 
+  // Organizations whose setup isn't finished (owners and admins act on it).
+  // Before migration 15 reaches a database this list is just empty.
+  const unfinished = account.memberships.length
+    ? (await getMyOnboarding().catch((error): OrgOnboarding[] => {
+        console.error(error);
+        return [];
+      })).filter((o) => (o.role === "owner" || o.role === "admin") && verificationState(o) !== "approved")
+    : [];
+
   return (
     <>
       <div className="flex flex-wrap items-end justify-between gap-4">
@@ -62,6 +73,10 @@ export default async function DashboardPage() {
           </Badge>
         )}
       </div>
+
+      {unfinished.map((o) => (
+        <SetupReminder key={o.organizationId} org={o} />
+      ))}
 
       {!data ? (
         <ErrorState
@@ -83,5 +98,31 @@ export default async function DashboardPage() {
         </>
       )}
     </>
+  );
+}
+
+const REMINDER: Record<ReturnType<typeof verificationState>, string> = {
+  not_started: "Finish your profile and send your documents to get the Verified mark and publish without limits.",
+  submitted: "Your documents are with the OCHWORLD team for review.",
+  approved: "",
+  rejected: "We couldn't verify your account yet. See what to change and send your documents again.",
+  expired: "Your verification has expired. Send current documents to keep the Verified mark.",
+};
+
+function SetupReminder({ org }: { org: OrgOnboarding }) {
+  const state = verificationState(org);
+  const text = !org.profileCompletedAt ? "Finish setting up your account: add your contact details, then verify." : REMINDER[state];
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/60 bg-background p-4 shadow-card sm:p-5">
+      <p className="flex items-start gap-3 text-sm">
+        <ShieldCheck className="mt-0.5 size-5 shrink-0 text-primary-ink" aria-hidden="true" />
+        <span>
+          <strong className="font-semibold">{org.name}:</strong> {text}
+        </span>
+      </p>
+      <Button asChild size="sm" variant={state === "submitted" ? "outline" : "secondary"}>
+        <Link href={`/dashboard/setup?org=${org.organizationId}`}>{state === "submitted" ? "View status" : "Continue setup"}</Link>
+      </Button>
+    </div>
   );
 }

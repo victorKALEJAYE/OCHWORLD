@@ -92,6 +92,28 @@ Customers can book and pay for a property inspection with an OCHWORLD property a
 - **Pay later** (migration 14): while Paystack registration is in progress, customers confirm and pay the team directly; the team uses "Mark paid". Switch on "Require online payment" once Paystack keys and `npm run payments:token` are set.
 - **To switch on:** real prices and at least one assistant. No email notifications yet.
 
+## Phase 6 (new numbering): landlord and agency onboarding (11 Dec 2026)
+
+Onboarding now runs Account → Profile → Verification → Team. See [plans/2026-12-product-direction.md](plans/2026-12-product-direction.md), section 2.
+
+- **Database (migration 15):**
+  - profile fields: address, CAC number, landlord relationship;
+  - verification status: not started → submitted → approved / rejected (with reason); "expired" is worked out from `verified_until`;
+  - private `verification-documents` bucket; review requests; append-only audit log;
+  - publish limit for unverified accounts (setting, default 3).
+  - Tests: `rls_onboarding.test.sql`, 49 checks.
+- **Dashboard → Setup:**
+  - progress bar; profile form saves once per step (half-typed answers survive a reload, ID and CAC numbers are never kept in the browser);
+  - document upload straight to private storage, then "Send for review";
+  - shows status, the rejection reason and the listing limit; the Team step is for agencies and developers.
+- **New accounts:** after creating a landlord, agency or developer account, people land on Setup. The dashboard shows a reminder until they are verified.
+- **Dashboard → Verifications (OCHWORLD team):** review queue with contact details and 5-minute document links; approve, or reject with a reason; publish-limit exemption per account; limit and approval-length settings.
+- **Decisions taken in the build:**
+  - accounts that existed before migration 15 are exempt from the publish limit;
+  - developers send a CAC certificate like agencies;
+  - an approval lasts 24 months (a setting).
+- **Not yet:** email notifications on submit and decision (email first, SMS later); a public "Verified" mark on listings and agent pages.
+
 ## 6. Agent and landlord property management 🟡
 
 Done

@@ -30,7 +30,7 @@ export async function completeOnboarding(_prev: OnboardingState, formData: FormD
 
   const supabase = await createClient();
   const values = parsed.data;
-  const { error } = await supabase.rpc(
+  const { data: organizationId, error } = await supabase.rpc(
     "complete_onboarding",
     values.accountType === "seeker"
       ? { account_type: "seeker" }
@@ -49,5 +49,7 @@ export async function completeOnboarding(_prev: OnboardingState, formData: FormD
     return { status: "error", message: "We couldn't finish setting up your account. Please try again." };
   }
 
+  // Landlords, agencies and developers continue with their profile and verification.
+  if (typeof organizationId === "string" && organizationId) redirect(`/dashboard/setup?org=${organizationId}`);
   redirect("/dashboard");
 }

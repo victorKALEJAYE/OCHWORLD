@@ -55,3 +55,10 @@ from (values
        status, price, rent_period, bedrooms, bathrooms, area_sqm, is_furnished, is_featured, features, age_days)
 join public.organizations o on o.slug = v.org_slug
 join public.districts d on d.slug = v.district_slug;
+
+-- Sample organizations publish freely, like organizations that existed before
+-- verification (migration 15). New sign-ups follow the unverified limit.
+do $$ begin
+  update public.organizations set publish_limit_exempt = true
+  where id in ('00000000-0000-4000-a000-000000000001', '00000000-0000-4000-a000-000000000002');
+exception when undefined_column then null; end $$;

@@ -49,10 +49,17 @@ function refreshPublicPages(slug?: string) {
   revalidatePath("/dashboard", "layout");
 }
 
+/** The database says how many listings an unverified account may publish: "unverified_publish_limit: 3". */
+function publishLimitMessage(message?: string) {
+  const limit = /(\d+)/.exec(message ?? "")?.[1] ?? "a few";
+  return `Until your account is verified you can have ${limit} published listings. Save this as a draft, or verify your account (Dashboard → Setup) to publish more.`;
+}
+
 function friendlyError(error: { code?: string; message?: string }) {
   console.error("listing action failed", error);
   if (error.code === "42501") return "You don't have permission to do that for this organization.";
   if (error.code === "23514") return "Some details don't meet the listing rules. Check the form and try again.";
+  if (error.code === "OCH01") return publishLimitMessage(error.message);
   return "Something went wrong saving your changes. Please try again.";
 }
 
@@ -158,7 +165,13 @@ export async function setListingStatus(formData: FormData): Promise<void> {
     .eq("id", id.data)
     .select("slug")
     .maybeSingle();
-  if (error) console.error("setListingStatus failed", error);
+  if (error) {
+    console.error("setListingStatus failed", error);
+    if (error.code === "OCH01") {
+      const { data: row } = await supabase.from("properties").select("organization_id").eq("id", id.data).maybeSingle();
+      redirect(`/dashboard/setup?org=${row?.organization_id ?? ""}&limit=reached`);
+    }
+  }
   refreshPublicPages(data?.slug);
 }
 
@@ -177,7 +190,15 @@ export async function bulkSetListingStatus(propertyIds: string[], status: Listin
   });
   if (error) {
     console.error("bulkSetListingStatus failed", error);
-    return { ok: false, message: error.code === "42501" ? "You don't have access to every selected listing." : "The selected listings couldn't be updated." };
+    return {
+      ok: false,
+      message:
+        error.code === "42501"
+          ? "You don't have access to every selected listing."
+          : error.code === "OCH01"
+            ? publishLimitMessage(error.message)
+            : "The selected listings couldn't be updated.",
+    };
   }
 
   refreshPublicPages();

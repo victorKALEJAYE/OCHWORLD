@@ -18,9 +18,15 @@ export default async function DashboardLayout({ children }: { children: React.Re
           { href: "/dashboard/listings", label: "Listings" },
           { href: "/dashboard/enquiries", label: "Enquiries" },
           { href: "/dashboard/team", label: "Team" },
+          { href: "/dashboard/setup", label: "Setup" },
         ]
       : []),
-    ...(account.isPlatformAdmin ? [{ href: "/dashboard/operations", label: "Operations" }] : []),
+    ...(account.isPlatformAdmin
+      ? [
+          { href: "/dashboard/operations", label: "Operations" },
+          { href: "/dashboard/operations/verifications", label: "Verifications" },
+        ]
+      : []),
   ];
 
   return (

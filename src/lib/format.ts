@@ -44,3 +44,8 @@ export function formatListedDate(iso: string, now = new Date()) {
 export function pluralize(count: number, singular: string, plural = `${singular}s`) {
   return `${count.toLocaleString()} ${count === 1 ? singular : plural}`;
 }
+
+/** "11 Dec 2026" in Lagos time. */
+export function formatDate(iso: string) {
+  return new Intl.DateTimeFormat("en-NG", { day: "numeric", month: "short", year: "numeric", timeZone: "Africa/Lagos" }).format(new Date(iso));
+}
