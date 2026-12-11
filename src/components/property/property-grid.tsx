@@ -32,7 +32,7 @@ export function PropertyGrid({ properties, favouriteIds, layout = "grid", compac
       <ul
         data-slider-track
         data-slider-copies={copies}
-        className="-mx-3 flex gap-2.5 overflow-x-auto px-3 pb-1 [scrollbar-width:none] sm:mx-0 sm:gap-3 sm:px-0 [&::-webkit-scrollbar]:hidden"
+        className="-mx-3 flex snap-x snap-mandatory scroll-px-3 gap-2.5 overflow-x-auto px-3 pb-1 [scrollbar-width:none] sm:mx-0 sm:scroll-px-0 sm:gap-3 sm:px-0 [&::-webkit-scrollbar]:hidden"
       >
         {slides.map(({ item: p, clone, key }, i) => (
           <li
@@ -40,7 +40,7 @@ export function PropertyGrid({ properties, favouriteIds, layout = "grid", compac
             aria-hidden={clone || undefined}
             inert={clone || undefined}
             className={cn(
-              "shrink-0",
+              "shrink-0 snap-start",
               clone && "motion-reduce:hidden",
               compact
                 ? "w-[46%] sm:w-[calc((100%_-_1.5rem)/3)] lg:w-[calc((100%_-_2.25rem)/4)] xl:w-[calc((100%_-_3.75rem)/6)]"

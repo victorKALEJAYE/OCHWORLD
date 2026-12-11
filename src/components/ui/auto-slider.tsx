@@ -6,28 +6,31 @@ import { cn } from "@/lib/utils";
 
 type AutoSliderProps = {
   children: React.ReactNode;
-  /** Pixels per second. */
-  speed?: number;
+  /** Milliseconds between moves. */
+  interval?: number;
   /** What the row shows, for screen readers ("Hot deals"). */
   label: string;
   className?: string;
 };
 
 /**
- * Moving row (owner, 11 Dec 2026: "let hot deals start moving"). The row
- * glides slowly to the left and loops for ever. It is still a normal swipe
- * row: people can drag it, and laptops get previous/next buttons.
+ * Carousel for a row of cards (owner, 11 Dec 2026: only Hot deals moves,
+ * card by card). Every few seconds it slides one card to the left and loops
+ * for ever. It is still a normal swipe row, and laptops get previous/next
+ * buttons.
  *
  * The child element marked `data-slider-track` is the scrolling list. It
- * must hold its items repeated (see `repeatForSlider` in lib/slider.ts), with
- * `data-slider-copies` set to the number of copies, so the loop is seamless.
+ * must hold its items repeated (see `repeatForSlider` in lib/slider.ts),
+ * with `data-slider-copies` set to the number of copies, so the loop is
+ * seamless: past the first copy it jumps back by one copy, which looks the
+ * same, before sliding on.
  *
  * It stops while the pointer is over it, while something in it has focus,
  * for a few seconds after a touch or button press, when it is off screen or
  * the tab is hidden, and never moves for people who ask for reduced motion
  * (the repeated copies are hidden for them).
  */
-export function AutoSlider({ children, speed = 28, label, className }: AutoSliderProps) {
+export function AutoSlider({ children, interval = 3000, label, className }: AutoSliderProps) {
   const rootRef = useRef<HTMLDivElement>(null);
   const hover = useRef(false);
   const focus = useRef(false);
@@ -43,48 +46,22 @@ export function AutoSlider({ children, speed = 28, label, className }: AutoSlide
     });
     observer.observe(track);
 
-    let pos = track.scrollLeft;
-    let last = performance.now();
-    let frame = 0;
-
-    const tick = (now: number) => {
-      const dt = Math.min(now - last, 100);
-      last = now;
-      const setWidth = loopWidth(track);
-      const running = !hover.current && !focus.current && now > pausedUntil.current && visible && !document.hidden;
-
-      // Someone dragged or a button scrolled it: carry on from there.
-      if (Math.abs(track.scrollLeft - pos) > 2) pos = track.scrollLeft;
-
-      if (running && setWidth > 0) {
-        pos += (speed * dt) / 1000;
-        if (pos >= setWidth) pos -= setWidth;
-        track.scrollLeft = pos;
-      }
-      frame = requestAnimationFrame(tick);
-    };
-    frame = requestAnimationFrame(tick);
+    const timer = window.setInterval(() => {
+      const running = !hover.current && !focus.current && performance.now() > pausedUntil.current && visible && !document.hidden;
+      if (running) move(track, 1);
+    }, interval);
 
     return () => {
-      cancelAnimationFrame(frame);
+      window.clearInterval(timer);
       observer.disconnect();
     };
-  }, [speed]);
+  }, [interval]);
 
   function go(direction: 1 | -1) {
     const track = rootRef.current?.querySelector<HTMLElement>("[data-slider-track]");
     if (!track) return;
-    pausedUntil.current = performance.now() + 4000;
-    const item = track.querySelector<HTMLElement>(":scope > *");
-    const gap = parseFloat(getComputedStyle(track).columnGap) || 0;
-    const step = (item?.getBoundingClientRect().width ?? 200) + gap;
-    const setWidth = loopWidth(track);
-    let left = track.scrollLeft;
-    // Jump by one full copy first when needed, so the move never hits an end.
-    if (setWidth > 0 && direction === -1 && left - step < 0) left += setWidth;
-    if (setWidth > 0 && direction === 1 && left + step > track.scrollWidth - track.clientWidth) left -= setWidth;
-    track.scrollLeft = left;
-    track.scrollTo({ left: left + step * direction, behavior: "smooth" });
+    pausedUntil.current = performance.now() + 5000;
+    move(track, direction);
   }
 
   return (
@@ -132,6 +109,21 @@ function SlideButton({ side, onClick }: { side: "left" | "right"; onClick: () =>
       <Icon className="size-5" aria-hidden="true" />
     </button>
   );
+}
+
+/** Slide one card along, wrapping round through the repeated copies. */
+function move(track: HTMLElement, direction: 1 | -1) {
+  const item = track.querySelector<HTMLElement>(":scope > *");
+  if (!item) return;
+  const gap = parseFloat(getComputedStyle(track).columnGap) || 0;
+  const step = item.getBoundingClientRect().width + gap;
+  const setWidth = loopWidth(track);
+  const max = track.scrollWidth - track.clientWidth;
+  let left = track.scrollLeft;
+  if (setWidth > 0 && direction === 1 && left + step > Math.min(setWidth, max) + 2) left -= setWidth;
+  if (setWidth > 0 && direction === -1 && left - step < -2) left += setWidth;
+  if (left !== track.scrollLeft) track.scrollTo({ left, behavior: "instant" });
+  track.scrollTo({ left: left + step * direction, behavior: "smooth" });
 }
 
 /** Width of one copy of the items: the distance from the first item to the first item of the second copy. */

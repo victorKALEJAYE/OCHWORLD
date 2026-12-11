@@ -22,7 +22,6 @@ import { MediaBackground } from "@/components/brand/media-background";
 import { LegalIcon } from "@/components/legal/legal-icon";
 import { PropertyGrid } from "@/components/property/property-grid";
 import { AutoSlider } from "@/components/ui/auto-slider";
-import { repeatForSlider } from "@/lib/slider";
 import { HeroSearch } from "@/components/search/hero-search";
 import { districtPhoto, heroPhoto, heroSlides, heroVideo } from "@/config/photos";
 import { siteConfig } from "@/config/site";
@@ -325,7 +324,7 @@ export function HotDeals({ deals, favouriteIds }: { deals: PropertyCardData[]; f
           </Link>
         </div>
         <div className="p-3 sm:p-5">
-          <AutoSlider label="Hot deals" speed={36}>
+          <AutoSlider label="Hot deals" interval={3000}>
             <PropertyGrid properties={deals} favouriteIds={favouriteIds} layout="slider" compact />
           </AutoSlider>
         </div>
@@ -488,19 +487,13 @@ export function Landmarks() {
   const landmarks = LANDMARK_NAMES.map((n) => ATTRACTIONS.find((a) => a.name === n)).filter(
     (a): a is (typeof ATTRACTIONS)[number] & { districtSlug: string } => Boolean(a?.districtSlug)
   );
-  const { copies, slides } = repeatForSlider(landmarks, 6);
   return (
     <HomeSection paired title="Properties near landmarks" href="/areas/attractions">
-      <AutoSlider label="Properties near landmarks">
-        <ul
-          data-slider-track
-          data-slider-copies={copies}
-          className="-mx-3 flex gap-2.5 overflow-x-auto px-3 pb-1 [scrollbar-width:none] sm:-mx-5 sm:px-5 [&::-webkit-scrollbar]:hidden"
-        >
-        {slides.map(({ item: a, clone, key }) => {
+      <ul className="-mx-3 flex snap-x snap-mandatory scroll-px-3 gap-2.5 overflow-x-auto px-3 pb-1 [scrollbar-width:none] sm:-mx-5 sm:scroll-px-5 sm:px-5 [&::-webkit-scrollbar]:hidden">
+        {landmarks.map((a) => {
           const photo = districtPhoto(a.districtSlug);
           return (
-            <li key={key} aria-hidden={clone || undefined} inert={clone || undefined} className={cn("w-[88%] shrink-0", clone && "motion-reduce:hidden")}>
+            <li key={a.name} className="w-[88%] shrink-0 snap-start">
               <Link
                 href={propertiesHref({ district: a.districtSlug })}
                 className="group flex h-24 overflow-hidden rounded-lg border transition-colors hover:border-primary sm:h-28"
@@ -521,7 +514,6 @@ export function Landmarks() {
           );
         })}
       </ul>
-      </AutoSlider>
     </HomeSection>
   );
 }
