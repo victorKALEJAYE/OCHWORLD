@@ -22,6 +22,17 @@ Rules:
 - **No other golds.** Softer gold is made with opacity (`bg-primary/10`, `border-primary/30`), never a new hex value.
 - **No gradients** on surfaces, text or buttons.
 - Logo files `public/ochworld-mark.png` and `public/ochworld-logo.png` are flat `#C38C25`; copies are kept in `docs/brand/`.
+- **Gold is an accent (11 Dec 2026).** Roughly a tenth of any screen: one main
+  button per view (Search, Book inspection, the hero call to action), the
+  current menu item (gold on black), the logo, prices, section-title bars,
+  score bars and stars. Secondary buttons, icon tiles, "Featured" badges and
+  pills are black (gold text or icon); promo cards are cream or white. No gold
+  page tints.
+- **Glass, sparingly (11 Dec 2026).** `.glass` (frosted white) for layers that
+  sit over scrolling content: header, phone bottom bar, phone menu, account
+  menu. `.glass-dark` (frosted black) for things on photos: hero search tabs,
+  the Explore Abuja title panel and pill. Never for cards, prices, forms or
+  long text. Browsers without blur get the solid colour.
 - Colours live in two places: `tailwind.config.ts` (`brand.gold`) and `globals.css` (`--primary`, `--ring`).
 
 ### Contrast (WCAG AA needs 4.5:1 for text)
@@ -53,7 +64,7 @@ panel), always as an even tint, never a gradient.
 
 | Page | Dominant | Gold used for |
 |---|---|---|
-| Homepage | Photo hero (tinted), white sections below | Search button, gold accent line, "Featured" badges |
+| Homepage | Photo hero (tinted), white sections on cream | Search button, gold accent line, prices |
 | Search & listings | White | Active filters, primary action |
 | Property detail | White | Enquire button |
 | Explore Abuja | White; photo hero on district pages | Rating bars, active tab |

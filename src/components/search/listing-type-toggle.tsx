@@ -28,7 +28,7 @@ export function ListingTypeToggle({
       {items.map((o) => (
         <label
           key={o.value || "all"}
-          className="cursor-pointer rounded-sm px-4 py-1.5 text-sm font-semibold text-muted-foreground transition-colors has-[:checked]:bg-primary has-[:checked]:text-primary-foreground has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring"
+          className="cursor-pointer rounded-sm px-4 py-1.5 text-sm font-semibold text-muted-foreground transition-colors has-[:checked]:bg-black has-[:checked]:text-white has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring"
         >
           <input
             type="radio"

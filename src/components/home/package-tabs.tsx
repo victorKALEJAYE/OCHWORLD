@@ -60,7 +60,9 @@ export function PackageTabs({
             className={cn(
               "flex-1 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-bold transition-colors sm:flex-none sm:px-4 sm:text-sm",
               active === i
-                ? "bg-primary text-primary-foreground"
+                ? tone === "dark"
+                  ? "bg-white text-black"
+                  : "bg-black text-white"
                 : tone === "dark"
                   ? "text-white hover:bg-white/10"
                   : "text-foreground hover:bg-card"

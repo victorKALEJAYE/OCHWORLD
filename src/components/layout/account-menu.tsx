@@ -106,7 +106,7 @@ export function AccountMenu({ account, className }: { account: HeaderAccount; cl
         ref={panelRef}
         id={panelId}
         hidden={!open}
-        className="absolute right-0 top-full z-50 mt-3 w-72 overflow-hidden rounded-xl border bg-card text-foreground shadow-elevated"
+        className="absolute right-0 top-full z-50 mt-3 w-72 overflow-hidden rounded-xl border glass text-foreground shadow-elevated"
       >
         <AccountMenuContent account={account} />
       </div>

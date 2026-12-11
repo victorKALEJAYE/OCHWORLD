@@ -79,7 +79,7 @@ export function DistrictFeatureCard({ name, slug, ratings }: { name: string; slu
 
         <Link
           href={propertiesHref({ district: slug })}
-          className="mt-5 inline-flex w-full items-center justify-center rounded-full bg-primary px-5 py-2.5 text-sm font-bold text-primary-foreground hover:bg-primary/90 sm:w-fit"
+          className="mt-5 inline-flex w-full items-center justify-center rounded-full bg-black px-5 py-2.5 text-sm font-bold text-white hover:bg-black/85 sm:w-fit"
         >
           See Properties Available
         </Link>

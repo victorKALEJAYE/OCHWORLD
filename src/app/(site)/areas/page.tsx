@@ -72,16 +72,18 @@ export default async function AreasPage() {
     <>
       <main className="mx-auto max-w-content px-4 pb-12 pt-4 sm:px-6 sm:pt-6">
         <section className="relative isolate flex min-h-[230px] flex-col justify-end overflow-hidden rounded-2xl bg-black p-5 text-white shadow-card sm:min-h-[320px] sm:p-9">
-          <MediaBackground photo={explorePhoto} video={exploreVideo} tint="bg-black/55" priority />
-          <span className="pill">Abuja Master Plan</span>
-          <h1 className="mt-3 max-w-2xl font-display text-[1.7rem] font-extrabold leading-[1.1] sm:text-5xl">
-            <span className="sm:hidden">FCT Districts & Cadastral Zones</span>
-            <span className="hidden sm:inline">Explore Abuja Districts & Cadastral Zones</span>
-          </h1>
-          <p className="mt-3 hidden max-w-2xl text-white/85 sm:block">
-            Understand how the FCT is planned, land-use designations and approvals, the city&apos;s attractions, and how our team rates each
-            district before you buy or rent.
-          </p>
+          <MediaBackground photo={explorePhoto} video={exploreVideo} tint="bg-black/30" priority />
+          <div className="glass-dark w-fit max-w-3xl rounded-2xl p-4 sm:p-6">
+            <span className="glass-dark inline-flex w-fit rounded-full px-3 py-0.5 text-xs font-semibold text-brand-gold">Abuja Master Plan</span>
+            <h1 className="mt-3 max-w-2xl font-display text-[1.7rem] font-extrabold leading-[1.1] sm:text-5xl">
+              <span className="sm:hidden">FCT Districts & Cadastral Zones</span>
+              <span className="hidden sm:inline">Explore Abuja Districts & Cadastral Zones</span>
+            </h1>
+            <p className="mt-3 hidden max-w-2xl text-white/85 sm:block">
+              Understand how the FCT is planned, land-use designations and approvals, the city&apos;s attractions, and how our team rates each
+              district before you buy or rent.
+            </p>
+          </div>
         </section>
 
         <ul className="mt-4 grid gap-4 sm:mt-6 md:grid-cols-3">

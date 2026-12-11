@@ -53,7 +53,7 @@ export default async function HomePage() {
   const busiest = [...districts].sort((a, b) => b.listingCount - a.listingCount);
 
   return (
-    <main className="bg-primary/[0.08] pb-6 sm:pb-12">
+    <main className="pb-6 sm:pb-12">
       <HomeHero districts={districts} />
       <Suspense fallback={<FeaturedPropertiesSkeleton />}>
         <FeaturedProperties />

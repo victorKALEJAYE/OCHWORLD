@@ -102,12 +102,33 @@
 
   /* Small gold pill label on photos and dark cards ("Abuja Master Plan", "OCHWORLD Legal"). */
   .pill {
-    @apply inline-flex w-fit items-center gap-1 rounded-full bg-primary px-3 py-0.5 text-xs font-semibold text-primary-foreground;
+    @apply inline-flex w-fit items-center gap-1 rounded-full bg-black px-3 py-0.5 text-xs font-semibold text-brand-gold;
   }
 
   /* White rounded card used across the redesigned pages. */
   .panel {
     @apply rounded-2xl border bg-card text-card-foreground shadow-card;
+  }
+
+  /*
+   * Frosted glass, used sparingly: only for layers that sit over photos or
+   * over content as it scrolls (header, bottom bar, menus, hero search).
+   * Never for cards, prices, forms or long text. Browsers without blur get
+   * the solid colour instead.
+   */
+  .glass {
+    @apply border-white/60 bg-card backdrop-blur-xl backdrop-saturate-150;
+  }
+  .glass-dark {
+    @apply border border-white/20 bg-black/60 text-white backdrop-blur-md;
+  }
+  @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+    .glass {
+      @apply bg-card/75;
+    }
+    .glass-dark {
+      @apply bg-black/30;
+    }
   }
 }
 

@@ -43,7 +43,7 @@ export function SiteHeaderView({
 
   return (
     // Sticky on laptops only: on phones the three rows would take too much of the screen.
-    <header className={cn("relative z-40 bg-card text-foreground shadow-card pt-[env(safe-area-inset-top)] lg:sticky lg:top-0", className)}>
+    <header className={cn("glass relative z-40 text-foreground shadow-card pt-[env(safe-area-inset-top)] lg:sticky lg:top-0", className)}>
       <TopBar />
 
       <div className="hide-with-page-bar mx-auto flex max-w-content items-center gap-3 px-4 py-3 sm:px-6 lg:gap-8 lg:py-4">

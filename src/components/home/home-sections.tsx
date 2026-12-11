@@ -184,8 +184,8 @@ export function AdBanners() {
       kicker: "No agency fee",
       title: "Rent straight from landlords",
       cta: "See landlord homes",
-      style: "bg-primary text-black",
-      kickerStyle: "text-black/70",
+      style: "bg-muted text-foreground border border-primary/60",
+      kickerStyle: "text-primary-ink",
       ctaStyle: "bg-black text-white",
     },
     {
@@ -194,9 +194,9 @@ export function AdBanners() {
       kicker: "For real estate developers",
       title: "Put your estate in front of buyers",
       cta: "Advertise with us",
-      style: "bg-card text-foreground border-2 border-primary",
+      style: "bg-card text-foreground border",
       kickerStyle: "text-muted-foreground",
-      ctaStyle: "bg-primary text-primary-foreground",
+      ctaStyle: "bg-black text-white",
     },
   ];
   return (
@@ -234,7 +234,7 @@ export function PricePackages({ counts }: { counts: Record<number, number | null
     <section aria-labelledby="packages-heading" className="mx-auto mt-3 max-w-content px-3 sm:mt-5 sm:px-6">
       <div className="rounded-xl bg-black p-3 text-white shadow-card sm:p-5">
         <div className="flex items-start gap-3">
-          <span className="grid size-10 shrink-0 place-items-center rounded-full bg-primary text-black sm:size-12">
+          <span className="grid size-10 shrink-0 place-items-center rounded-full bg-white/10 text-brand-gold sm:size-12">
             <Home className="size-5 sm:size-6" aria-hidden="true" />
           </span>
           <div className="min-w-0">
@@ -502,7 +502,7 @@ export function Landmarks() {
                   <span className="text-xs leading-tight text-muted-foreground">
                     Properties near <span className="block text-sm font-semibold text-foreground">{a.name}</span>
                   </span>
-                  <span className="inline-flex w-fit items-center gap-1 rounded-full bg-primary px-2.5 py-0.5 text-xs font-semibold text-primary-foreground">
+                  <span className="inline-flex w-fit items-center gap-1 rounded-full bg-black px-2.5 py-0.5 text-xs font-semibold text-white">
                     Explore <ArrowRight className="size-3" aria-hidden="true" />
                   </span>
                 </span>
@@ -554,9 +554,9 @@ export function PremiumPartners({ partners }: { partners: PartnerSummary[] }) {
           ))}
         </ul>
       ) : (
-        <div className="flex items-center justify-between gap-3 rounded-lg border border-dashed border-primary/60 bg-primary/5 p-3 sm:p-5">
+        <div className="flex items-center justify-between gap-3 rounded-lg border border-dashed border-primary/60 bg-card p-3 sm:p-5">
           <div className="flex items-start gap-3">
-            <span className="grid size-9 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground">
+            <span className="grid size-9 shrink-0 place-items-center rounded-full bg-black text-brand-gold">
               <Crown className="size-4" aria-hidden="true" />
             </span>
             <div>

@@ -19,12 +19,12 @@ const TABS = [
 export function HeroSearch({ districts, className }: { districts: DistrictSummary[]; className?: string }) {
   return (
     <form action="/properties" method="get" role="search" aria-label="Search properties" className={cn("w-full max-w-xl", className)}>
-      <fieldset className="mb-3 inline-flex max-w-full rounded-full bg-white/15 p-1 backdrop-blur-sm">
+      <fieldset className="mb-3 inline-flex max-w-full glass-dark rounded-full p-1">
         <legend className="sr-only">What are you looking for?</legend>
         {TABS.map((t) => (
           <label
             key={t.label}
-            className="cursor-pointer rounded-full px-3 py-1.5 text-sm font-semibold text-white transition-colors has-[:checked]:bg-primary has-[:checked]:text-primary-foreground has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-white sm:px-4"
+            className="cursor-pointer rounded-full px-3 py-1.5 text-sm font-semibold text-white transition-colors has-[:checked]:bg-white has-[:checked]:text-black has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-white sm:px-4"
           >
             <input type="radio" name="tab" value={t.value} defaultChecked={t.value === ""} className="sr-only" />
             {t.label}
@@ -32,8 +32,8 @@ export function HeroSearch({ districts, className }: { districts: DistrictSummar
         ))}
       </fieldset>
 
-      <div className="flex h-12 items-center rounded-lg bg-white pl-3 pr-1.5 text-black shadow-elevated focus-within:ring-2 focus-within:ring-primary sm:h-12 sm:pl-4">
-        <MapPin className="mr-2 size-5 shrink-0 text-primary" aria-hidden="true" />
+      <div className="flex h-12 items-center rounded-lg border border-white/60 bg-white pl-3 pr-1.5 text-black shadow-elevated backdrop-blur-md supports-[backdrop-filter]:bg-white/85 focus-within:ring-2 focus-within:ring-primary sm:h-12 sm:pl-4">
+        <MapPin className="mr-2 size-5 shrink-0 text-primary-ink" aria-hidden="true" />
         <label htmlFor="hero-q" className="sr-only">
           District, estate or street
         </label>
