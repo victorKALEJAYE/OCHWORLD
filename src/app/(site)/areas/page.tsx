@@ -2,10 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Map as MapIcon, Stamp, TreePine } from "lucide-react";
 import { MediaBackground } from "@/components/brand/media-background";
+import { ErrorState } from "@/components/feedback/error-state";
 import { DistrictGrid } from "@/components/directory/district-grid";
 import { DistrictFeatureCard } from "@/components/explore/district-feature-card";
-import { ExploreNav } from "@/components/explore/explore-nav";
-import { ErrorState } from "@/components/feedback/error-state";
 import { explorePhoto, exploreVideo } from "@/config/photos";
 import { getDistrict, getDistrictRatings, getTopRatedDistricts, type DistrictRatings } from "@/lib/explore/queries";
 import { getDistricts } from "@/lib/properties/queries";
@@ -37,10 +36,14 @@ const GUIDES = [
   },
 ];
 
+/** Shown until the team has rated districts (the owner's mockup features these two). */
+const FEATURED_FALLBACK = ["maitama", "wuse-ii"];
+
 /**
  * Explore Abuja hub (owner's 10 Dec 2026 mockup): photo hero, three guide
- * cards, the two best-rated districts in detail (or the two busiest before
- * any are rated), then every district.
+ * cards, then the two best-rated districts in detail (Maitama and Wuse II
+ * before any are rated). Every district is still reachable from those cards,
+ * and from the "All districts" list at the bottom.
  */
 export default async function AreasPage() {
   let districts: DistrictSummary[] | null = null;
@@ -55,7 +58,7 @@ export default async function AreasPage() {
   const picks =
     rated.length > 0
       ? rated.map((d) => ({ name: d.name, slug: d.slug }))
-      : [...(districts ?? [])].sort((a, b) => b.listingCount - a.listingCount).slice(0, 2);
+      : FEATURED_FALLBACK.map((slug) => (districts ?? []).find((d) => d.slug === slug)).filter((d): d is DistrictSummary => Boolean(d));
   const featured = await Promise.all(
     picks.map(async (d) => ({
       ...d,
@@ -67,7 +70,6 @@ export default async function AreasPage() {
 
   return (
     <>
-      <ExploreNav active="overview" />
       <main className="mx-auto max-w-content px-4 pb-12 pt-4 sm:px-6 sm:pt-6">
         <section className="relative isolate flex min-h-[230px] flex-col justify-end overflow-hidden rounded-2xl bg-black p-5 text-white shadow-card sm:min-h-[320px] sm:p-9">
           <MediaBackground photo={explorePhoto} video={exploreVideo} tint="bg-black/55" priority />
@@ -111,12 +113,10 @@ export default async function AreasPage() {
           </ul>
         )}
 
+        {/* Not in the mockup, but the only full list of districts: the homepage, district pages and Explore tabs link here. */}
         <section id="districts" className="mt-10 scroll-mt-20 lg:scroll-mt-48">
           <h2 className="text-xl font-bold sm:text-2xl">All districts</h2>
-          <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
-            Pick a district for its profile, map, location rating and the properties available there.
-          </p>
-          <div className="mt-5">{districts ? <DistrictGrid districts={districts} /> : <ErrorState />}</div>
+          <div className="mt-4">{districts ? <DistrictGrid districts={districts} /> : <ErrorState />}</div>
         </section>
       </main>
     </>

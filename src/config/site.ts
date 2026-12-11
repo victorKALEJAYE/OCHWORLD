@@ -4,7 +4,9 @@
  */
 export const siteConfig = {
   name: "OCHWORLD",
-  tagline: "Live Abuja",
+  tagline: "Buy Smart. Invest Safely",
+  /** Line in the black bar at the top of every page. */
+  strapline: "Legal Service, Property Acquisition & Management",
   description: "Find homes and commercial spaces for sale and rent across Abuja.",
   locale: "en-NG",
   /** Public contact line for calls and WhatsApp. */
@@ -29,3 +31,6 @@ export const mainNav: NavItem[] = [
   { label: "Mortgage", href: "/legal-services/mortgage-assistance" },
   { label: "Explore Abuja", href: "/areas" },
 ];
+
+/** Service page for the "AGIS Legal Check" link in the top bar. */
+export const titleCheckHref = "/legal-services/property-due-diligence";

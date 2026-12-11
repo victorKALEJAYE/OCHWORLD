@@ -8,12 +8,30 @@ type LogoProps = {
   className?: string;
   /** Hide the wordmark and show only the mark (e.g. on narrow headers). */
   markOnly?: boolean;
+  /**
+   * "plain": gold mark + gold wordmark, as in the original artwork (dark surfaces).
+   * "badge": the mark on a black rounded tile, black name and a gold tagline
+   *          underneath (light header, owner's 10 Dec 2026 mockup).
+   */
+  variant?: "plain" | "badge";
+  /** Line under the name in the badge variant. */
+  subtitle?: React.ReactNode;
 };
 
-/**
- * The brand lock-up: gold mark + gold wordmark, as in the original artwork.
- */
-export function Logo({ href = "/", className, markOnly = false }: LogoProps) {
+export function Logo({ href = "/", className, markOnly = false, variant = "plain", subtitle = siteConfig.tagline }: LogoProps) {
+  if (variant === "badge") {
+    return (
+      <Link href={href} className={cn("inline-flex min-w-0 items-center gap-2.5", className)} aria-label={`${siteConfig.name} home`}>
+        <LogoMark />
+        {!markOnly && (
+          <span className="min-w-0 leading-tight">
+            <span className="block font-display text-lg font-extrabold tracking-wide text-foreground">{siteConfig.name}</span>
+            <span className="block truncate text-xs font-semibold text-primary-ink">{subtitle}</span>
+          </span>
+        )}
+      </Link>
+    );
+  }
   return (
     <Link href={href} className={cn("inline-flex items-center gap-2.5", className)} aria-label={`${siteConfig.name} home`}>
       <Image src="/brand/ochworld-mark-gold.png" alt="" width={36} height={28} priority className="h-7 w-auto" />
@@ -24,7 +42,7 @@ export function Logo({ href = "/", className, markOnly = false }: LogoProps) {
   );
 }
 
-/** The gold mark on a black tile. `round` for the circle used in phone title bars. Kept for MobilePageBar (not used by the current layout). */
+/** The gold mark on a black tile. `round` for the circle used in phone title bars. */
 export function LogoMark({ round = false, className }: { round?: boolean; className?: string }) {
   return (
     <span

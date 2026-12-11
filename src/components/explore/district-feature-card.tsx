@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { districtPhoto } from "@/config/photos";
 import { DISTRICT_PROFILES } from "@/content/explore/districts";
-import { RATING_CATEGORIES, overallScore } from "@/lib/explore/constants";
+import { overallScore } from "@/lib/explore/constants";
 import type { DistrictRatings } from "@/lib/explore/queries";
 import { propertiesHref } from "@/lib/properties/filters";
 import { cn } from "@/lib/utils";
@@ -19,6 +19,9 @@ function ScoreBadge({ score, className }: { score: number | null; className?: st
   );
 }
 
+/** The six tiles, in the mockup's order. */
+const TILES = ["security", "road_access", "electricity", "flood_safety", "lifestyle", "traffic_flow"] as const;
+
 /** Short labels for the score tiles (full names and help live on the district page). */
 const SHORT: Record<string, string> = {
   security: "Security",
@@ -32,14 +35,14 @@ const SHORT: Record<string, string> = {
 
 /**
  * Large district card from the owner's Explore Abuja mockup: photo with the
- * phase, name with the overall team score, summary, up to six category scores
- * with bars, and "See Properties Available".
+ * phase, name with the overall team score, summary, six category scores
+ * ("—" until rated), and "See Properties Available".
  */
 export function DistrictFeatureCard({ name, slug, ratings }: { name: string; slug: string; ratings: DistrictRatings }) {
   const profile = DISTRICT_PROFILES[slug];
   const photo = districtPhoto(slug);
   const overall = overallScore(Object.fromEntries(Object.entries(ratings).map(([k, v]) => [k, v?.score])));
-  const scored = RATING_CATEGORIES.filter((c) => ratings[c.value]).slice(0, 6);
+  const scored = TILES.filter((v) => ratings[v]);
 
   return (
     <article className="panel flex h-full flex-col overflow-hidden">
@@ -61,28 +64,18 @@ export function DistrictFeatureCard({ name, slug, ratings }: { name: string; slu
         </div>
         {profile && <p className="mt-2 line-clamp-2 text-sm text-muted-foreground">{profile.summary}</p>}
 
-        {scored.length > 0 ? (
-          <dl className="mt-4 grid grid-cols-2 gap-2.5">
-            {scored.map(({ value }) => {
-              const score = ratings[value]!.score;
-              return (
-                <div key={value} className="rounded-xl bg-muted px-3 py-2.5">
-                  <div className="flex items-center justify-between text-sm">
-                    <dt>{SHORT[value]}</dt>
-                    <dd className="font-bold">{score}/5</dd>
-                  </div>
-                  <span aria-hidden="true" className="mt-2 block h-1.5 overflow-hidden rounded-full bg-card">
-                    <span className="block h-full rounded-full bg-primary" style={{ width: `${(score / 5) * 100}%` }} />
-                  </span>
-                </div>
-              );
-            })}
-          </dl>
-        ) : (
-          <p className="mt-4 rounded-xl bg-muted px-3 py-2.5 text-sm text-muted-foreground">
-            Location scores from the OCHWORLD team are coming soon.
-          </p>
-        )}
+        <dl className="mt-4 grid grid-cols-2 gap-2.5">
+          {TILES.map((value) => {
+            const score = ratings[value]?.score;
+            return (
+              <div key={value} className="flex items-center justify-between rounded-xl bg-muted px-3 py-2.5 text-sm">
+                <dt>{SHORT[value]}</dt>
+                <dd className={score ? "font-bold" : "text-muted-foreground"}>{score ? score.toFixed(1) : "—"}</dd>
+              </div>
+            );
+          })}
+        </dl>
+        {scored.length === 0 && <p className="mt-2 text-xs text-muted-foreground">Scores from the OCHWORLD team are coming soon.</p>}
 
         <Link
           href={propertiesHref({ district: slug })}

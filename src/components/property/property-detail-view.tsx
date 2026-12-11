@@ -132,7 +132,7 @@ export function PropertyDetailView({ property, similar, viewer, saved, similarFa
           )}
         </div>
 
-        <aside className="space-y-4 lg:sticky lg:top-36 lg:self-start">
+        <aside className="space-y-4 lg:sticky lg:top-48 lg:self-start">
           <div id="contact" className="scroll-mt-20 space-y-6 rounded-lg border p-5 shadow-card sm:p-6">
             <OrganizationCard organization={property.organization} />
             <div className="border-t pt-6">

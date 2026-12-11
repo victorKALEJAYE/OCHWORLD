@@ -2,7 +2,6 @@ import { Suspense } from "react";
 import { FeaturedProperties, FeaturedPropertiesSkeleton } from "@/components/home/featured-properties";
 import {
   AdBanners,
-  BrowseCategories,
   DistrictRatingsStrip,
   HomeHero,
   HomePair,
@@ -56,7 +55,6 @@ export default async function HomePage() {
   return (
     <main className="bg-primary/[0.08] pb-6 sm:pb-12">
       <HomeHero districts={districts} />
-      <BrowseCategories />
       <Suspense fallback={<FeaturedPropertiesSkeleton />}>
         <FeaturedProperties />
       </Suspense>

@@ -54,7 +54,7 @@ export default async function LegalServicesPage({ searchParams }: Props) {
         <section className="border-y bg-surface">
           <div className="mx-auto grid max-w-content gap-12 px-4 py-14 sm:px-6 lg:grid-cols-[1fr_minmax(0,460px)]">
             <LegalHowItWorks />
-            <div id="request" className="scroll-mt-24 lg:scroll-mt-36 rounded-xl border bg-background p-6 shadow-card sm:p-8">
+            <div id="request" className="scroll-mt-24 lg:scroll-mt-48 rounded-xl border bg-background p-6 shadow-card sm:p-8">
               <h2 className="mb-6 text-xl font-bold">Not sure which? Tell us what you need</h2>
               <LegalRequestForm
                 services={services}
