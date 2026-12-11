@@ -24,7 +24,7 @@ export async function SiteHeader(props: SiteHeaderProps) {
 
 /**
  * Header from the owner's 10 Dec 2026 mockups:
- * - black top bar with the strapline and "List a Property";
+ * - black top bar with the strapline only;
  * - logo badge, a wide search box with a gold Search button, Account, and a
  *   black "List Property" button (phones: heart + "List", search underneath);
  * - laptops: the menu row (Buy Property … Explore Abuja).
@@ -110,11 +110,11 @@ export function SiteHeaderView({
   );
 }
 
-/** Black strip across the very top: strapline, legal check and list links. */
+/** Black strip across the very top: the strapline only (owner, 11 Dec). */
 function TopBar() {
   return (
     <div className="bg-black text-white">
-      <div className="mx-auto flex h-9 max-w-content items-center justify-center gap-4 px-4 text-xs font-semibold sm:px-6 lg:justify-between lg:text-sm">
+      <div className="mx-auto flex h-9 max-w-content items-center justify-center gap-4 px-4 text-xs font-semibold sm:px-6 lg:text-sm">
         <p className="flex items-center gap-2 truncate tracking-wide lg:tracking-normal">
           <ShieldCheck className="hidden size-4 text-brand-gold lg:block" aria-hidden="true" />
           <span className="hidden font-normal text-white/90 lg:inline">
@@ -123,11 +123,6 @@ function TopBar() {
           <span className="text-brand-gold lg:hidden">{siteConfig.name} · </span>
           <span className="uppercase text-brand-gold">{siteConfig.tagline}</span>
         </p>
-        <nav aria-label="Quick links" className="hidden items-center gap-6 lg:flex">
-          <Link href="/list-property" className="hover:underline">
-            List a Property
-          </Link>
-        </nav>
       </div>
     </div>
   );
