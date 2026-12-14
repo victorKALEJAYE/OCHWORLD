@@ -7,7 +7,7 @@ import { EmptyState } from "@/components/feedback/empty-state";
 import { ErrorState } from "@/components/feedback/error-state";
 import { InspectionStatusBadge } from "@/components/inspections/status-badge";
 import { requireOnboardedAccount } from "@/server/auth/account";
-import { getMyAssignments } from "@/server/inspections/queries";
+import { getBookingsInMyAreas, getMyAssignments } from "@/server/inspections/queries";
 import { formatInspectionDay, formatInspectionTime } from "@/shared/inspections/format";
 import type { InspectionBooking } from "@/shared/inspections/types";
 
@@ -17,9 +17,10 @@ export const metadata: Metadata = { title: "My assignments" };
 export default async function AssignmentsPage() {
   const account = await requireOnboardedAccount("/dashboard/assignments");
   let bookings: InspectionBooking[] | null = null;
+  let inAreas: InspectionBooking[] = [];
   let failed = false;
   try {
-    bookings = await getMyAssignments(account.userId);
+    [bookings, inAreas] = await Promise.all([getMyAssignments(account.userId), getBookingsInMyAreas(account.userId)]);
   } catch (error) {
     console.error(error);
     failed = true;
@@ -38,6 +39,23 @@ export default async function AssignmentsPage() {
       ) : bookings.length === 0 ? (
         <EmptyState icon={CalendarCheck} title="No inspections assigned" description="New ones appear here and you'll get a notification." className="bg-background" />
       ) : (
+        <BookingList bookings={bookings} />
+      )}
+      {inAreas.length > 0 && (
+        <section className="mt-8 space-y-3">
+          <div>
+            <h2 className="font-display text-xl font-bold">Other bookings in your areas</h2>
+            <p className="text-sm text-muted-foreground">Shown by a colleague. Useful if you need to cover for them.</p>
+          </div>
+          <BookingList bookings={inAreas} showAssistant />
+        </section>
+      )}
+    </>
+  );
+}
+
+function BookingList({ bookings, showAssistant = false }: { bookings: InspectionBooking[]; showAssistant?: boolean }) {
+  return (
         <ul className="divide-y rounded-lg border bg-background shadow-card">
           {bookings.map((b) => (
             <li key={b.id} className="space-y-1 p-4">
@@ -62,12 +80,11 @@ export default async function AssignmentsPage() {
                   {b.contactPhone}
                 </a>{" "}
                 · {b.type?.name} · {b.reference}
+                {showAssistant && ` · ${b.assistant?.name ?? "not assigned"}`}
                 {b.needsTransport && " · transport: see Transport"}
               </p>
             </li>
           ))}
         </ul>
-      )}
-    </>
   );
 }

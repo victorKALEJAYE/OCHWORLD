@@ -29,7 +29,7 @@ The **database decides availability**, not the browser:
    - (since migration 22, transport is offered at every free time while a vehicle type is on offer: `transport_available`).
 2. **Choosing a time creates a short hold.** `hold_inspection` re-checks everything and, in one transaction, reserves:
    - the property;
-   - the best-matching assistant (fewest nearby jobs, then shortest drive from their base district);
+   - the best-matching assistant (one who looks after the property's area first (migration 24), then fewest nearby jobs, then shortest drive from their base district); the team sees ranked suggestions on the booking page and can reassign;
    - a company vehicle, if transport was asked for and one is free; and it records a transport request (vehicle type, passengers, pickup, price).
 
    The hold lasts `hold_minutes` (default 15). The price is frozen on the booking at this moment.

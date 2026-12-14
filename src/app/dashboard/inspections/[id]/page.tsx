@@ -2,12 +2,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CalendarCheck, Car, MapPin, User } from "lucide-react";
+import { rankAssistants, type RankedAssistant } from "@/algorithms/assignment";
+import { AssistantSuggestions } from "@/components/inspections/assistant-suggestions";
 import { CancelButton, HoldCountdown, PayButton, RescheduleControl } from "@/components/inspections/booking-actions";
 import { InspectionStatusBadge, PaymentBadge } from "@/components/inspections/status-badge";
 import { requireOnboardedAccount } from "@/server/auth/account";
 import { formatNaira } from "@/shared/format";
 import { formatInspectionDate, formatInspectionTime } from "@/shared/inspections/format";
-import { getInspection, getInspectionEvents, getInspectionSettings } from "@/server/inspections/queries";
+import { getAssistantOptions, getInspection, getInspectionEvents, getInspectionSettings } from "@/server/inspections/queries";
 import { ATTENTION_LABELS, PAYMENT_LABELS, STATUS_LABELS, type InspectionEvent } from "@/shared/inspections/types";
 import { getTransportForBooking } from "@/server/transport/queries";
 import { TRANSPORT_STATUS_HELP, TRANSPORT_STATUS_LABELS, type TransportRequest } from "@/shared/transport";
@@ -46,6 +48,15 @@ export default async function InspectionPage({ params, searchParams }: Props) {
   if (!booking) notFound();
 
   const isAdmin = account.isPlatformAdmin;
+  // The team sees assistants ranked for this booking (migration 24; null before it).
+  let suggestions: RankedAssistant[] | null = null;
+  if (isAdmin && ["held", "confirmed"].includes(booking.status)) {
+    const options = await getAssistantOptions(booking.id).catch((error) => {
+      console.error(error);
+      return null;
+    });
+    suggestions = options && rankAssistants(options);
+  }
   // Agencies can see bookings on their listings, but only the customer or the OCHWORLD team can change them.
   const isCustomer = booking.customerId === account.userId || isAdmin;
   const future = new Date(booking.startsAt).getTime() > Date.now();
@@ -213,6 +224,16 @@ export default async function InspectionPage({ params, searchParams }: Props) {
               }
             />
           )}
+        </section>
+      )}
+
+      {suggestions && suggestions.length > 0 && (
+        <section className="panel space-y-3 p-5 sm:p-6">
+          <div>
+            <h2 className="font-bold">Property assistants</h2>
+            <p className="text-sm text-muted-foreground">Ranked by area, drive from their previous job, waiting time and how busy their day is.</p>
+          </div>
+          <AssistantSuggestions bookingId={booking.id} ranked={suggestions} canAssign={future} />
         </section>
       )}
 

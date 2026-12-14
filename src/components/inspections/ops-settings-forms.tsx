@@ -185,6 +185,21 @@ export function AssistantForm({ assistant, districts }: { assistant?: Inspection
           <Input type="time" name="ends_at" defaultValue={assistant?.endsAt ?? "17:00"} className="h-9" />
         </label>
       </div>
+      <details className="text-sm" open={!assistant}>
+        <summary className="cursor-pointer font-semibold">
+          Areas they look after ({assistant?.areaIds.length ? assistant.areaIds.length : "none: any area"})
+        </summary>
+        <p className="mt-1 text-xs text-muted-foreground">
+          Bookings in these areas go to them first, and they can see all of them. Leave empty for someone who goes anywhere.
+        </p>
+        <div className="mt-2 grid max-h-56 grid-cols-2 gap-1.5 overflow-y-auto sm:grid-cols-3 lg:grid-cols-5">
+          {districts.map((d) => (
+            <label key={d.id} className="flex items-center gap-1.5">
+              <input type="checkbox" name="area_ids" value={d.id} defaultChecked={assistant?.areaIds.includes(d.id)} className="size-4" /> {d.name}
+            </label>
+          ))}
+        </div>
+      </details>
       <fieldset className="flex flex-wrap gap-3 text-sm">
         <legend className="mb-1 font-semibold">Works on</legend>
         {WEEKDAYS.map((name, d) => (

@@ -199,6 +199,18 @@ then gives up). Sending happens straight after page views and actions
 (`after()`, throttled) and once a day from Vercel Cron as a backstop. Without
 RESEND_API_KEY/EMAIL_FROM, notices still appear in-app and emails wait.
 
+**D18. Assistants look after areas; the database picks, the team can
+override.** Owner's decision (14 Dec 2026): property assistants are office
+staff with areas. `inspection_assistants.area_ids` lists their districts. The
+automatic pick at booking time (`inspection_pick_assistant`) prefers the
+area's assistant, then one with no fixed areas, then anyone free, so a
+booking is never refused because the area's assistant is busy. Assistants can
+read confirmed bookings in their areas (RLS, `inspection_in_my_area`). For
+the team, `inspection_assistant_options(booking)` measures every active
+assistant (free?, area, drive from their previous job, wait, jobs that day)
+and `algorithms/assignment` ranks them with reasons on the booking page;
+assigning still goes through `assign_inspection_resources`, which re-checks.
+
 ## 4. Code layout
 
 ```

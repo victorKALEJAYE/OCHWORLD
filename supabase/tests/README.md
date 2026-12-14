@@ -11,6 +11,7 @@ Two suites, each printing `PASS`/`FAIL` per check:
 - `rls_ads.test.sql`: sponsored listings: packages (team only), who may request, cancel and pay; review and pause; payment outcomes (activated, duplicate, underpaid, needs attention) with the server token; what the public candidate list exposes; view/click counting limits; organic ranking functions never read ad tables (migration 21).
 - `rls_transport.test.sql`: vehicle types and prices; transport requests created with bookings; who can see pickup and driver details (customer, the booking's assistant, the team; not the listing's organization or other assistants); arranging, status steps, unavailable with and without payment, refunds; reschedule and cancel (migration 22).
 - `rls_notifications.test.sql`: who is notified of bookings, moves, cancellations, trips, enquiries, ads and verification; what each notice may contain (no customer details for listing owners, no enquiry text in emails); reading and marking only one's own; the email outbox with the server token, leases, retries and giving up (migration 23).
+- `rls_assistant_areas.test.sql`: the automatic pick prefers the area's assistant and falls back when they are busy; area assistants see confirmed bookings in their areas (not others' holds, not other areas); only the team gets assignment options; assistants can't change their own areas (migration 24).
 
  Each run is wrapped in a transaction and rolled back, so it leaves no data behind.
 

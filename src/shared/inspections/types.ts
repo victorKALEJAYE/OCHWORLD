@@ -82,6 +82,8 @@ export type InspectionAssistant = {
   name: string;
   phone?: string;
   baseDistrictId?: number;
+  /** Districts this assistant looks after (migration 24); empty = no fixed areas. */
+  areaIds: number[];
   workDays: number[];
   startsAt: string;
   endsAt: string;

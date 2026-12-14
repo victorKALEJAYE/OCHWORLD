@@ -1,4 +1,5 @@
 import { DataLoadError } from "@/server/db/errors";
+import type { AssistantOption } from "@/algorithms/assignment";
 import { createClient } from "@/server/db/server";
 import { untyped } from "@/server/db/untyped";
 import type {
@@ -167,6 +168,57 @@ export async function getMyAssignments(userId: string): Promise<InspectionBookin
   return (data ?? []).map(toBooking);
 }
 
+/**
+ * Confirmed upcoming bookings in the signed-in assistant's areas that someone
+ * else is showing. RLS (migration 24) limits them to their areas;
+ * empty before that migration or when they have no areas.
+ */
+export async function getBookingsInMyAreas(userId: string): Promise<InspectionBooking[]> {
+  const db = untyped(await createClient());
+  const { data: me, error: meError } = await db.from("inspection_assistants").select("id, area_ids").eq("user_id", userId).maybeSingle();
+  if (meError) {
+    if (meError.code === "42703") return [];
+    throw new DataLoadError("your areas", meError);
+  }
+  const areas = ((me as Row | null)?.area_ids as number[] | undefined) ?? [];
+  if (!me || areas.length === 0) return [];
+  const { data, error } = await db
+    .from("inspection_bookings")
+    .select(BOOKING_COLUMNS.replace("property:properties(", "property:properties!inner(district_id, "))
+    .eq("status", "confirmed")
+    .neq("assistant_id", (me as Row).id as string)
+    .in("property.district_id", areas)
+    .gte("starts_at", new Date().toISOString())
+    .order("starts_at")
+    .limit(100);
+  if (error) throw new DataLoadError("bookings in your areas", error);
+  return ((data ?? []) as unknown as Row[]).map(toBooking);
+}
+
+/**
+ * For the OCHWORLD team: every active assistant measured against one booking
+ * (migration 24). Null on a database without it.
+ */
+export async function getAssistantOptions(bookingId: string): Promise<AssistantOption[] | null> {
+  const db = untyped(await createClient());
+  const { data, error } = await db.rpc("inspection_assistant_options", { p_booking: bookingId });
+  if (error) {
+    if (["PGRST202", "42883", "42703"].includes(error.code)) return null;
+    throw new DataLoadError("assistant suggestions", error);
+  }
+  return ((data ?? []) as Row[]).map((r) => ({
+    assistantId: r.assistant_id as string,
+    name: r.name as string,
+    isCurrent: Boolean(r.is_current),
+    isFree: Boolean(r.is_free),
+    areaFit: Math.max(0, Math.min(2, Number(r.area_fit) || 0)) as 0 | 1 | 2,
+    fromDistrict: str(r.from_district),
+    travelMinutes: Number(r.travel_minutes) || 0,
+    idleMinutes: r.idle_minutes === null || r.idle_minutes === undefined ? undefined : Number(r.idle_minutes),
+    jobsThatDay: Number(r.jobs_that_day) || 0,
+  }));
+}
+
 /** One booking the viewer may see (RLS), or null. */
 export async function getInspection(id: string): Promise<InspectionBooking | null> {
   const db = untyped(await createClient());
@@ -228,6 +280,7 @@ export async function getAssistants(): Promise<InspectionAssistant[]> {
     name: r.name as string,
     phone: str(r.phone),
     baseDistrictId: (r.base_district_id as number | null) ?? undefined,
+    areaIds: (r.area_ids as number[] | undefined) ?? [],
     workDays: (r.work_days as number[]) ?? [],
     startsAt: (r.starts_at as string).slice(0, 5),
     endsAt: (r.ends_at as string).slice(0, 5),
