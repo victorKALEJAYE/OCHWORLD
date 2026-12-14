@@ -36,7 +36,11 @@ const PAYMENT_MESSAGES: Record<string, { type: "success" | "error"; message: str
   error: { type: "error", message: "Something went wrong with the payment. If you were charged, contact OCHWORLD." },
 };
 
-/** Owners and admins promote published listings in labelled "Sponsored" slots, then pay online. */
+/**
+ * Members promote published listings in labelled "Sponsored" slots. Agents
+ * request ads for listings they work on and see their own requests; owners
+ * and admins see every ad and pay online (migration 26).
+ */
 export default async function AdsPage({ searchParams }: Props) {
   const params = await searchParams;
   const account = await requireOnboardedAccount("/dashboard/ads");
@@ -45,17 +49,15 @@ export default async function AdsPage({ searchParams }: Props) {
 
   let data: { placements: AdPlacement[] | null; packages: AdPackage[]; campaigns: AdCampaign[]; listings: { id: string; title: string }[]; verified: boolean } | null =
     null;
-  if (manager) {
-    try {
-      const placements = await getAdPlacements();
-      data = placements
-        ? await Promise.all([getAdPackages(), getOrganizationCampaigns(membership.id), getPromotableListings(membership.id), isOrganizationVerified(membership.id)]).then(
-            ([packages, campaigns, listings, verified]) => ({ placements, packages, campaigns, listings, verified })
-          )
-        : { placements: null, packages: [], campaigns: [], listings: [], verified: false };
-    } catch (error) {
-      console.error(error);
-    }
+  try {
+    const placements = await getAdPlacements();
+    data = placements
+      ? await Promise.all([getAdPackages(), getOrganizationCampaigns(membership.id), getPromotableListings(membership.id), isOrganizationVerified(membership.id)]).then(
+          ([packages, campaigns, listings, verified]) => ({ placements, packages, campaigns, listings, verified })
+        )
+      : { placements: null, packages: [], campaigns: [], listings: [], verified: false };
+  } catch (error) {
+    console.error(error);
   }
 
   const payment = params.payment ? PAYMENT_MESSAGES[params.payment] : undefined;
@@ -75,9 +77,7 @@ export default async function AdsPage({ searchParams }: Props) {
 
       {payment && <FormAlert state={{ type: payment.type, message: payment.message }} />}
 
-      {!manager ? (
-        <EmptyState icon={Megaphone} title="Ads are managed by owners and admins" description="Ask an owner or admin of this organization to promote a listing." />
-      ) : !data ? (
+      {!data ? (
         <ErrorState className="bg-background" />
       ) : !data.placements ? (
         <EmptyState icon={Megaphone} title="Ads aren't available yet" description="Sponsored listings are coming soon." />
@@ -96,14 +96,23 @@ export default async function AdsPage({ searchParams }: Props) {
               ) : forSale.length === 0 ? (
                 <p className="text-sm text-muted-foreground">There are no ad packages on sale right now. Please check back later.</p>
               ) : data.listings.length === 0 ? (
-                <p className="text-sm text-muted-foreground">Publish a listing first; only published listings can be promoted.</p>
+                <p className="text-sm text-muted-foreground">
+                  {manager ? "Publish a listing first; only published listings can be promoted." : "None of your listings are published yet. Only published listings you work on can be promoted."}
+                </p>
               ) : (
-                <CampaignRequestForm listings={data.listings} packages={forSale} placements={placements} />
+                <>
+                  {!manager && (
+                    <p className="mb-4 text-sm text-muted-foreground">
+                      You can request an ad for a listing you work on. Once OCHWORLD approves it, an owner or admin of {membership.name} pays for it.
+                    </p>
+                  )}
+                  <CampaignRequestForm listings={data.listings} packages={forSale} placements={placements} />
+                </>
               )}
             </div>
           </DashboardSection>
 
-          <DashboardSection title={`Your ads (${data.campaigns.length})`}>
+          <DashboardSection title={`${manager ? "Your ads" : "Ads you requested"} (${data.campaigns.length})`}>
             {data.campaigns.length === 0 ? (
               <EmptyState icon={Megaphone} title="No ads yet" description="Ads you request appear here with their views, clicks and enquiries." className="bg-background" />
             ) : (
@@ -112,7 +121,7 @@ export default async function AdsPage({ searchParams }: Props) {
                 placements={data.placements}
                 actions={(c) => (
                   <>
-                    {c.status === "approved" && (
+                    {manager && c.status === "approved" && (
                       <form action={payForCampaign}>
                         <input type="hidden" name="campaignId" value={c.id} />
                         <input type="hidden" name="organizationId" value={membership.id} />
@@ -121,7 +130,7 @@ export default async function AdsPage({ searchParams }: Props) {
                         </Button>
                       </form>
                     )}
-                    {(c.status === "pending_review" || c.status === "approved") && (
+                    {(c.status === "pending_review" || (manager && c.status === "approved")) && (
                       <form action={cancelCampaign}>
                         <input type="hidden" name="campaignId" value={c.id} />
                         <Button type="submit" size="sm" variant="outline">

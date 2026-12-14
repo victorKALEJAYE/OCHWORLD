@@ -1,6 +1,7 @@
 import { DataLoadError } from "@/server/db/errors";
 import type { Enums } from "@/shared/database.types";
 import { createClient } from "@/server/db/server";
+import { untyped } from "@/server/db/untyped";
 
 /** Organization members and open invitations. RLS and organization_team() limit what each role sees. */
 
@@ -53,4 +54,18 @@ export async function getPendingInvitations(organizationId: string): Promise<Pen
     expiresAt: i.expires_at,
     expired: new Date(i.expires_at).getTime() < now,
   }));
+}
+
+/** Whether agents only work on listings assigned to them (migration 26). False if unknown. */
+export async function getAgentRestriction(organizationId: string): Promise<boolean> {
+  const { data, error } = await untyped(await createClient())
+    .from("organizations")
+    .select("restrict_agents_to_assigned")
+    .eq("id", organizationId)
+    .maybeSingle();
+  if (error) {
+    console.error("getAgentRestriction failed", error);
+    return false;
+  }
+  return (data as { restrict_agents_to_assigned?: boolean } | null)?.restrict_agents_to_assigned === true;
 }

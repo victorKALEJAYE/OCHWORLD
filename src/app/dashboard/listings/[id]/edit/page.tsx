@@ -10,26 +10,40 @@ import { PhotoManager } from "@/components/listings/photo-manager";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { requireOnboardedAccount } from "@/server/auth/account";
-import { setListingStatus } from "@/server/listings/actions";
-import { canDeleteListings } from "@/server/auth/permissions";
-import { getDistrictOptions, getEditableListing } from "@/server/listings/queries";
+import { setListingAgent, setListingStatus } from "@/server/listings/actions";
+import { canDeleteListings, canManageTeam } from "@/server/auth/permissions";
+import { canWorkOnListing, getDistrictOptions, getEditableListing, getListingAgents, type ListingAgent } from "@/server/listings/queries";
+import { getAgentRestriction } from "@/server/team/queries";
 
 export const metadata: Metadata = { title: "Edit listing" };
 
 type Props = {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ created?: string; duplicated?: string }>;
+  searchParams: Promise<{ created?: string; duplicated?: string; agents?: string }>;
 };
 
 export default async function EditListingPage({ params, searchParams }: Props) {
   const { id } = await params;
-  const { created, duplicated } = await searchParams;
+  const { created, duplicated, agents: agentsResult } = await searchParams;
   const account = await requireOnboardedAccount(`/dashboard/listings/${id}/edit`);
   const [listing, districts] = await Promise.all([getEditableListing(id), getDistrictOptions()]);
 
   // Published listings are publicly readable, so also check the user is on this listing's team.
   const membership = listing && account.memberships.find((m) => m.id === listing.organizationId);
   if (!listing || (!membership && !account.isPlatformAdmin)) notFound();
+  // Agents limited to their own listings can still open a published one's public page, but not edit it (migration 26).
+  if (membership?.role === "agent" && !(await canWorkOnListing(listing.organizationId, listing.id))) notFound();
+
+  const managesAgents = membership ? canManageTeam(membership) : account.isPlatformAdmin;
+  let agents: ListingAgent[] | null = null;
+  let restricted = false;
+  if (managesAgents) {
+    try {
+      [agents, restricted] = await Promise.all([getListingAgents(listing.organizationId, listing.id), getAgentRestriction(listing.organizationId)]);
+    } catch (error) {
+      console.error(error);
+    }
+  }
 
   const isPublished = listing.status === "published";
 
@@ -72,6 +86,52 @@ export default async function EditListingPage({ params, searchParams }: Props) {
       <PhotoManager organizationId={listing.organizationId} propertyId={listing.id} photos={listing.photos} />
 
       <ListingForm organizationId={listing.organizationId} districts={districts} listing={listing} />
+
+      {managesAgents && (
+        <section className="space-y-3 rounded-lg border bg-background p-4 shadow-card sm:p-6" aria-labelledby="listing-agents">
+          <div className="space-y-1">
+            <h2 id="listing-agents" className="text-base font-bold">
+              Agents on this listing
+            </h2>
+            <p className="text-sm text-muted-foreground">
+              {restricted
+                ? "Only the agents ticked here (and whoever added the listing) can edit it and read its enquiries."
+                : "Every agent can work on this listing at the moment. Assignments take effect when you limit agents to their listings on the Team page."}
+            </p>
+          </div>
+          {agentsResult === "error" && <FormAlert state={{ type: "error", message: "That change couldn't be saved. Please try again." }} />}
+          {!agents ? (
+            <p className="text-sm text-muted-foreground">The team list couldn't be loaded. Please refresh the page.</p>
+          ) : agents.length === 0 ? (
+            <p className="text-sm text-muted-foreground">
+              There are no agents in this organization yet.{" "}
+              <Link href={`/dashboard/team?org=${listing.organizationId}`} className="link">
+                Invite one
+              </Link>
+              .
+            </p>
+          ) : (
+            <ul className="divide-y rounded-md border">
+              {agents.map((a) => (
+                <li key={a.userId} className="flex items-center justify-between gap-3 px-3 py-2">
+                  <span className="text-sm">
+                    {a.name}
+                    {a.assigned && <span className="text-muted-foreground"> · assigned</span>}
+                  </span>
+                  <form action={setListingAgent}>
+                    <input type="hidden" name="propertyId" value={listing.id} />
+                    <input type="hidden" name="userId" value={a.userId} />
+                    <input type="hidden" name="assign" value={a.assigned ? "0" : "1"} />
+                    <Button type="submit" size="sm" variant={a.assigned ? "ghost" : "outline"}>
+                      {a.assigned ? "Remove" : "Assign"}
+                    </Button>
+                  </form>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
 
       <section className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-dashed p-4 sm:p-6">
         <div>

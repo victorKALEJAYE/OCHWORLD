@@ -8,8 +8,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { requireOnboardedAccount } from "@/server/auth/account";
 import { activeMembership, canManageTeam } from "@/server/auth/permissions";
-import { cancelInvitation, removeMember } from "@/server/team/actions";
-import { getPendingInvitations, getTeam, type PendingInvitation, type TeamMember } from "@/server/team/queries";
+import { cancelInvitation, removeMember, setAgentRestriction } from "@/server/team/actions";
+import { getAgentRestriction, getPendingInvitations, getTeam, type PendingInvitation, type TeamMember } from "@/server/team/queries";
 
 export const metadata: Metadata = { title: "Team" };
 
@@ -26,10 +26,12 @@ export default async function TeamPage({ searchParams }: Props) {
 
   let team: TeamMember[] | null = null;
   let invitations: PendingInvitation[] = [];
+  let restricted = false;
   try {
-    [team, invitations] = await Promise.all([
+    [team, invitations, restricted] = await Promise.all([
       getTeam(membership.id),
       manager ? getPendingInvitations(membership.id) : Promise.resolve([]),
+      getAgentRestriction(membership.id),
     ]);
   } catch (error) {
     console.error(error);
@@ -50,6 +52,39 @@ export default async function TeamPage({ searchParams }: Props) {
 
       {params.error === "remove" && (
         <FormAlert state={{ type: "error", message: "That person couldn't be removed. Every organization needs at least one owner." }} />
+      )}
+      {params.error === "restrict" && (
+        <FormAlert state={{ type: "error", message: "That setting couldn't be saved. Only owners and admins can change it." }} />
+      )}
+
+      {manager ? (
+        <DashboardSection title="What agents can see">
+          <div className="flex flex-wrap items-center justify-between gap-4 rounded-lg border bg-background p-4 shadow-card sm:p-6">
+            <div className="max-w-xl space-y-1 text-sm">
+              <p className="font-semibold">
+                {restricted ? "Agents work only on listings assigned to them" : "Agents work on every listing"}
+              </p>
+              <p className="text-muted-foreground">
+                {restricted
+                  ? "Each agent sees, edits and gets enquiries only for the listings they added or that you assign to them. Assign agents on each listing's edit page. Owners and admins still see everything."
+                  : "Every agent can see and edit all of this organization's listings and read all enquiries. Turn this on to give each agent only the listings they added or that you assign to them."}
+              </p>
+            </div>
+            <form action={setAgentRestriction}>
+              <input type="hidden" name="organizationId" value={membership.id} />
+              <input type="hidden" name="restrict" value={restricted ? "0" : "1"} />
+              <Button type="submit" variant={restricted ? "outline" : "primary"} size="sm">
+                {restricted ? "Let agents see every listing" : "Limit agents to their listings"}
+              </Button>
+            </form>
+          </div>
+        </DashboardSection>
+      ) : (
+        restricted && (
+          <p className="rounded-lg border bg-background p-4 text-sm text-muted-foreground shadow-card">
+            In {membership.name}, agents work on the listings they added or that an owner or admin assigned to them.
+          </p>
+        )
       )}
 
       {manager && (

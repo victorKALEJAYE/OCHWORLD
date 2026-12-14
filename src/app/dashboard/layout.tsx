@@ -10,7 +10,6 @@ import { isInspectionAssistant } from "@/server/transport/queries";
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   const account = await requireOnboardedAccount("/dashboard");
   const isMember = account.memberships.length > 0;
-  const canAdvertise = account.memberships.some((m) => m.role === "owner" || m.role === "admin");
   // OCHWORLD assistants arrange transport for their own bookings.
   const isAssistant = await isInspectionAssistant(account.userId);
   const handlesTransport = account.isPlatformAdmin || isAssistant;
@@ -23,7 +22,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
           { href: "/dashboard/listings", label: "Listings" },
           { href: "/dashboard/enquiries", label: "Enquiries" },
           { href: "/dashboard/team", label: "Team" },
-          ...(canAdvertise ? [{ href: "/dashboard/ads", label: "Ads" }] : []),
+          { href: "/dashboard/ads", label: "Ads" },
           { href: "/dashboard/setup", label: "Setup" },
         ]
       : []),

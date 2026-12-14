@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import type { ListingStatus } from "@/server/listings/queries";
 import { createClient } from "@/server/db/server";
+import { untyped } from "@/server/db/untyped";
 import { LISTING_PHOTO_RULES, PROPERTY_TYPE_CATEGORY, listingSchema } from "@/shared/validation/listing";
 import { photoFilePaths } from "@/shared/media";
 
@@ -339,4 +340,24 @@ export async function savePhotoOrder(propertyId: string, imageIds: string[]): Pr
   const { data: property } = await supabase.from("properties").select("slug").eq("id", propertyId).maybeSingle();
   refreshPublicPages(property?.slug);
   return { ok: true };
+}
+
+/** Owners and admins put an agent on a listing, or take them off (RLS: migration 26). */
+export async function setListingAgent(formData: FormData): Promise<void> {
+  const propertyId = uuid.safeParse(formData.get("propertyId"));
+  const userId = uuid.safeParse(formData.get("userId"));
+  const assign = formData.get("assign") === "1";
+  if (!propertyId.success || !userId.success) return;
+  const back = `/dashboard/listings/${propertyId.data}/edit`;
+
+  const table = untyped(await createClient()).from("property_agents");
+  const { error } = assign
+    ? await table.upsert({ property_id: propertyId.data, user_id: userId.data }, { onConflict: "property_id,user_id", ignoreDuplicates: true })
+    : await table.delete().eq("property_id", propertyId.data).eq("user_id", userId.data);
+  if (error) {
+    console.error("setListingAgent failed", error);
+    redirect(`${back}?agents=error`);
+  }
+  revalidatePath(back);
+  redirect(`${back}?agents=saved`);
 }

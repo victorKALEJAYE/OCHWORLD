@@ -2,6 +2,8 @@ import { DataLoadError } from "@/server/db/errors";
 import type { ListingType, PropertyType, RentPeriod } from "@/shared/properties/types";
 import type { Enums, Tables } from "@/shared/database.types";
 import { createClient } from "@/server/db/server";
+import { untyped } from "@/server/db/untyped";
+import { getTeam } from "@/server/team/queries";
 import { cardUrlFor } from "@/shared/media";
 
 /**
@@ -45,6 +47,10 @@ export async function getManagedListings(organizationId: string, status?: Listin
     )
     .eq("organization_id", organizationId);
   if (status) query = query.eq("status", status);
+  // Agents limited to their own listings (migration 26). Published listings are
+  // public, so RLS alone would still return the organization's other ones.
+  const mine = await getMyListingIds(organizationId);
+  if (mine) query = query.in("id", mine);
 
   const { data, error } = await query
     .order("updated_at", { ascending: false })
@@ -149,4 +155,47 @@ export async function getDistrictOptions(): Promise<DistrictOption[]> {
   const { data, error } = await supabase.from("districts").select("id, name").order("name");
   if (error) throw new DataLoadError("districts", error);
   return data;
+}
+
+/**
+ * The listings the signed-in member works on, or null when they work on all of
+ * the organization's listings (owners, admins, and agents when the
+ * organization doesn't limit them). Migration 26.
+ */
+export async function getMyListingIds(organizationId: string): Promise<string[] | null> {
+  const { data, error } = await untyped(await createClient()).rpc("my_listing_ids", { p_org: organizationId });
+  // Before migration 26 reaches a database nobody is limited (PGRST202: no such function).
+  if (error?.code === "PGRST202") return null;
+  if (error) throw new DataLoadError("your listings", error);
+  return (data as string[] | null) ?? null;
+}
+
+/** Whether the signed-in member may edit this listing and read its enquiries. */
+export async function canWorkOnListing(organizationId: string, propertyId: string): Promise<boolean> {
+  const { data, error } = await untyped(await createClient()).rpc("can_work_on_listing", { p_org: organizationId, p_property: propertyId });
+  if (error) {
+    console.error("can_work_on_listing failed", error);
+    return false;
+  }
+  return data === true;
+}
+
+export type ListingAgent = { userId: string; name: string; assigned: boolean };
+
+/** The organization's agents, and which of them are assigned to this listing. */
+export async function getListingAgents(organizationId: string, propertyId: string): Promise<ListingAgent[]> {
+  const [team, assigned] = await Promise.all([
+    getTeam(organizationId),
+    untyped(await createClient())
+      .from("property_agents")
+      .select("user_id")
+      .eq("property_id", propertyId)
+      .then(({ data, error }) => {
+        if (error) throw new DataLoadError("listing agents", error);
+        return new Set((data as { user_id: string }[]).map((r) => r.user_id));
+      }),
+  ]);
+  return team
+    .filter((m) => m.role === "agent")
+    .map((m) => ({ userId: m.userId, name: m.name, assigned: assigned.has(m.userId) }));
 }

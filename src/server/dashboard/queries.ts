@@ -1,6 +1,7 @@
 import { CARD_COLUMNS, toPropertyCard } from "@/server/properties/mappers";
 import { DataLoadError } from "@/server/db/errors";
 import type { PropertyCardData } from "@/shared/properties/types";
+import { getMyListingIds } from "@/server/listings/queries";
 import { createClient } from "@/server/db/server";
 
 /**
@@ -36,14 +37,15 @@ export async function getOrganizationStats(organizationId: string): Promise<Orga
       return count ?? 0;
     });
 
-  const [published, drafts, newEnquiries] = await Promise.all([
-    count(
-      supabase
-        .from("properties")
-        .select("id", { count: "exact", head: true })
-        .eq("organization_id", organizationId)
-        .eq("status", "published")
-    ),
+  // Agents limited to their own listings count only those (migration 26).
+  const mine = await getMyListingIds(organizationId);
+  const published = supabase
+    .from("properties")
+    .select("id", { count: "exact", head: true })
+    .eq("organization_id", organizationId)
+    .eq("status", "published");
+  const [publishedCount, drafts, newEnquiries] = await Promise.all([
+    count(mine ? published.in("id", mine) : published),
     count(
       supabase
         .from("properties")
@@ -59,5 +61,5 @@ export async function getOrganizationStats(organizationId: string): Promise<Orga
         .eq("status", "new")
     ),
   ]);
-  return { published, drafts, newEnquiries };
+  return { published: publishedCount, drafts, newEnquiries };
 }

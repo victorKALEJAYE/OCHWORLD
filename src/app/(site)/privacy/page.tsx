@@ -98,7 +98,8 @@ export default function PrivacyPage() {
           <h2>Who sees your information</h2>
           <ul>
             <li>
-              <strong>The agency or landlord</strong> of a listing sees the enquiries you send them. For inspections they see only the date,
+              <strong>The agency or landlord</strong> of a listing sees the enquiries you send them (an agency can limit this to the agents
+              working on that listing). For inspections they see only the date,
               time and listing, not your name, phone or pickup point.
             </li>
             <li>

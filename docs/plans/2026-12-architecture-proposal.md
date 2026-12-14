@@ -529,7 +529,7 @@ Roles:
 | Algorithm weights, settings, audit log | ✓ | – | – | – | – | – | – |
 | Operations board, overrides | ✓ | – | – | own schedule | own schedule | – | – |
 
-¹ **Today agents see every listing in their organization.** The brief's "assigned properties" needs a `property_agents` table (property id, user id), with RLS tightened for agents.
+¹ **Done in Phase 12 (migration 26), opt-in per organization.** Before that, agents saw every listing in their organization. The brief's "assigned properties" needs a `property_agents` table (property id, user id), with RLS tightened for agents.
 
 Recommendation: **add it in the ads phase**, where it first matters (an agent spending on a listing). Make it opt-in per organization (`organizations.restrict_agents_to_assigned`), because small agencies often want everyone to see everything.
 
@@ -745,6 +745,7 @@ I've adjusted the brief's two suggested orders because of dependencies.
 | **9** ✓ | **Assignment recommendations + performance** (done 14 Dec 2026, except: no vehicle suggestions, as company vehicles were dropped in Phase 7; Sentry waits until there are real customers (owner's choice); materialised ranking features and cache tags wait for real traffic to measure, as this row says). Assistant areas chosen by the owner; automatic pick prefers the area's assistant; area assistants see bookings in their areas; ranked suggestions with reasons for the team; Vercel functions moved to Dublin (`dub1`) next to the Supabase project (eu-west-1, Ireland). | migration 24 | Optimise once real usage exists. |
 | **10** ✓ | **Clean-up and safety** (done 14 Dec 2026, owner's choice). Removed the fallbacks for migrations 16–17 (old ILIKE search, area-only suggestions), 20 (direct uploads, `addListingPhoto`, `recordVerificationDocument`) and 22 (eight-argument hold, single "Car"); listing organizations no longer read booking rows, and get a summary without customer details instead (§8.3); `database.yml` retired so only the tested `ci.yml` applies migrations. Other "not applied yet" guards (migrations 18–19, 21, 23–25) stay: they only hide features quietly. | migration 25 | Smaller code, and the plan's privacy promise kept. |
 | **11** ✓ | **Privacy page + ranking settings** (done 14 Dec 2026, owner's choice; the privacy text should be checked by a lawyer, and fixed retention periods still need the owner's decision, §11.4). `/privacy` in plain language, linked in the footer, matching what the code collects; `/dashboard/operations/ranking` lets the team change ranking weights, trust and variety rules (the Phase 3 gap), saved as new versions through the existing admin-only grants. | none | Keeps the site's claims true; the team can tune ranking without SQL. |
+| **12** ✓ | **Agents per listing** (done 14 Dec 2026, owner's choices: each organization opts in, agents request ads and owners pay). `property_agents`, `organizations.restrict_agents_to_assigned`, `properties.created_by`; listings, photos, enquiries, enquiry notices and ad requests follow `can_work_on_listing`. Not limited: the dashboard's inspection list (date, listing, status only) and listing view counts. | migration 26 | None. |
 
 Each phase ends with the brief's report: what changed and why, files, database changes, tests run, remaining issues, next phase.
 

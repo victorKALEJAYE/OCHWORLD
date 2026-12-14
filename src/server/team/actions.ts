@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { createClient } from "@/server/db/server";
+import { untyped } from "@/server/db/untyped";
 
 /** Team invitations and membership. RLS decides who may do what; see migration 5. */
 
@@ -99,4 +100,23 @@ export async function acceptInvitation(formData: FormData): Promise<void> {
   }
   revalidatePath("/dashboard", "layout");
   redirect(`/dashboard/listings?org=${data}`);
+}
+
+/** Owners and admins choose whether agents see every listing or only their own (migration 26). */
+export async function setAgentRestriction(formData: FormData): Promise<void> {
+  const org = uuid.safeParse(formData.get("organizationId"));
+  if (!org.success) return;
+  const restrict = formData.get("restrict") === "1";
+  const back = `/dashboard/team?org=${org.data}`;
+  const { data, error } = await untyped(await createClient())
+    .from("organizations")
+    .update({ restrict_agents_to_assigned: restrict })
+    .eq("id", org.data)
+    .select("id");
+  if (error || !data?.length) {
+    if (error) console.error("setAgentRestriction failed", error);
+    redirect(`${back}&error=restrict`);
+  }
+  revalidatePath("/dashboard", "layout");
+  redirect(back);
 }

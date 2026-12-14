@@ -3,6 +3,7 @@ import type { Campaign } from "@/algorithms/sponsored";
 import { createClient } from "@/server/db/server";
 import { untyped } from "@/server/db/untyped";
 import { DataLoadError } from "@/server/db/errors";
+import { getMyListingIds } from "@/server/listings/queries";
 import {
   effectiveStatus,
   type AdCampaign,
@@ -154,13 +155,10 @@ export async function getCampaignsForReview(): Promise<AdCampaign[]> {
 /** Published listings an organization could promote. */
 export async function getPromotableListings(organizationId: string): Promise<{ id: string; title: string }[]> {
   const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("properties")
-    .select("id, title")
-    .eq("organization_id", organizationId)
-    .eq("status", "published")
-    .order("title")
-    .limit(200);
+  const mine = await getMyListingIds(organizationId);
+  let query = supabase.from("properties").select("id, title").eq("organization_id", organizationId).eq("status", "published");
+  if (mine) query = query.in("id", mine);
+  const { data, error } = await query.order("title").limit(200);
   if (error) throw new DataLoadError("promotable listings", error);
   return data ?? [];
 }

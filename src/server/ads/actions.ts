@@ -11,9 +11,10 @@ import { adErrorMessage } from "./errors";
 import { ADS_NOT_YET } from "./queries";
 
 /**
- * Sponsored listings: organizations request, cancel and pay; visitors' views
- * and clicks are counted. Every rule lives in the database functions of
- * migration 21; these validate input and turn error codes into plain words.
+ * Sponsored listings: members request (agents for listings they work on,
+ * migration 26), owners and admins cancel and pay; visitors' views and clicks
+ * are counted. Every rule lives in the database functions of migrations 21
+ * and 26; these validate input and turn error codes into plain words.
  */
 
 export type AdFormState = { status: "idle" } | { status: "success"; message: string } | { status: "error"; message: string };

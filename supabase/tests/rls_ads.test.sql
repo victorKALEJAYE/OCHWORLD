@@ -76,10 +76,12 @@ reset role;
 -- ── Requesting a campaign ──
 set role authenticated;
 select set_config('request.jwt.claim.sub', 'a2000000-0000-4000-a000-0000000000aa', false);
-do $$ begin
-  perform public.create_ad_campaign(pg_temp.v('listingA'), pg_temp.v('pkg'));
-  perform pg_temp.check('agents cannot buy ads', false);
-exception when insufficient_privilege then perform pg_temp.check('agents cannot buy ads', true); end $$;
+-- Since migration 26 agents may request ads (owners and admins pay), and withdraw their own request.
+create temp table agent_ad as select public.create_ad_campaign(pg_temp.v('listingA'), pg_temp.v('pkg')) as id;
+select pg_temp.check('agents can request an ad', (select id from agent_ad) is not null);
+select public.cancel_ad_campaign((select id from agent_ad));
+select pg_temp.check('agents can withdraw their own request',
+  (select status from public.ad_campaigns where id = (select id from agent_ad)) = 'cancelled');
 
 select set_config('request.jwt.claim.sub', 'b2000000-0000-4000-a000-00000000000b', false);
 do $$ begin
@@ -118,7 +120,8 @@ do $$ begin
 exception when insufficient_privilege then perform pg_temp.check('organizations cannot approve their own ads', true); end $$;
 
 select set_config('request.jwt.claim.sub', 'a2000000-0000-4000-a000-0000000000aa', false);
-select pg_temp.check('agents don''t see the organization''s ad spend', (select count(*) from public.ad_campaigns) = 0);
+select pg_temp.check('agents see only the ads they requested, not the organization''s ad spend',
+  (select count(*) from public.ad_campaigns) = 1 and (select bool_and(created_by = 'a2000000-0000-4000-a000-0000000000aa') from public.ad_campaigns));
 select set_config('request.jwt.claim.sub', 'b2000000-0000-4000-a000-00000000000b', false);
 select pg_temp.check('other organizations don''t see the campaign', (select count(*) from public.ad_campaigns) = 0);
 
