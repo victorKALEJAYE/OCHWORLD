@@ -1,13 +1,13 @@
 import Link from "next/link";
 import { Building2 } from "lucide-react";
-import { HomeSection } from "@/components/home/home-sections";
+import { HomeSection } from "@/components/home/section-frame";
 import { EmptyState } from "@/components/feedback/empty-state";
 import { ErrorState } from "@/components/feedback/error-state";
 import { PropertyGrid } from "@/components/property/property-grid";
 import { PropertyGridSkeleton } from "@/components/property/property-card-skeleton";
 import { Button } from "@/components/ui/button";
-import { getFavouriteIds, getFeaturedProperties } from "@/lib/properties/queries";
-import type { PropertyCardData } from "@/lib/properties/types";
+import { getFavouriteIds, getFeaturedProperties } from "@/server/properties/queries";
+import type { PropertyCardData } from "@/shared/properties/types";
 
 /** Loads featured listings. Rendered inside <Suspense> so the hero shows immediately. */
 export async function FeaturedProperties() {

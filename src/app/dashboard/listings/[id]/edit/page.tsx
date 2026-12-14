@@ -9,10 +9,10 @@ import { DeleteListingButton, LISTING_STATUS_LABELS } from "@/components/listing
 import { PhotoManager } from "@/components/listings/photo-manager";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { requireOnboardedAccount } from "@/lib/auth/account";
-import { setListingStatus } from "@/lib/listings/actions";
-import { canDeleteListings } from "@/lib/auth/permissions";
-import { getDistrictOptions, getEditableListing } from "@/lib/listings/queries";
+import { requireOnboardedAccount } from "@/server/auth/account";
+import { setListingStatus } from "@/server/listings/actions";
+import { canDeleteListings } from "@/server/auth/permissions";
+import { getDistrictOptions, getEditableListing } from "@/server/listings/queries";
 
 export const metadata: Metadata = { title: "Edit listing" };
 

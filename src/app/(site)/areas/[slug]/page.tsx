@@ -14,11 +14,11 @@ import { Button } from "@/components/ui/button";
 import { districtPhoto } from "@/config/photos";
 import { ATTRACTIONS } from "@/content/explore/attractions";
 import { DISTRICT_PROFILES } from "@/content/explore/districts";
-import { getAccount } from "@/lib/auth/account";
-import { getDistrict, getDistrictRatings } from "@/lib/explore/queries";
-import { pluralize } from "@/lib/format";
-import { parsePropertyFilters, propertiesHref } from "@/lib/properties/filters";
-import { getFavouriteIds, searchProperties } from "@/lib/properties/queries";
+import { getAccount } from "@/server/auth/account";
+import { getDistrict, getDistrictRatings } from "@/server/explore/queries";
+import { pluralize } from "@/shared/format";
+import { parsePropertyFilters, propertiesHref } from "@/shared/properties/filters";
+import { getFavouriteIds, searchProperties } from "@/server/properties/queries";
 
 type Props = { params: Promise<{ slug: string }> };
 

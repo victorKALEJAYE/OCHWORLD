@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { enquirySchema } from "@/lib/validations/enquiry";
+import { enquirySchema } from "@/shared/validation/enquiry";
 
 const base = {
   propertyId: "00000000-0000-4000-a000-000000000001",

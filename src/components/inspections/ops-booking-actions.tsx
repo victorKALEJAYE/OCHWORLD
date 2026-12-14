@@ -5,8 +5,8 @@ import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
-import { assignInspection, markInspectionPaid, markInspectionRefunded, setInspectionOutcome } from "@/lib/inspections/actions";
-import type { InspectionBooking } from "@/lib/inspections/types";
+import { assignInspection, markInspectionPaid, markInspectionRefunded, setInspectionOutcome } from "@/server/inspections/actions";
+import type { InspectionBooking } from "@/shared/inspections/types";
 
 type Option = { id: string; name: string };
 

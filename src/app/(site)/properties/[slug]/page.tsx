@@ -2,11 +2,11 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { PropertyDetailView } from "@/components/property/property-detail-view";
 import { PropertyViewTracker } from "@/components/property/property-view-tracker";
-import { getViewer } from "@/lib/auth/viewer";
-import { getDistrict, getDistrictRatings, type DistrictRatings } from "@/lib/explore/queries";
-import { formatPrice } from "@/lib/format";
-import { getInspectionSettings, getInspectionTypes } from "@/lib/inspections/queries";
-import { getFavouriteIds, getPropertyBySlug, getSimilarProperties, isPropertySaved } from "@/lib/properties/queries";
+import { getViewer } from "@/server/auth/viewer";
+import { getDistrict, getDistrictRatings, type DistrictRatings } from "@/server/explore/queries";
+import { formatPrice } from "@/shared/format";
+import { getInspectionSettings, getInspectionTypes } from "@/server/inspections/queries";
+import { getFavouriteIds, getPropertyBySlug, getSimilarProperties, isPropertySaved } from "@/server/properties/queries";
 
 type Props = { params: Promise<{ slug: string }> };
 

@@ -1,5 +1,5 @@
-import { RENT_PRICE_STEPS, SALE_PRICE_STEPS } from "@/lib/properties/constants";
-import { formatNairaCompact } from "@/lib/format";
+import { RENT_PRICE_STEPS, SALE_PRICE_STEPS } from "@/shared/properties/constants";
+import { formatNairaCompact } from "@/shared/format";
 
 /**
  * <option>s for a price select. Sale and rent ranges differ by ~100x, and a

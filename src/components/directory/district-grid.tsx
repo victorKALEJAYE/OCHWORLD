@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { DISTRICT_PROFILES } from "@/content/explore/districts";
-import { pluralize } from "@/lib/format";
-import type { DistrictSummary } from "@/lib/properties/types";
+import { pluralize } from "@/shared/format";
+import type { DistrictSummary } from "@/shared/properties/types";
 
 /** All districts, each opening its Explore Abuja page (profile, map, ratings, listings). */
 export function DistrictGrid({ districts }: { districts: DistrictSummary[] }) {

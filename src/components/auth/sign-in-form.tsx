@@ -14,9 +14,9 @@ import { FormAlert, type AlertState } from "@/components/auth/form-alert";
 import { FormField } from "@/components/auth/form-field";
 import { OAuthButtons, OrDivider } from "@/components/auth/oauth-buttons";
 import { PasswordInput } from "@/components/auth/password-input";
-import { createClient } from "@/lib/supabase/client";
-import { friendlyAuthError } from "@/lib/auth/errors";
-import { signInSchema, type SignInValues } from "@/lib/validations/auth";
+import { createClient } from "@/client/supabase";
+import { friendlyAuthError } from "@/shared/auth/errors";
+import { signInSchema, type SignInValues } from "@/shared/validation/auth";
 
 export function SignInForm({ next, initialError }: { next: string; initialError?: string }) {
   const router = useRouter();

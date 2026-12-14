@@ -4,8 +4,8 @@ import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Building2, Heart, Inbox, LayoutDashboard, LogOut, MessageSquare, Plus, Scale, UserCog, Users } from "lucide-react";
-import type { HeaderAccount } from "@/lib/auth/account";
-import { cn } from "@/lib/utils";
+import type { HeaderAccount } from "@/server/auth/account";
+import { cn } from "@/shared/utils";
 
 type MenuLink = { href: string; label: string; icon: React.ComponentType<{ className?: string }> };
 

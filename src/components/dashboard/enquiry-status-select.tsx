@@ -2,8 +2,8 @@
 
 import { useRef } from "react";
 import { useFormStatus } from "react-dom";
-import { updateEnquiryStatus } from "@/lib/enquiries/actions";
-import { cn } from "@/lib/utils";
+import { updateEnquiryStatus } from "@/server/enquiries/actions";
+import { cn } from "@/shared/utils";
 
 const OPTIONS = [
   { value: "new", label: "New" },

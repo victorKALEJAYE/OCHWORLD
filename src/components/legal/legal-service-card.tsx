@@ -2,8 +2,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { LegalIcon } from "@/components/legal/legal-icon";
-import type { LegalServiceSummary } from "@/lib/legal/queries";
-import { cn } from "@/lib/utils";
+import type { LegalServiceSummary } from "@/server/legal/queries";
+import { cn } from "@/shared/utils";
 
 type Variant = "card" | "plain" | "photo";
 

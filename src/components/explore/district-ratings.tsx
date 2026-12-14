@@ -1,7 +1,7 @@
 import { Star } from "lucide-react";
-import { RATING_CATEGORIES, overallScore } from "@/lib/explore/constants";
-import type { DistrictRatings as Ratings } from "@/lib/explore/queries";
-import { cn } from "@/lib/utils";
+import { RATING_CATEGORIES, overallScore } from "@/shared/explore/constants";
+import type { DistrictRatings as Ratings } from "@/server/explore/queries";
+import { cn } from "@/shared/utils";
 
 const updated = new Intl.DateTimeFormat("en-NG", { month: "long", year: "numeric" });
 

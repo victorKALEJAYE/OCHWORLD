@@ -8,9 +8,9 @@ import { Building2, Copy, ExternalLink, Pencil, Trash2 } from "lucide-react";
 import { FormAlert, type AlertState } from "@/components/auth/form-alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { formatPrice } from "@/lib/format";
-import { bulkSetListingStatus, deleteListing, duplicateListing, setListingStatus } from "@/lib/listings/actions";
-import type { ListingStatus, ManagedListing } from "@/lib/listings/queries";
+import { formatPrice } from "@/shared/format";
+import { bulkSetListingStatus, deleteListing, duplicateListing, setListingStatus } from "@/server/listings/actions";
+import type { ListingStatus, ManagedListing } from "@/server/listings/queries";
 
 export const LISTING_STATUS_LABELS: Record<ListingStatus, string> = {
   draft: "Draft",

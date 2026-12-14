@@ -7,10 +7,10 @@ import { EmptyState } from "@/components/feedback/empty-state";
 import { ErrorState } from "@/components/feedback/error-state";
 import { LISTING_STATUS_LABELS, ManagedListingList } from "@/components/listings/managed-listing-list";
 import { Button } from "@/components/ui/button";
-import { requireOnboardedAccount } from "@/lib/auth/account";
-import { activeMembership, canDeleteListings } from "@/lib/auth/permissions";
-import { getManagedListings, type ListingStatus, type ManagedListing } from "@/lib/listings/queries";
-import { cn } from "@/lib/utils";
+import { requireOnboardedAccount } from "@/server/auth/account";
+import { activeMembership, canDeleteListings } from "@/server/auth/permissions";
+import { getManagedListings, type ListingStatus, type ManagedListing } from "@/server/listings/queries";
+import { cn } from "@/shared/utils";
 
 export const metadata: Metadata = { title: "Your listings" };
 

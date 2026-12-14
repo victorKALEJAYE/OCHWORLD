@@ -1,8 +1,8 @@
 "use client";
 
 import { Briefcase, Home } from "lucide-react";
-import { cn } from "@/lib/utils";
-import type { SignUpValues } from "@/lib/validations/auth";
+import { cn } from "@/shared/utils";
+import type { SignUpValues } from "@/shared/validation/auth";
 
 type AccountType = SignUpValues["accountType"];
 

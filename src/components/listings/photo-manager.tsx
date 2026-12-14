@@ -7,10 +7,10 @@ import { ChevronLeft, ChevronRight, ImagePlus, Loader2, Star, Trash2 } from "luc
 import { FormAlert, type AlertState } from "@/components/auth/form-alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { addListingPhoto, removeListingPhoto, savePhotoOrder, setCoverPhoto } from "@/lib/listings/actions";
-import type { ListingPhoto } from "@/lib/listings/queries";
-import { createClient } from "@/lib/supabase/client";
-import { LISTING_PHOTO_RULES } from "@/lib/validations/listing";
+import { addListingPhoto, removeListingPhoto, savePhotoOrder, setCoverPhoto } from "@/server/listings/actions";
+import type { ListingPhoto } from "@/server/listings/queries";
+import { createClient } from "@/client/supabase";
+import { LISTING_PHOTO_RULES } from "@/shared/validation/listing";
 
 type PhotoManagerProps = {
   organizationId: string;

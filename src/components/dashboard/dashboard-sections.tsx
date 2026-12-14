@@ -5,15 +5,15 @@ import { EmptyState } from "@/components/feedback/empty-state";
 import { PropertyGrid } from "@/components/property/property-grid";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import type { Membership } from "@/lib/auth/account";
-import type { OrganizationStats } from "@/lib/dashboard/queries";
-import type { EnquirySummary } from "@/lib/enquiries/queries";
-import { LEGAL_STATUS_LABELS } from "@/lib/legal/constants";
-import type { LegalRequestSummary } from "@/lib/legal/queries";
-import { formatListedDate } from "@/lib/format";
-import { ORGANIZATION_TYPE_LABELS } from "@/lib/properties/constants";
-import { cn } from "@/lib/utils";
-import type { PropertyCardData } from "@/lib/properties/types";
+import type { Membership } from "@/server/auth/account";
+import type { OrganizationStats } from "@/server/dashboard/queries";
+import type { EnquirySummary } from "@/server/enquiries/queries";
+import { LEGAL_STATUS_LABELS } from "@/shared/legal/constants";
+import type { LegalRequestSummary } from "@/server/legal/queries";
+import { formatListedDate } from "@/shared/format";
+import { ORGANIZATION_TYPE_LABELS } from "@/shared/properties/constants";
+import { cn } from "@/shared/utils";
+import type { PropertyCardData } from "@/shared/properties/types";
 
 /**
  * Presentational dashboard sections. The page loads the data; these only

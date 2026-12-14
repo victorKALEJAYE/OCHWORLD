@@ -1,6 +1,6 @@
 import Link from "next/link";
-import type { Membership } from "@/lib/auth/account";
-import { cn } from "@/lib/utils";
+import type { Membership } from "@/server/auth/account";
+import { cn } from "@/shared/utils";
 
 /** Title row for dashboard pages, with an organization switcher for people in several. */
 export function DashboardPageHeader({

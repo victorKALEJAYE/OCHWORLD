@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { cn } from "@/lib/utils";
+import { cn } from "@/shared/utils";
 
 const ITEMS = [
   { href: "/areas", label: "Overview", key: "overview" },

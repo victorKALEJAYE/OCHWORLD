@@ -1,5 +1,5 @@
 import type * as React from "react";
-import { cn } from "@/lib/utils";
+import { cn } from "@/shared/utils";
 
 /** Placeholder block shown while data loads. Purely visual: hidden from screen readers. */
 export function Skeleton({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {

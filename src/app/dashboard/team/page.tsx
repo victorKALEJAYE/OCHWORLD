@@ -6,10 +6,10 @@ import { DashboardPageHeader } from "@/components/dashboard/page-header";
 import { ErrorState } from "@/components/feedback/error-state";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { requireOnboardedAccount } from "@/lib/auth/account";
-import { activeMembership, canManageTeam } from "@/lib/auth/permissions";
-import { cancelInvitation, removeMember } from "@/lib/team/actions";
-import { getPendingInvitations, getTeam, type PendingInvitation, type TeamMember } from "@/lib/team/queries";
+import { requireOnboardedAccount } from "@/server/auth/account";
+import { activeMembership, canManageTeam } from "@/server/auth/permissions";
+import { cancelInvitation, removeMember } from "@/server/team/actions";
+import { getPendingInvitations, getTeam, type PendingInvitation, type TeamMember } from "@/server/team/queries";
 
 export const metadata: Metadata = { title: "Team" };
 

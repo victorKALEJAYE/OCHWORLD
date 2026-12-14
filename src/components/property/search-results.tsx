@@ -5,10 +5,10 @@ import { ErrorState } from "@/components/feedback/error-state";
 import { PropertyGrid } from "@/components/property/property-grid";
 import { Pagination } from "@/components/search/pagination";
 import { Button } from "@/components/ui/button";
-import { pluralize } from "@/lib/format";
-import { PAGE_SIZE } from "@/lib/properties/constants";
-import { hasActiveFilters, propertiesHref, type PropertyFilters } from "@/lib/properties/filters";
-import { getFavouriteIds, searchProperties, type SearchResult } from "@/lib/properties/queries";
+import { pluralize } from "@/shared/format";
+import { PAGE_SIZE } from "@/shared/properties/constants";
+import { hasActiveFilters, propertiesHref, type PropertyFilters } from "@/shared/properties/filters";
+import { getFavouriteIds, searchProperties, type SearchResult } from "@/server/properties/queries";
 
 /** Fetches and renders results. Wrapped in <Suspense> by the page, keyed by the filters. */
 export async function SearchResults({ filters }: { filters: PropertyFilters }) {

@@ -1,4 +1,4 @@
-import type { PropertyCardData } from "@/lib/properties/types";
+import type { PropertyCardData } from "@/shared/properties/types";
 
 /**
  * DESIGN REVIEW ONLY. Example values for showing the property card on

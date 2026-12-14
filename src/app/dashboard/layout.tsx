@@ -1,6 +1,6 @@
 import { DashboardNav, type DashboardNavItem } from "@/components/dashboard/dashboard-nav";
 import { SiteHeader } from "@/components/layout/site-header";
-import { requireOnboardedAccount } from "@/lib/auth/account";
+import { requireOnboardedAccount } from "@/server/auth/account";
 
 /**
  * The dashboard is part of the site: same header (with the account menu),

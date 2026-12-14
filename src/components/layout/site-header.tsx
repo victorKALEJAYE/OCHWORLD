@@ -5,8 +5,8 @@ import { Logo } from "@/components/brand/logo";
 import { AccountMenu } from "@/components/layout/account-menu";
 import { CategoryNav, CategoryNavFallback } from "@/components/layout/category-nav";
 import { siteConfig } from "@/config/site";
-import { getHeaderAccount, type HeaderAccount } from "@/lib/auth/account";
-import { cn } from "@/lib/utils";
+import { getHeaderAccount, type HeaderAccount } from "@/server/auth/account";
+import { cn } from "@/shared/utils";
 
 type SiteHeaderProps = {
   /** Kept for older call sites; the header is always light now. */

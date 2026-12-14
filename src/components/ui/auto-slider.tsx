@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { cn } from "@/shared/utils";
 
 type AutoSliderProps = {
   children: React.ReactNode;
@@ -20,7 +20,7 @@ type AutoSliderProps = {
  * buttons.
  *
  * The child element marked `data-slider-track` is the scrolling list. It
- * must hold its items repeated (see `repeatForSlider` in lib/slider.ts),
+ * must hold its items repeated (see `repeatForSlider` in shared/slider.ts),
  * with `data-slider-copies` set to the number of copies, so the loop is
  * seamless: past the first copy it jumps back by one copy, which looks the
  * same, before sliding on.

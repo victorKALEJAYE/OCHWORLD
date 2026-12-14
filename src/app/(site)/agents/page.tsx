@@ -3,8 +3,8 @@ import { Users } from "lucide-react";
 import { EmptyState } from "@/components/feedback/empty-state";
 import { ErrorState } from "@/components/feedback/error-state";
 import { OrganizationList } from "@/components/directory/organization-list";
-import { getOrganizations } from "@/lib/properties/queries";
-import type { OrganizationSummary } from "@/lib/properties/types";
+import { getOrganizations } from "@/server/properties/queries";
+import type { OrganizationSummary } from "@/shared/properties/types";
 
 export const metadata: Metadata = {
   title: "Agents and landlords",

@@ -5,7 +5,7 @@ import {
   formatInspectionDay,
   formatInspectionTime,
   inspectionToday,
-} from "@/lib/inspections/format";
+} from "@/shared/inspections/format";
 
 test("times are shown in Abuja time whatever the input zone", () => {
   // 09:00 UTC is 10:00 in Abuja (WAT, UTC+1, no daylight saving).

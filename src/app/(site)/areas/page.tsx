@@ -6,9 +6,9 @@ import { ErrorState } from "@/components/feedback/error-state";
 import { DistrictGrid } from "@/components/directory/district-grid";
 import { DistrictFeatureCard } from "@/components/explore/district-feature-card";
 import { explorePhoto, exploreVideo } from "@/config/photos";
-import { getDistrict, getDistrictRatings, getTopRatedDistricts, type DistrictRatings } from "@/lib/explore/queries";
-import { getDistricts } from "@/lib/properties/queries";
-import type { DistrictSummary } from "@/lib/properties/types";
+import { getDistrict, getDistrictRatings, getTopRatedDistricts, type DistrictRatings } from "@/server/explore/queries";
+import { getDistricts } from "@/server/properties/queries";
+import type { DistrictSummary } from "@/shared/properties/types";
 import { MobilePageBar } from "@/components/layout/mobile-page-bar";
 
 export const metadata: Metadata = {

@@ -2,10 +2,10 @@ import Image from "next/image";
 import Link from "next/link";
 import { districtPhoto } from "@/config/photos";
 import { DISTRICT_PROFILES } from "@/content/explore/districts";
-import { overallScore } from "@/lib/explore/constants";
-import type { DistrictRatings } from "@/lib/explore/queries";
-import { propertiesHref } from "@/lib/properties/filters";
-import { cn } from "@/lib/utils";
+import { overallScore } from "@/shared/explore/constants";
+import type { DistrictRatings } from "@/server/explore/queries";
+import { propertiesHref } from "@/shared/properties/filters";
+import { cn } from "@/shared/utils";
 
 /** "4.2 ★" pill, or "Not rated yet". */
 function ScoreBadge({ score, className }: { score: number | null; className?: string }) {

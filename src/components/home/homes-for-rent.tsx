@@ -1,8 +1,8 @@
-import { HomeSection } from "@/components/home/home-sections";
+import { HomeSection } from "@/components/home/section-frame";
 import { PropertyGrid } from "@/components/property/property-grid";
 import { PropertyGridSkeleton } from "@/components/property/property-card-skeleton";
-import { propertiesHref } from "@/lib/properties/filters";
-import { getFavouriteIds, searchProperties } from "@/lib/properties/queries";
+import { propertiesHref } from "@/shared/properties/filters";
+import { getFavouriteIds, searchProperties } from "@/server/properties/queries";
 
 const FOR_RENT = { listing: "rent", category: "residential" } as const;
 

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { propertiesHref, type PropertyFilters } from "@/lib/properties/filters";
-import { cn } from "@/lib/utils";
+import { propertiesHref, type PropertyFilters } from "@/shared/properties/filters";
+import { cn } from "@/shared/utils";
 
 /** Page numbers to show: first, last, and a window around the current page. */
 function pageWindow(page: number, pageCount: number): (number | "…")[] {

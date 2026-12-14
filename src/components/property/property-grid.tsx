@@ -1,8 +1,8 @@
 import { FavouriteButton } from "@/components/property/favourite-button";
 import { PropertyCard } from "@/components/property/property-card";
-import type { PropertyCardData } from "@/lib/properties/types";
-import { repeatForSlider } from "@/lib/slider";
-import { cn } from "@/lib/utils";
+import type { PropertyCardData } from "@/shared/properties/types";
+import { repeatForSlider } from "@/shared/slider";
+import { cn } from "@/shared/utils";
 
 type PropertyGridProps = {
   properties: PropertyCardData[];

@@ -7,9 +7,9 @@ import { ErrorState } from "@/components/feedback/error-state";
 import { PropertyGrid } from "@/components/property/property-grid";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { getFavouriteIds, getOrganizationProfile, getOrganizationProperties } from "@/lib/properties/queries";
-import { ORGANIZATION_TYPE_LABELS } from "@/lib/properties/constants";
-import type { OrganizationProfile, PropertyCardData } from "@/lib/properties/types";
+import { getFavouriteIds, getOrganizationProfile, getOrganizationProperties } from "@/server/properties/queries";
+import { ORGANIZATION_TYPE_LABELS } from "@/shared/properties/constants";
+import type { OrganizationProfile, PropertyCardData } from "@/shared/properties/types";
 
 type Props = { params: Promise<{ slug: string }> };
 

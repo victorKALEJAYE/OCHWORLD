@@ -5,9 +5,9 @@ import { useRouter } from "next/navigation";
 import { FileUp, Loader2 } from "lucide-react";
 import { FormAlert, type AlertState } from "@/components/auth/form-alert";
 import { Button } from "@/components/ui/button";
-import { recordVerificationDocument } from "@/lib/onboarding/actions";
-import { DOCUMENT_RULES, type DocumentKind } from "@/lib/onboarding/types";
-import { createClient } from "@/lib/supabase/client";
+import { recordVerificationDocument } from "@/server/onboarding/actions";
+import { DOCUMENT_RULES, type DocumentKind } from "@/shared/onboarding/types";
+import { createClient } from "@/client/supabase";
 
 const EXT: Record<string, string> = {
   "application/pdf": "pdf",

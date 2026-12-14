@@ -7,10 +7,10 @@ import { ErrorState } from "@/components/feedback/error-state";
 import { OnboardingSettingsForm, ReviewDecision } from "@/components/onboarding/review-forms";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { requireOnboardedAccount } from "@/lib/auth/account";
-import { formatDate } from "@/lib/format";
-import { setPublishLimitExempt } from "@/lib/onboarding/actions";
-import { getOnboardingSettings, getRequestDocuments, getReviewQueue, signedDocumentUrls } from "@/lib/onboarding/queries";
+import { requireOnboardedAccount } from "@/server/auth/account";
+import { formatDate } from "@/shared/format";
+import { setPublishLimitExempt } from "@/server/onboarding/actions";
+import { getOnboardingSettings, getRequestDocuments, getReviewQueue, signedDocumentUrls } from "@/server/onboarding/queries";
 import {
   DOCUMENT_LABELS,
   RELATIONSHIP_LABELS,
@@ -18,8 +18,8 @@ import {
   type OnboardingSettings,
   type ReviewItem,
   type VerificationDocument,
-} from "@/lib/onboarding/types";
-import { cn } from "@/lib/utils";
+} from "@/shared/onboarding/types";
+import { cn } from "@/shared/utils";
 
 export const metadata: Metadata = { title: "Verifications" };
 

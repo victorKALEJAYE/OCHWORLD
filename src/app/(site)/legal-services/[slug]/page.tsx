@@ -7,10 +7,10 @@ import { LegalHowItWorks } from "@/components/legal/legal-how-it-works";
 import { LegalRequestForm } from "@/components/legal/legal-request-form";
 import { LegalServiceCard } from "@/components/legal/legal-service-card";
 import { Button } from "@/components/ui/button";
-import { getViewer } from "@/lib/auth/viewer";
+import { getViewer } from "@/server/auth/viewer";
 import { LegalIcon } from "@/components/legal/legal-icon";
-import { getLegalService, getLegalServices } from "@/lib/legal/queries";
-import { getPropertyBySlug } from "@/lib/properties/queries";
+import { getLegalService, getLegalServices } from "@/server/legal/queries";
+import { getPropertyBySlug } from "@/server/properties/queries";
 
 type Props = {
   params: Promise<{ slug: string }>;

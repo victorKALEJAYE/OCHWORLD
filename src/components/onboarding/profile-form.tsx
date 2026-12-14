@@ -7,9 +7,9 @@ import { FormField } from "@/components/auth/form-field";
 import { Button } from "@/components/ui/button";
 import { fieldClasses, Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
-import { saveOrganizationProfile, type StepState } from "@/lib/onboarding/actions";
-import { RELATIONSHIP_LABELS, type OrgOnboarding } from "@/lib/onboarding/types";
-import { cn } from "@/lib/utils";
+import { saveOrganizationProfile, type StepState } from "@/server/onboarding/actions";
+import { RELATIONSHIP_LABELS, type OrgOnboarding } from "@/shared/onboarding/types";
+import { cn } from "@/shared/utils";
 
 /** Fields kept in session storage while half-typed. ID and CAC numbers never are. */
 const DRAFT_FIELDS = ["phone", "address", "email", "about", "landlordRelationship"] as const;

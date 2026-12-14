@@ -1,5 +1,5 @@
 import { LegalServicesCarousel } from "@/components/legal/legal-services-carousel";
-import { getLegalServices } from "@/lib/legal/queries";
+import { getLegalServices } from "@/server/legal/queries";
 
 /**
  * Homepage section after the featured listings: the legal services slider on

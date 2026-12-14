@@ -5,9 +5,9 @@ import { useRouter } from "next/navigation";
 import { CalendarClock, CreditCard, Loader2, XCircle } from "lucide-react";
 import { SlotPicker } from "@/components/inspections/slot-picker";
 import { Button } from "@/components/ui/button";
-import { cancelInspection, payForInspection, rescheduleInspection } from "@/lib/inspections/actions";
-import { formatCountdown, formatInspectionTime } from "@/lib/inspections/format";
-import { formatNaira } from "@/lib/format";
+import { cancelInspection, payForInspection, rescheduleInspection } from "@/server/inspections/actions";
+import { formatCountdown, formatInspectionTime } from "@/shared/inspections/format";
+import { formatNaira } from "@/shared/format";
 
 /** Live "time left on your hold" that refreshes the page when it runs out. */
 export function HoldCountdown({ until }: { until: string }) {

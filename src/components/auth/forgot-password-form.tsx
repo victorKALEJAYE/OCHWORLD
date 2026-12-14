@@ -12,9 +12,9 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { CheckEmailCard } from "@/components/auth/check-email-card";
 import { FormAlert, type AlertState } from "@/components/auth/form-alert";
 import { FormField } from "@/components/auth/form-field";
-import { createClient, getSiteUrl } from "@/lib/supabase/client";
-import { friendlyAuthError } from "@/lib/auth/errors";
-import { forgotPasswordSchema, type ForgotPasswordValues } from "@/lib/validations/auth";
+import { createClient, getSiteUrl } from "@/client/supabase";
+import { friendlyAuthError } from "@/shared/auth/errors";
+import { forgotPasswordSchema, type ForgotPasswordValues } from "@/shared/validation/auth";
 
 export function ForgotPasswordForm() {
   const [alert, setAlert] = React.useState<AlertState>(null);

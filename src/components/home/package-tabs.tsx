@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { cn } from "@/lib/utils";
+import { cn } from "@/shared/utils";
 
 /**
  * "Under ₦2M / ₦5M / ₦10M" switcher for the Budget Homes packages. Every

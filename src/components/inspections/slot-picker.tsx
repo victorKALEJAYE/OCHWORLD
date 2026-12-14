@@ -2,10 +2,10 @@
 
 import { useEffect, useState, useTransition } from "react";
 import { Loader2 } from "lucide-react";
-import { getInspectionDays, getInspectionSlots } from "@/lib/inspections/actions";
-import { formatInspectionDay, formatInspectionTime, inspectionToday } from "@/lib/inspections/format";
-import type { InspectionDay, InspectionSlot } from "@/lib/inspections/types";
-import { cn } from "@/lib/utils";
+import { getInspectionDays, getInspectionSlots } from "@/server/inspections/actions";
+import { formatInspectionDay, formatInspectionTime, inspectionToday } from "@/shared/inspections/format";
+import type { InspectionDay, InspectionSlot } from "@/shared/inspections/types";
+import { cn } from "@/shared/utils";
 
 type Props = {
   propertyId: string;

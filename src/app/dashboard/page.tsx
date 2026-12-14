@@ -11,12 +11,12 @@ import {
 import { ErrorState } from "@/components/feedback/error-state";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { requireOnboardedAccount } from "@/lib/auth/account";
-import { getOrganizationStats, getSavedProperties } from "@/lib/dashboard/queries";
-import { getOrganizationEnquiries, getSentEnquiries } from "@/lib/enquiries/queries";
-import { getMyLegalRequests } from "@/lib/legal/queries";
-import { getMyOnboarding } from "@/lib/onboarding/queries";
-import { verificationState, type OrgOnboarding } from "@/lib/onboarding/types";
+import { requireOnboardedAccount } from "@/server/auth/account";
+import { getOrganizationStats, getSavedProperties } from "@/server/dashboard/queries";
+import { getOrganizationEnquiries, getSentEnquiries } from "@/server/enquiries/queries";
+import { getMyLegalRequests } from "@/server/legal/queries";
+import { getMyOnboarding } from "@/server/onboarding/queries";
+import { verificationState, type OrgOnboarding } from "@/shared/onboarding/types";
 
 export const metadata: Metadata = { title: "Dashboard" };
 

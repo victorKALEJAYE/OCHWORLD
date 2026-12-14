@@ -1,5 +1,5 @@
 import * as React from "react";
-import { cn } from "@/lib/utils";
+import { cn } from "@/shared/utils";
 
 /** Shared field styling, also used by <Select>. */
 export const fieldClasses = cn(

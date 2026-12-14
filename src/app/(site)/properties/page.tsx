@@ -3,10 +3,10 @@ import { Suspense } from "react";
 import { PropertyGridSkeleton } from "@/components/property/property-card-skeleton";
 import { SearchResults } from "@/components/property/search-results";
 import { FilterBar } from "@/components/search/filter-bar";
-import { describeSearch } from "@/lib/properties/describe";
-import { parsePropertyFilters } from "@/lib/properties/filters";
-import { getDistricts } from "@/lib/properties/queries";
-import type { DistrictSummary } from "@/lib/properties/types";
+import { describeSearch } from "@/shared/properties/describe";
+import { parsePropertyFilters } from "@/shared/properties/filters";
+import { getDistricts } from "@/server/properties/queries";
+import type { DistrictSummary } from "@/shared/properties/types";
 
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 

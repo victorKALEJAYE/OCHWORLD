@@ -6,9 +6,9 @@ import { FormAlert } from "@/components/auth/form-alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
-import { saveDistrictRatings, type RatingsFormState } from "@/lib/explore/actions";
-import { RATING_CATEGORIES } from "@/lib/explore/constants";
-import type { DistrictRatings } from "@/lib/explore/queries";
+import { saveDistrictRatings, type RatingsFormState } from "@/server/explore/actions";
+import { RATING_CATEGORIES } from "@/shared/explore/constants";
+import type { DistrictRatings } from "@/server/explore/queries";
 
 /** Shown to platform admins only (and enforced by RLS): edit the team's scores for a district. */
 export function RatingsEditor({ districtId, slug, ratings }: { districtId: number; slug: string; ratings: DistrictRatings }) {

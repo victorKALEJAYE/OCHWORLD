@@ -53,7 +53,7 @@ chevron on light pages.
 
 ### Homepage pattern (Jumia-style, 29 Nov 2026)
 
-- The homepage canvas is light grey (`bg-muted`); every section sits on its own white card (`rounded-xl bg-card shadow-card`) made by `HomeSection` in `components/home/home-sections.tsx`.
+- The homepage canvas is light grey (`bg-muted`); every section sits on its own white card (`rounded-xl bg-card shadow-card`) made by `HomeSection` in `components/home/section-frame.tsx` (each homepage section has its own file in `components/home/`).
 - Section titles have a short gold bar on the left and a "See all ›" link on the right.
 - Three colours carry the page: white cards, gold for the brand and deals (the Hot deals header strip, packages, category tiles at 10% gold), black for strong banners.
 - Order: compact hero card, Your dream home, offer banners, price packages, categories, hot deals, district ratings, legal & property support, popular areas, landmarks, premium partners, list a property.

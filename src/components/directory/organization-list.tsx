@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
-import { ORGANIZATION_TYPE_LABELS } from "@/lib/properties/constants";
-import type { OrganizationSummary } from "@/lib/properties/types";
+import { ORGANIZATION_TYPE_LABELS } from "@/shared/properties/constants";
+import type { OrganizationSummary } from "@/shared/properties/types";
 
 export function OrganizationList({ organizations }: { organizations: OrganizationSummary[] }) {
   return (

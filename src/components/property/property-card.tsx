@@ -1,9 +1,9 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Bath, BedDouble, Building2, MapPin, Ruler } from "lucide-react";
-import { formatNaira } from "@/lib/format";
-import type { PropertyCardData, RentPeriod } from "@/lib/properties/types";
-import { cn } from "@/lib/utils";
+import { formatNaira } from "@/shared/format";
+import type { PropertyCardData, RentPeriod } from "@/shared/properties/types";
+import { cn } from "@/shared/utils";
 
 type PropertyCardProps = {
   property: PropertyCardData;

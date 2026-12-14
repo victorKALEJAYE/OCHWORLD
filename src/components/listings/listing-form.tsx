@@ -7,13 +7,13 @@ import { FormField } from "@/components/auth/form-field";
 import { Button } from "@/components/ui/button";
 import { Input, fieldClasses } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
-import { formatNaira } from "@/lib/format";
-import { saveListing, type ListingFormState } from "@/lib/listings/actions";
-import type { DistrictOption, EditableListing } from "@/lib/listings/queries";
-import { PROPERTY_TYPE_LABELS } from "@/lib/properties/constants";
-import type { PropertyType } from "@/lib/properties/types";
-import { cn } from "@/lib/utils";
-import { PROPERTY_TYPE_CATEGORY } from "@/lib/validations/listing";
+import { formatNaira } from "@/shared/format";
+import { saveListing, type ListingFormState } from "@/server/listings/actions";
+import type { DistrictOption, EditableListing } from "@/server/listings/queries";
+import { PROPERTY_TYPE_LABELS } from "@/shared/properties/constants";
+import type { PropertyType } from "@/shared/properties/types";
+import { cn } from "@/shared/utils";
+import { PROPERTY_TYPE_CATEGORY } from "@/shared/validation/listing";
 
 type ListingFormProps = {
   organizationId: string;
@@ -30,7 +30,7 @@ const GROUPS: { label: string; category: string }[] = [
 
 /**
  * Create / edit form for a listing. The server action validates again
- * (lib/validations/listing.ts) and RLS decides whether the user may save.
+ * (shared/validation/listing.ts) and RLS decides whether the user may save.
  *
  * Submitted through onSubmit (not `action=`) so React doesn't clear the form
  * when the server sends back validation errors.

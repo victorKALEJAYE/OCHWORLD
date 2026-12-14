@@ -110,6 +110,6 @@ Open http://localhost:3000 for the homepage, and http://localhost:3000/design-sy
 
 ## Project structure
 
-See [docs/architecture.md](docs/architecture.md#4-code-layout) for the full layout, layering rules and conventions. In short: `src/app` routes, `src/components` UI, `src/lib/<domain>` data access (queries and server actions), `supabase/migrations` the database, `tests/` and `supabase/tests/` the tests.
+See [docs/architecture.md](docs/architecture.md#4-code-layout) for the full layout, layering rules and conventions. In short: `src/app` routes, `src/components` UI, `src/server/<domain>` data access (queries and server actions), `src/shared` code used on both sides, `src/algorithms` pure decision logic, `supabase/migrations` the database, `tests/` and `supabase/tests/` the tests.
 
 Add more shadcn components any time with `npx shadcn@latest add <name>`.

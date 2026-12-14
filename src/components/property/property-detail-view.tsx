@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { CalendarCheck, ChevronRight, CircleCheck, MapPin, ShieldCheck } from "lucide-react";
-import { ScoreBadge } from "@/components/home/home-sections";
+import { ScoreBadge } from "@/components/explore/score-badge";
 import { InspectionBooker } from "@/components/inspections/inspection-booker";
 import { MobilePageBar } from "@/components/layout/mobile-page-bar";
 import { EnquiryForm } from "@/components/property/enquiry-form";
@@ -11,15 +11,15 @@ import { OrganizationCard } from "@/components/property/organization-card";
 import { PropertyFacts } from "@/components/property/property-facts";
 import { PropertyGallery } from "@/components/property/property-gallery";
 import { PropertyGrid } from "@/components/property/property-grid";
-import { RATING_CATEGORIES, overallScore } from "@/lib/explore/constants";
-import type { InspectionType } from "@/lib/inspections/types";
-import type { DistrictRatings } from "@/lib/explore/queries";
-import { formatListedDate, formatNaira, formatPrice } from "@/lib/format";
-import { SUGGESTED_SERVICE } from "@/lib/legal/constants";
-import { propertiesHref } from "@/lib/properties/filters";
-import type { PropertyCardData, PropertyDetail } from "@/lib/properties/types";
-import type { Viewer } from "@/lib/auth/viewer";
-import { cn } from "@/lib/utils";
+import { RATING_CATEGORIES, overallScore } from "@/shared/explore/constants";
+import type { InspectionType } from "@/shared/inspections/types";
+import type { DistrictRatings } from "@/server/explore/queries";
+import { formatListedDate, formatNaira, formatPrice } from "@/shared/format";
+import { SUGGESTED_SERVICE } from "@/shared/legal/constants";
+import { propertiesHref } from "@/shared/properties/filters";
+import type { PropertyCardData, PropertyDetail } from "@/shared/properties/types";
+import type { Viewer } from "@/server/auth/viewer";
+import { cn } from "@/shared/utils";
 
 type Props = {
   property: PropertyDetail;

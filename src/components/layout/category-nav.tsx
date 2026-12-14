@@ -5,7 +5,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { BedDouble, Compass, Gavel, House, KeyRound, Landmark, Store } from "lucide-react";
 import { navSection, type NavSection } from "@/components/layout/nav-section";
 import { mainNav } from "@/config/site";
-import { cn } from "@/lib/utils";
+import { cn } from "@/shared/utils";
 
 /** Icon and section for each `mainNav` item, in the same order (also used by the phone menu). */
 export const NAV_META: { section: NavSection; icon: typeof House }[] = [

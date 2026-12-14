@@ -12,9 +12,9 @@ import { FormAlert, type AlertState } from "@/components/auth/form-alert";
 import { FormField } from "@/components/auth/form-field";
 import { PasswordInput } from "@/components/auth/password-input";
 import { PasswordStrength } from "@/components/auth/password-strength";
-import { createClient } from "@/lib/supabase/client";
-import { friendlyAuthError } from "@/lib/auth/errors";
-import { updatePasswordSchema, type UpdatePasswordValues } from "@/lib/validations/auth";
+import { createClient } from "@/client/supabase";
+import { friendlyAuthError } from "@/shared/auth/errors";
+import { updatePasswordSchema, type UpdatePasswordValues } from "@/shared/validation/auth";
 
 export function UpdatePasswordForm() {
   const router = useRouter();

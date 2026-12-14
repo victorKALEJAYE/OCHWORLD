@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { createClient } from "@/lib/supabase/server";
-import { safeNextPath } from "@/lib/validations/auth";
+import { createClient } from "@/server/db/server";
+import { safeNextPath } from "@/shared/validation/auth";
 
 /**
  * Google, Apple, email-confirmation and password-reset links all land here.

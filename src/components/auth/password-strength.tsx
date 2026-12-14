@@ -1,5 +1,5 @@
-import { passwordStrength } from "@/lib/validations/auth";
-import { cn } from "@/lib/utils";
+import { passwordStrength } from "@/shared/validation/auth";
+import { cn } from "@/shared/utils";
 
 const labels = ["Too weak", "Weak", "Fair", "Good", "Strong"];
 // Weak = destructive, fair/good = brand gold, strong = success. No extra colours.

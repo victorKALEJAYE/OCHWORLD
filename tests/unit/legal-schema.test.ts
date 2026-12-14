@@ -1,8 +1,8 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { legalRequestSchema } from "@/lib/validations/legal";
-import { LEGACY_SERVICE_LABELS, SUGGESTED_SERVICE } from "@/lib/legal/constants";
-import { LEGAL_ICONS } from "@/lib/legal/icons";
+import { legalRequestSchema } from "@/shared/validation/legal";
+import { LEGACY_SERVICE_LABELS, SUGGESTED_SERVICE } from "@/shared/legal/constants";
+import { LEGAL_ICONS } from "@/shared/legal/icons";
 
 const base = {
   serviceSlug: "property-due-diligence",

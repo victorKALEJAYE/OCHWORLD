@@ -6,9 +6,9 @@ import { FormAlert } from "@/components/auth/form-alert";
 import { FormField } from "@/components/auth/form-field";
 import { Button } from "@/components/ui/button";
 import { fieldClasses, Input } from "@/components/ui/input";
-import { reviewVerification, saveOnboardingSettings, type StepState } from "@/lib/onboarding/actions";
-import type { OnboardingSettings } from "@/lib/onboarding/types";
-import { cn } from "@/lib/utils";
+import { reviewVerification, saveOnboardingSettings, type StepState } from "@/server/onboarding/actions";
+import type { OnboardingSettings } from "@/shared/onboarding/types";
+import { cn } from "@/shared/utils";
 
 /** Approve, or reject with a reason the account will see. */
 export function ReviewDecision({ requestId, name }: { requestId: string; name: string }) {

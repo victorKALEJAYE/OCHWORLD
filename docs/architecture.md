@@ -31,9 +31,11 @@ or `agent`. One user can belong to several organizations.
  │      │                                                                       │
  │ components/     UI only: ui/ primitives → feature folders                    │
  │      │                                                                       │
- │ lib/<domain>/   queries.ts (reads) · actions.ts (writes, "use server")       │
- │ lib/validations zod rules shared by forms and server actions                 │
- │ lib/supabase    the only place database clients are created                  │
+ │ server/<domain> queries.ts (reads) · actions.ts (writes, "use server")       │
+ │ server/db       the only place server database clients are created           │
+ │ shared/         zod rules, types, formatters used by both sides              │
+ │ client/         the browser's database client (uploads, auth forms)          │
+ │ algorithms/     pure ranking/search/assignment logic (from Phase 2)          │
  └───────────────────────────────┬──────────────────────────────────────────────┘
           runs as the signed-in  │  user (publishable key + their session)
                                  ▼
@@ -55,7 +57,7 @@ Short decision records. Change one only with a reason written here.
 Every request reaches Postgres as the signed-in user (or anonymous), never with
 an admin key, so Row Level Security (RLS) policies decide what each person can
 read or write. A bug in a page or a forged request cannot reach another
-tenant's data. The app's own role checks (`lib/auth/permissions.ts`) only
+tenant's data. The app's own role checks (`server/auth/permissions.ts`) only
 decide what to *show*. The secret key is used only by local admin scripts
 (`scripts/`), never by the website.
 
@@ -75,11 +77,11 @@ maintain.
 
 **D4. The URL is the state for search.**
 Filters live in query parameters (`/properties?listing=rent&district=jabi`),
-parsed forgivingly by `lib/properties/filters.ts`. Results are shareable,
+parsed forgivingly by `shared/properties/filters.ts`. Results are shareable,
 bookmarkable and work without JavaScript.
 
 **D5. View-models between database and UI.**
-Components receive types from `lib/*/types.ts` (e.g. `PropertyCardData`), built
+Components receive types from `shared/*/types.ts` (e.g. `PropertyCardData`), built
 by mapper functions. A schema change touches a mapper, not every screen.
 
 **D6. Schema as code, applied by CI.**
@@ -131,16 +133,18 @@ src/
     ui/                   design-system primitives (button, input, badge…), no data
     brand/ feedback/ layout/      logo, loaders, empty/error states, header/footer
     <feature>/            property, search, home, listings, dashboard, auth…
-  lib/
-    auth/                 account (who is signed in), permissions (what to show), errors
-    properties/           public marketplace: queries, filters, mappers, types, constants
-    listings/             listing management for organizations: queries, actions
-    enquiries/            inbox + sent enquiries: queries, actions
-    team/                 members + invitations: queries, actions
-    dashboard/            overview aggregates (favourites, stats)
-    validations/          zod schemas shared by client and server
-    supabase/             client factories, middleware helper, database types
-    errors.ts format.ts utils.ts
+  server/                 server-only: reads, writes, orchestration (one folder per domain)
+    db/                   server client, middleware helper, DataLoadError, untyped()
+    auth/                 account (who is signed in), permissions (what to show)
+    properties/ listings/ enquiries/ team/ dashboard/ explore/ legal/
+    inspections/ onboarding/      queries.ts, actions.ts, mappers.ts
+    integrations/         Paystack
+  shared/                 usable on client and server: no database access
+    validation/           zod schemas shared by forms and server actions
+    properties/ inspections/ onboarding/ explore/ legal/  types, constants, filters
+    auth/errors.ts database.types.ts format.ts utils.ts
+  client/supabase.ts      the browser database client
+  algorithms/             pure TypeScript decision logic (see its README)
   config/site.ts          name, navigation, locale
 supabase/
   migrations/             schema + RLS, applied in order (by CI)
@@ -150,21 +154,22 @@ scripts/                  admin scripts (secret key, run locally) + test-db.sh
 tests/unit/               app unit tests (Node test runner)
 ```
 
-**Dependency direction:** `app → components → lib`. `lib` never imports from
-`components` or `app`. Client components may import `lib` validations, server
-actions and *types* (`import type`), but never call `lib/*/queries.ts`
-functions (those need the server's cookies).
+**Dependency direction:** `app → components → server → shared`, with
+`algorithms` pure and `shared` importing nothing but `config`/`content`. Client
+components may import `shared`, server actions and *types* (`import type`), but
+never call `server/*/queries.ts` functions (those need the server's cookies).
+`tests/unit/architecture.test.ts` checks these rules.
 
 ## 5. Conventions
 
-- **Reads** go in `lib/<domain>/queries.ts`, are server-only, throw
+- **Reads** go in `server/<domain>/queries.ts`, are server-only, throw
   `DataLoadError` on failure, and return view-models, not raw rows.
-- **Writes** go in `lib/<domain>/actions.ts` with `"use server"`. They validate
+- **Writes** go in `server/<domain>/actions.ts` with `"use server"`. They validate
   with zod, return a typed result (`{ ok: false, message }` or a form state),
   log the technical error with `console.error`, and show a friendly message.
 - **Pages** catch load errors and render `ErrorState`; empty lists render
   `EmptyState` with a next step.
-- **Forms** share their zod schema with the action (`lib/validations`).
+- **Forms** share their zod schema with the action (`shared/validation`).
 - **Styling** uses design tokens only (no raw colours, no gradients); see the
   design system.
 - **Naming**: files `kebab-case.tsx`, components `PascalCase`, database
@@ -235,7 +240,7 @@ to write to production without an explicit `--production`.
 2. Write it to be safe to run twice (`if not exists`, `create or replace`,
    `drop policy if exists` before `create policy`).
 3. Add checks to `supabase/tests/` for any new table or policy.
-4. Update `src/lib/supabase/database.types.ts`.
+4. Update `src/shared/database.types.ts`.
 5. Push to `staging`, test, then merge to `main`.
 
 ## 9. Environments and secrets

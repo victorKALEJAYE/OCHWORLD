@@ -5,10 +5,10 @@ import { MobilePageBar } from "@/components/layout/mobile-page-bar";
 import { LegalHowItWorks } from "@/components/legal/legal-how-it-works";
 import { LegalIcon } from "@/components/legal/legal-icon";
 import { LegalRequestForm } from "@/components/legal/legal-request-form";
-import { getViewer } from "@/lib/auth/viewer";
-import { getLegalServices, type LegalServiceSummary } from "@/lib/legal/queries";
-import { getPropertyBySlug } from "@/lib/properties/queries";
-import { cn } from "@/lib/utils";
+import { getViewer } from "@/server/auth/viewer";
+import { getLegalServices, type LegalServiceSummary } from "@/server/legal/queries";
+import { getPropertyBySlug } from "@/server/properties/queries";
+import { cn } from "@/shared/utils";
 
 export const metadata: Metadata = {
   title: "Property legal services",

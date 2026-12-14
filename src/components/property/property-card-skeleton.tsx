@@ -1,5 +1,5 @@
 import { Skeleton } from "@/components/ui/skeleton";
-import { cn } from "@/lib/utils";
+import { cn } from "@/shared/utils";
 
 /** Same footprint as <PropertyCard>, so the grid doesn't jump when data arrives. */
 export function PropertyCardSkeleton({ className }: { className?: string }) {

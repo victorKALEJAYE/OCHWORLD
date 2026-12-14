@@ -9,12 +9,12 @@ import { InspectionStatusBadge, PaymentBadge } from "@/components/inspections/st
 import { buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
-import { requireOnboardedAccount } from "@/lib/auth/account";
-import { formatNaira } from "@/lib/format";
-import { formatInspectionDay, formatInspectionTime, inspectionToday } from "@/lib/inspections/format";
-import { getAssistants, getInspectionConflicts, getVehicles, searchInspections } from "@/lib/inspections/queries";
-import { ATTENTION_LABELS, STATUS_LABELS, type InspectionBooking, type InspectionStatus } from "@/lib/inspections/types";
-import { cn } from "@/lib/utils";
+import { requireOnboardedAccount } from "@/server/auth/account";
+import { formatNaira } from "@/shared/format";
+import { formatInspectionDay, formatInspectionTime, inspectionToday } from "@/shared/inspections/format";
+import { getAssistants, getInspectionConflicts, getVehicles, searchInspections } from "@/server/inspections/queries";
+import { ATTENTION_LABELS, STATUS_LABELS, type InspectionBooking, type InspectionStatus } from "@/shared/inspections/types";
+import { cn } from "@/shared/utils";
 
 export const metadata: Metadata = { title: "Operations" };
 

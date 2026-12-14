@@ -4,11 +4,11 @@ import { notFound } from "next/navigation";
 import { CalendarCheck, Car, MapPin, User } from "lucide-react";
 import { CancelButton, HoldCountdown, PayButton, RescheduleControl } from "@/components/inspections/booking-actions";
 import { InspectionStatusBadge, PaymentBadge } from "@/components/inspections/status-badge";
-import { requireOnboardedAccount } from "@/lib/auth/account";
-import { formatNaira } from "@/lib/format";
-import { formatInspectionDate, formatInspectionTime } from "@/lib/inspections/format";
-import { getInspection, getInspectionEvents, getInspectionSettings } from "@/lib/inspections/queries";
-import { ATTENTION_LABELS, PAYMENT_LABELS, STATUS_LABELS, type InspectionEvent } from "@/lib/inspections/types";
+import { requireOnboardedAccount } from "@/server/auth/account";
+import { formatNaira } from "@/shared/format";
+import { formatInspectionDate, formatInspectionTime } from "@/shared/inspections/format";
+import { getInspection, getInspectionEvents, getInspectionSettings } from "@/server/inspections/queries";
+import { ATTENTION_LABELS, PAYMENT_LABELS, STATUS_LABELS, type InspectionEvent } from "@/shared/inspections/types";
 
 export const metadata: Metadata = { title: "Inspection" };
 

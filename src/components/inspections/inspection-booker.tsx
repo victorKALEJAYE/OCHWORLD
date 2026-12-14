@@ -7,10 +7,10 @@ import { SlotPicker } from "@/components/inspections/slot-picker";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
-import { holdInspection } from "@/lib/inspections/actions";
-import { formatInspectionTime } from "@/lib/inspections/format";
-import type { InspectionType } from "@/lib/inspections/types";
-import { formatNaira } from "@/lib/format";
+import { holdInspection } from "@/server/inspections/actions";
+import { formatInspectionTime } from "@/shared/inspections/format";
+import type { InspectionType } from "@/shared/inspections/types";
+import { formatNaira } from "@/shared/format";
 
 type Props = {
   propertyId: string;

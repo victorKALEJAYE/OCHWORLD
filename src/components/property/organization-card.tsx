@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { Phone } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { ORGANIZATION_TYPE_LABELS } from "@/lib/properties/constants";
-import type { ListingOrganization } from "@/lib/properties/types";
+import { ORGANIZATION_TYPE_LABELS } from "@/shared/properties/constants";
+import type { ListingOrganization } from "@/shared/properties/types";
 
 /**
  * Who is listing the property.

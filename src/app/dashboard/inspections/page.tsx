@@ -6,11 +6,11 @@ import { EmptyState } from "@/components/feedback/empty-state";
 import { ErrorState } from "@/components/feedback/error-state";
 import { InspectionStatusBadge, PaymentBadge } from "@/components/inspections/status-badge";
 import { buttonVariants } from "@/components/ui/button";
-import { requireOnboardedAccount } from "@/lib/auth/account";
-import { formatNaira } from "@/lib/format";
-import { formatInspectionWindow } from "@/lib/inspections/format";
-import { getMyInspections } from "@/lib/inspections/queries";
-import type { InspectionBooking } from "@/lib/inspections/types";
+import { requireOnboardedAccount } from "@/server/auth/account";
+import { formatNaira } from "@/shared/format";
+import { formatInspectionWindow } from "@/shared/inspections/format";
+import { getMyInspections } from "@/server/inspections/queries";
+import type { InspectionBooking } from "@/shared/inspections/types";
 
 export const metadata: Metadata = { title: "My inspections" };
 

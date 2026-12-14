@@ -1,6 +1,6 @@
 import { MapPin, Search } from "lucide-react";
-import type { DistrictSummary } from "@/lib/properties/types";
-import { cn } from "@/lib/utils";
+import type { DistrictSummary } from "@/shared/properties/types";
+import { cn } from "@/shared/utils";
 
 // Sent as ?tab=…; parsePropertyFilters turns it into listing type or property type.
 const TABS = [

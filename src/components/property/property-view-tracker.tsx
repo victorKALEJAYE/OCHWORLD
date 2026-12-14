@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { recordPropertyView } from "@/lib/properties/actions";
+import { recordPropertyView } from "@/server/properties/actions";
 
 const VISITOR_KEY = "ochworld_viewer_id";
 

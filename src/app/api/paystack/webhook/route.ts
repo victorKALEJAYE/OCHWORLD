@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { isValidWebhookSignature, paymentsConfigured, recordVerifiedPayment, verifyTransaction } from "@/lib/payments/paystack";
+import { isValidWebhookSignature, paymentsConfigured, recordVerifiedPayment, verifyTransaction } from "@/server/integrations/paystack";
 
 /**
  * Paystack webhook (set in Paystack → Settings → API Keys & Webhooks:

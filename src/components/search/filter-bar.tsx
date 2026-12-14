@@ -5,9 +5,9 @@ import { PriceOptions } from "@/components/search/price-options";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
-import { CATEGORY_LABELS, PROPERTY_TYPE_LABELS, SORT_OPTIONS } from "@/lib/properties/constants";
-import type { PropertyFilters } from "@/lib/properties/filters";
-import type { DistrictSummary } from "@/lib/properties/types";
+import { CATEGORY_LABELS, PROPERTY_TYPE_LABELS, SORT_OPTIONS } from "@/shared/properties/constants";
+import type { PropertyFilters } from "@/shared/properties/filters";
+import type { DistrictSummary } from "@/shared/properties/types";
 
 /**
  * Filters for /properties as a GET form, so filtering works without JavaScript

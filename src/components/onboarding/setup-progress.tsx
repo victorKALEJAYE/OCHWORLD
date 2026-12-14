@@ -1,7 +1,7 @@
 import { Check } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { verificationState, type OrgOnboarding } from "@/lib/onboarding/types";
-import { cn } from "@/lib/utils";
+import { verificationState, type OrgOnboarding } from "@/shared/onboarding/types";
+import { cn } from "@/shared/utils";
 
 export type SetupStep = { key: string; label: string; done: boolean; href: string };
 

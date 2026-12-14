@@ -13,8 +13,8 @@ import {
   TypeForm,
   VehicleForm,
 } from "@/components/inspections/ops-settings-forms";
-import { requireOnboardedAccount } from "@/lib/auth/account";
-import { formatInspectionDate, formatInspectionDay, formatInspectionTime } from "@/lib/inspections/format";
+import { requireOnboardedAccount } from "@/server/auth/account";
+import { formatInspectionDate, formatInspectionDay, formatInspectionTime } from "@/shared/inspections/format";
 import {
   getAssistants,
   getClosures,
@@ -24,7 +24,7 @@ import {
   getOperatingHours,
   getTimeOff,
   getVehicles,
-} from "@/lib/inspections/queries";
+} from "@/server/inspections/queries";
 
 export const metadata: Metadata = { title: "Inspection settings" };
 

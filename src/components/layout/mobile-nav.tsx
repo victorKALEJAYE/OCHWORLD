@@ -8,7 +8,7 @@ import { NAV_META } from "@/components/layout/category-nav";
 import { navSection } from "@/components/layout/nav-section";
 import { Button } from "@/components/ui/button";
 import { siteConfig, type NavItem } from "@/config/site";
-import { cn } from "@/lib/utils";
+import { cn } from "@/shared/utils";
 
 /**
  * Collapsible menu for small screens. Closes on navigation and on Escape.

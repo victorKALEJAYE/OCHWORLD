@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { hasActiveFilters, parsePropertyFilters, propertiesHref, sanitizeSearchText, slugifyText } from "@/lib/properties/filters";
+import { hasActiveFilters, parsePropertyFilters, propertiesHref, sanitizeSearchText, slugifyText } from "@/shared/properties/filters";
 
 describe("parsePropertyFilters", () => {
   it("defaults to newest, page 1, no filters", () => {

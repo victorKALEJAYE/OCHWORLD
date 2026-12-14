@@ -16,7 +16,7 @@ import {
   saveOperatingHours,
   saveVehicle,
   type AdminFormState,
-} from "@/lib/inspections/admin-actions";
+} from "@/server/inspections/admin-actions";
 import type {
   InspectionAssistant,
   InspectionSettings,
@@ -24,8 +24,8 @@ import type {
   InspectionVehicle,
   OperatingHours,
   TimeOff,
-} from "@/lib/inspections/types";
-import { WEEKDAYS } from "@/lib/inspections/types";
+} from "@/shared/inspections/types";
+import { WEEKDAYS } from "@/shared/inspections/types";
 
 type Action = (prev: AdminFormState, f: FormData) => Promise<AdminFormState>;
 

@@ -6,8 +6,8 @@ import { FormAlert } from "@/components/auth/form-alert";
 import { FormField } from "@/components/auth/form-field";
 import { Button } from "@/components/ui/button";
 import { Input, fieldClasses } from "@/components/ui/input";
-import { sendEnquiry, type EnquiryState } from "@/lib/properties/actions";
-import { cn } from "@/lib/utils";
+import { sendEnquiry, type EnquiryState } from "@/server/properties/actions";
+import { cn } from "@/shared/utils";
 
 type EnquiryFormProps = {
   propertyId: string;
@@ -19,7 +19,7 @@ type EnquiryFormProps = {
 
 /**
  * Contact form on the property page. Guests can use it without an account.
- * Validation runs again on the server (lib/validations/enquiry.ts) and the
+ * Validation runs again on the server (shared/validation/enquiry.ts) and the
  * database rejects enquiries on listings that aren't published.
  */
 export function EnquiryForm({ propertyId, propertyTitle, defaultName, defaultEmail }: EnquiryFormProps) {

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { BedDouble, Gavel, House, KeyRound, Home } from "lucide-react";
 import { navSection } from "@/components/layout/nav-section";
-import { cn } from "@/lib/utils";
+import { cn } from "@/shared/utils";
 
 const ITEMS = [
   { section: "home", href: "/", label: "Home", icon: Home },

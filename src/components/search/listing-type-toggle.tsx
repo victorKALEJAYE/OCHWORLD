@@ -1,5 +1,5 @@
-import type { ListingType } from "@/lib/properties/types";
-import { cn } from "@/lib/utils";
+import type { ListingType } from "@/shared/properties/types";
+import { cn } from "@/shared/utils";
 
 const options: { value: ListingType | ""; label: string }[] = [
   { value: "sale", label: "Buy" },

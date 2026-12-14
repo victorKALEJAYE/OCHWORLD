@@ -1,6 +1,6 @@
 import { Bath, BedDouble, Building, Ruler, Sofa } from "lucide-react";
-import { PROPERTY_TYPE_LABELS } from "@/lib/properties/constants";
-import type { PropertyDetail } from "@/lib/properties/types";
+import { PROPERTY_TYPE_LABELS } from "@/shared/properties/constants";
+import type { PropertyDetail } from "@/shared/properties/types";
 
 /** Key facts as small cream tiles on the property page. Only shows facts the listing has. */
 export function PropertyFacts({ property }: { property: PropertyDetail }) {

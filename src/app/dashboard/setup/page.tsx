@@ -10,11 +10,11 @@ import { ProfileForm } from "@/components/onboarding/profile-form";
 import { SetupProgress, setupSteps, VerificationBadge } from "@/components/onboarding/setup-progress";
 import { SubmitVerification } from "@/components/onboarding/submit-verification";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { requireOnboardedAccount } from "@/lib/auth/account";
-import { activeMembership } from "@/lib/auth/permissions";
-import { formatDate } from "@/lib/format";
-import { removeVerificationDocument } from "@/lib/onboarding/actions";
-import { getDraftDocuments, getMyOnboarding, getOnboardingSettings } from "@/lib/onboarding/queries";
+import { requireOnboardedAccount } from "@/server/auth/account";
+import { activeMembership } from "@/server/auth/permissions";
+import { formatDate } from "@/shared/format";
+import { removeVerificationDocument } from "@/server/onboarding/actions";
+import { getDraftDocuments, getMyOnboarding, getOnboardingSettings } from "@/server/onboarding/queries";
 import {
   DOCUMENT_LABELS,
   requiredDocuments,
@@ -23,7 +23,7 @@ import {
   type OnboardingSettings,
   type OrgOnboarding,
   type VerificationDocument,
-} from "@/lib/onboarding/types";
+} from "@/shared/onboarding/types";
 
 export const metadata: Metadata = { title: "Account setup" };
 

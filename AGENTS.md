@@ -12,14 +12,14 @@ Supabase Postgres is the source of truth. Row Level Security (RLS), grants, trig
 
 - `src/app/`: App Router layouts and pages. `(site)` contains public marketplace pages (home, properties, areas, agents, legal services, list-property); `(auth)` contains sign-in, sign-up, onboarding, password reset, and invite acceptance; `dashboard` contains signed-in overview, listing management, enquiries, team, inspections, account setup and verification, and the OCHWORLD operations area; `auth` contains callback/sign-out route handlers. Route groups do not add URL segments.
 - `src/components/`: UI. `ui/` holds reusable primitives; `layout/`, `brand/`, and `feedback/` hold shared shell, brand, loading, empty, and error UI; the remaining folders group feature components. Keep data fetching out of presentation components where practical.
-- `src/lib/`: server/data and domain logic. Domain folders (`properties`, `listings`, `enquiries`, `team`, `dashboard`, `legal`, `explore`, `auth`) contain queries, actions, types, and helpers. `validations/` contains shared Zod schemas. `supabase/` is the only place that creates Supabase clients and holds the handwritten database types.
+- `src/server/`: server-only data and domain logic, one folder per domain (`properties`, `listings`, `enquiries`, `team`, `dashboard`, `legal`, `explore`, `inspections`, `onboarding`, `auth`) with `queries.ts` and `actions.ts`; `server/db/` creates the server Supabase client; `server/integrations/` holds Paystack. `src/shared/`: zod schemas (`validation/`), domain types, constants, filters, formatters and the handwritten `database.types.ts`, usable on both sides. `src/client/supabase.ts`: the browser Supabase client. `src/algorithms/`: pure decision logic (see its README).
 - `src/content/` and `src/config/`: curated Explore content, site settings, and generated photo configuration.
 - `supabase/migrations/`: ordered, append-only schema, policy, function, grant, trigger, and storage changes. `setup-all.sql` is a convenience bootstrap; `seed.sql` is development/staging fixture content. `supabase/tests/` contains SQL security tests and a plain-Postgres compatibility shim.
 - `tests/unit/`: Node built-in runner tests for app logic. `tests/support/` configures TypeScript imports for the runner.
 - `scripts/`: database test harness and photo/sample/test-account utilities. Some scripts write to Supabase; inspect their target selection and safeguards before use.
 - `docs/`: architecture, visual system, roadmap, status, and product reference material. `.github/workflows/`: CI and database deployment automation.
 
-Normal data flow: browser submits a form or interaction -> server component/action -> `lib/<domain>` -> session-bound Supabase client -> Postgres policy/function/trigger. Search filters are URL query parameters parsed in `lib/properties/filters.ts`. Listing images are resized in the browser and uploaded directly to Supabase Storage; a server action validates the listing/path and stores metadata. Auth cookies are refreshed by `src/middleware.ts` through `lib/supabase/middleware.ts`.
+Normal data flow: browser submits a form or interaction -> server component/action -> `server/<domain>` -> session-bound Supabase client -> Postgres policy/function/trigger. Search filters are URL query parameters parsed in `shared/properties/filters.ts`. Listing images are resized in the browser and uploaded directly to Supabase Storage; a server action validates the listing/path and stores metadata. Auth cookies are refreshed by `src/middleware.ts` through `server/db/middleware.ts`.
 
 ## Data model and security
 
@@ -31,13 +31,13 @@ Before changing database-backed behavior:
 2. Add a new timestamped migration for schema changes. Never edit a migration that may have been applied. Keep `setup-all.sql` in sync if the repository's workflow expects it to be a bootstrap equivalent.
 3. Preserve least privilege at both row and column level. Test anonymous, authenticated, cross-tenant, and role-specific access. Never rely only on UI checks.
 4. Do not use a secret/service-role client in website code. Do not expose private contact details or enquiry data through public queries, logs, or view models.
-5. If schema changes, update `src/lib/supabase/database.types.ts` and any mappers/view models that depend on the changed columns. It is currently handwritten, despite the generation command documented in its header.
+5. If schema changes, update `src/shared/database.types.ts` and any mappers/view models that depend on the changed columns. It is currently handwritten, despite the generation command documented in its header.
 6. Keep migrations, bootstrap SQL, seed data, types, and tests consistent. Do not run database mutation scripts unless explicitly requested.
 
 ## Coding conventions
 
-- Keep dependency direction `app -> components -> lib`; `lib` must not import from `app` or `components`. Client components may use shared validation, server actions, and type-only imports, but must not call server query functions.
-- Put reads in domain `queries.ts` files and writes in domain `actions.ts` files marked `"use server"`. Validate action inputs on the server with the shared Zod schemas; client validation is for feedback, not trust.
+- Keep dependency direction `app -> components -> server -> shared`; `server` and `shared` must not import from `app` or `components`. Client components may use shared validation, server actions, and type-only imports, but must not call server query functions.
+- Put reads in `server/<domain>/queries.ts` and writes in `server/<domain>/actions.ts` files marked `"use server"`. Validate action inputs on the server with the shared Zod schemas in `shared/validation/`; client validation is for feedback, not trust.
 - Queries should return domain view models, not leak raw database rows into UI. Follow existing `DataLoadError` handling and render shared `ErrorState`/`EmptyState` patterns.
 - Keep page files focused on route params, loading data, and composing components. Use route-level `loading.tsx`, `error.tsx`, and `not-found.tsx` patterns where appropriate.
 - Use TypeScript strict typing and the `@/*` alias for `src/*`. Name files in kebab-case, React components in PascalCase, and database objects in snake_case. Reuse existing utilities and UI primitives before adding new abstractions.
@@ -69,11 +69,11 @@ For debugging, start with the relevant route, its domain query/action, Supabase 
 
 ## Architecture direction (proposed 14 Dec 2026)
 
-The plan in `docs/plans/2026-12-architecture-proposal.md`, with decision records in `docs/adr/`, moves the codebase to the structure below, one domain per change. Until a domain has moved, follow the current `lib/<domain>` layout above. When a domain *has* moved, follow these rules:
+The plan in `docs/plans/2026-12-architecture-proposal.md`, with decision records in `docs/adr/`. Phase 1 (the folder move) is done; these rules apply now:
 
 - `src/app/`: routes only. Pages read params, call one server function per concern and compose components. **Pages never sort, score or rank listings.** They render what `server/discovery` or `server/search` returns.
 - `src/components/`: UI only. No database access. Client components reach the server only through server actions or the documented JSON routes, such as autocomplete.
-- `src/server/<domain>/`: server-only code (`import "server-only"`). It contains:
+- `src/server/<domain>/`: server-only code. The boundary test stops client components importing anything but actions and types from here; the `server-only` package isn't installed yet. It contains:
   - `queries.ts` (reads, return view models);
   - `actions.ts` (`"use server"` writes);
   - `service.ts` (orchestration across steps);
@@ -100,5 +100,5 @@ Rules that do not change:
 
 - Production is missing migrations 13–15. The production migration job fails with "Invalid access token" (the GitHub `SUPABASE_ACCESS_TOKEN` secret). Only the owner can replace it.
 - Both `.github/workflows/ci.yml` and `.github/workflows/database.yml` run migration jobs on `main`. Consolidate them before changing deployment.
-- Tables from migration 13 onward are reached through `untyped()` in `lib/inspections/db.ts`, because `database.types.ts` is handwritten. Generating types is Phase 0 of the plan.
+- Tables from migration 13 onward are reached through `untyped()` in `server/db/untyped.ts`, because `database.types.ts` is handwritten. Generating types is Phase 0 of the plan.
 - The owner pushes to GitHub, or approves each push. Never commit `.claude/`. Do not run prettier on the codebase (it is not prettier-formatted). Keep claims on the site true (no "verified", "24/7" or partner names until they exist).

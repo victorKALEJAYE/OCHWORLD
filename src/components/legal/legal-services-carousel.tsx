@@ -2,8 +2,8 @@
 
 import * as React from "react";
 import { LegalServiceCard } from "@/components/legal/legal-service-card";
-import type { LegalServiceSummary } from "@/lib/legal/queries";
-import { cn } from "@/lib/utils";
+import type { LegalServiceSummary } from "@/server/legal/queries";
+import { cn } from "@/shared/utils";
 
 /** Time each position stays on screen before sliding to the next. */
 const SLIDE_EVERY_MS = 4500;

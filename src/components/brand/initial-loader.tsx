@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { BrandLoader } from "@/components/brand/brand-loader";
-import { INITIAL_LOADER_SEEN_KEY } from "@/lib/initial-loader";
+import { INITIAL_LOADER_SEEN_KEY } from "@/shared/initial-loader";
 
 /** Keeps the loader up long enough to read as intentional rather than a flicker. */
 const MIN_VISIBLE_MS = 700;

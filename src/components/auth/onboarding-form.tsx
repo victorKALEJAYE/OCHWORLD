@@ -7,9 +7,9 @@ import { FormField } from "@/components/auth/form-field";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { completeOnboarding, type OnboardingState } from "@/lib/auth/actions";
-import type { OnboardingAccountType } from "@/lib/validations/onboarding";
-import { cn } from "@/lib/utils";
+import { completeOnboarding, type OnboardingState } from "@/server/auth/actions";
+import type { OnboardingAccountType } from "@/shared/validation/onboarding";
+import { cn } from "@/shared/utils";
 
 const options: { value: OnboardingAccountType; label: string; text: string; Icon: typeof Home }[] = [
   { value: "seeker", label: "Looking for a property", text: "Buy, rent or save homes", Icon: Home },

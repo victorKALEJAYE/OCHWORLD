@@ -3,9 +3,9 @@ import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { DashboardPageHeader } from "@/components/dashboard/page-header";
 import { ListingForm } from "@/components/listings/listing-form";
-import { requireOnboardedAccount } from "@/lib/auth/account";
-import { activeMembership } from "@/lib/auth/permissions";
-import { getDistrictOptions } from "@/lib/listings/queries";
+import { requireOnboardedAccount } from "@/server/auth/account";
+import { activeMembership } from "@/server/auth/permissions";
+import { getDistrictOptions } from "@/server/listings/queries";
 
 export const metadata: Metadata = { title: "Add a listing" };
 

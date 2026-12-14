@@ -1,21 +1,18 @@
 import { Suspense } from "react";
 import { FeaturedProperties, FeaturedPropertiesSkeleton } from "@/components/home/featured-properties";
 import { HomesForRent, HomesForRentSkeleton } from "@/components/home/homes-for-rent";
-import {
-  BrowseCategories,
-  DistrictRatingsStrip,
-  ExploreAbuja,
-  FastestFinger,
-  HomeHero,
-  HotDeals,
-  Landmarks,
-  LegalSupport,
-  ListPropertyCta,
-  OfferBanners,
-  PremiumPartners,
-  PRICE_PACKAGES,
-} from "@/components/home/home-sections";
-import { getTopRatedDistricts } from "@/lib/explore/queries";
+import { BrowseCategories } from "@/components/home/browse-categories";
+import { BudgetHomes, PRICE_PACKAGES } from "@/components/home/budget-homes";
+import { DistrictRatingsStrip } from "@/components/home/district-ratings";
+import { ExploreAbuja } from "@/components/home/explore-abuja";
+import { HomeHero } from "@/components/home/home-hero";
+import { HotDeals } from "@/components/home/hot-deals";
+import { Landmarks } from "@/components/home/landmarks";
+import { LegalSupport } from "@/components/home/legal-support";
+import { ListPropertyCta } from "@/components/home/list-property-cta";
+import { OfferBanners } from "@/components/home/offer-banners";
+import { PremiumPartners } from "@/components/home/premium-partners";
+import { getTopRatedDistricts } from "@/server/explore/queries";
 import {
   countListingsUpTo,
   getDistricts,
@@ -23,8 +20,8 @@ import {
   getHotDeals,
   getPremiumPartners,
   searchProperties,
-} from "@/lib/properties/queries";
-import type { DistrictSummary, PropertyCardData } from "@/lib/properties/types";
+} from "@/server/properties/queries";
+import type { DistrictSummary, PropertyCardData } from "@/shared/properties/types";
 
 /**
  * Homepage from the owner's 10 Dec 2026 mockups ("Buy Smart. Invest Safely").
@@ -75,7 +72,7 @@ export default async function HomePage() {
         <FeaturedProperties />
       </Suspense>
       <OfferBanners />
-      <FastestFinger packages={packages} favouriteIds={favouriteIds} />
+      <BudgetHomes packages={packages} favouriteIds={favouriteIds} />
       <BrowseCategories placement="laptop" />
       {/* Added at the owner's request (11 Dec), not in the mockup. */}
       <Suspense fallback={<HomesForRentSkeleton />}>

@@ -734,7 +734,7 @@ I've adjusted the brief's two suggested orders because of dependencies.
 | Phase | What | Database | Why this order |
 |---|---|---|---|
 | **0** | **Unblock delivery.** The owner replaces the GitHub `SUPABASE_ACCESS_TOKEN`; migrations 13–15 apply; merge the two workflows that both push migrations (`ci.yml` and `database.yml`); generate database types (`supabase gen types`) and remove `untyped()`. | none new | Without it nothing reaches production; generated types make every later phase safer. |
-| **1** | **Architecture restructure.** `server/`, `algorithms/` and `shared/` skeletons; move domains one by one; split `home-sections.tsx`; boundary test; AGENTS.md; ADRs. | none | Foundation; no behaviour change. |
+| **1** ✓ | **Architecture restructure** (done 14 Dec 2026; `service.ts` files and the `server-only` guard come with the first domain that needs them). `server/`, `algorithms/` and `shared/` skeletons; move domains one by one; split `home-sections.tsx`; boundary test; AGENTS.md; ADRs. | none | Foundation; no behaviour change. |
 | **2** | **Location data + search foundation.** District coordinates, kinds, aliases and missing areas; travel matrix filled; `pg_trgm`/`unaccent`/full-text index; `search-intent` parser; autocomplete UI; keyset pagination. | migration 16 | Customer-visible; feeds phases 3–4. |
 | **3** | **Discovery engine.** `discovery_candidates` RPC; `ranking`, `discovery` and `location` modules; area picker and "use my location"; homepage sections fed by the service; `ranking_settings`; evaluation tests. | migration 17 | The core of the brief. |
 | **4** | **Preference learning.** Browser profile, `user_preferences`, reset control, seen-penalty, `search_events`. | migration 18 | Needs phase 3. |

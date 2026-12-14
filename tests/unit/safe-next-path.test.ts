@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { safeNextPath } from "@/lib/validations/auth";
+import { safeNextPath } from "@/shared/validation/auth";
 
 // After sign-in we redirect to ?next=... — it must never leave the site.
 describe("safeNextPath", () => {

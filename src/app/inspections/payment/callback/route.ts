@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { paymentsConfigured, recordVerifiedPayment, verifyTransaction } from "@/lib/payments/paystack";
+import { paymentsConfigured, recordVerifiedPayment, verifyTransaction } from "@/server/integrations/paystack";
 
 /**
  * Where Paystack sends the customer after paying (?reference=…). We verify

@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { MessageSquare } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { cn } from "@/shared/utils";
 
 /**
  * Phones and tablets: price and a contact button pinned to the bottom

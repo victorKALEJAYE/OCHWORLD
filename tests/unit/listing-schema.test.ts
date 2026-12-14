@@ -1,7 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { PROPERTY_TYPE_CATEGORY, listingSchema } from "@/lib/validations/listing";
-import { PROPERTY_TYPE_LABELS } from "@/lib/properties/constants";
+import { PROPERTY_TYPE_CATEGORY, listingSchema } from "@/shared/validation/listing";
+import { PROPERTY_TYPE_LABELS } from "@/shared/properties/constants";
 
 const valid = {
   organizationId: "00000000-0000-4000-a000-000000000001",

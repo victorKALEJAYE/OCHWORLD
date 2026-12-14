@@ -1,7 +1,7 @@
 import Image from "next/image";
 import { Building2 } from "lucide-react";
-import type { PropertyImage } from "@/lib/properties/types";
-import { cn } from "@/lib/utils";
+import type { PropertyImage } from "@/shared/properties/types";
+import { cn } from "@/shared/utils";
 
 /**
  * One large photo and up to four smaller ones. With no photos, a neutral

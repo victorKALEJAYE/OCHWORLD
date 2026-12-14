@@ -7,8 +7,8 @@ import { FormField } from "@/components/auth/form-field";
 import { Button } from "@/components/ui/button";
 import { Input, fieldClasses } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
-import { requestLegalHelp, type LegalRequestState } from "@/lib/legal/actions";
-import { cn } from "@/lib/utils";
+import { requestLegalHelp, type LegalRequestState } from "@/server/legal/actions";
+import { cn } from "@/shared/utils";
 
 type ServiceOption = { slug: string; title: string };
 
@@ -26,7 +26,7 @@ type LegalRequestFormProps = {
 
 /**
  * Request for property legal help. Works for guests. Validated again on the
- * server (lib/validations/legal.ts); submitted via onSubmit so React keeps
+ * server (shared/validation/legal.ts); submitted via onSubmit so React keeps
  * what was typed if the server sends back errors.
  */
 export function LegalRequestForm({

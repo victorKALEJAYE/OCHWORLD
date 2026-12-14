@@ -3,7 +3,7 @@ import { Inter, Montserrat } from "next/font/google";
 import "./globals.css";
 import { InitialLoader } from "@/components/brand/initial-loader";
 import { siteConfig } from "@/config/site";
-import { INITIAL_LOADER_SEEN_KEY } from "@/lib/initial-loader";
+import { INITIAL_LOADER_SEEN_KEY } from "@/shared/initial-loader";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
 const montserrat = Montserrat({

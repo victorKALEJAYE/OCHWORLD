@@ -1,7 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { formatPrice } from "@/lib/format";
-import { hasActiveFilters, parsePropertyFilters, propertiesHref } from "@/lib/properties/filters";
+import { formatPrice } from "@/shared/format";
+import { hasActiveFilters, parsePropertyFilters, propertiesHref } from "@/shared/properties/filters";
 
 describe("homepage search tabs (?tab=)", () => {
   it("Buy and Rent set the listing type", () => {

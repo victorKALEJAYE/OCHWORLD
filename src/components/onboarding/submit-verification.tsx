@@ -4,7 +4,7 @@ import { useActionState } from "react";
 import { Loader2, Send } from "lucide-react";
 import { FormAlert } from "@/components/auth/form-alert";
 import { Button } from "@/components/ui/button";
-import { submitVerification, type StepState } from "@/lib/onboarding/actions";
+import { submitVerification, type StepState } from "@/server/onboarding/actions";
 
 /** "Send for review": one write that sends the profile and every unsent document. */
 export function SubmitVerification({ organizationId, ready }: { organizationId: string; ready: boolean }) {

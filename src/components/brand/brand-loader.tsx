@@ -1,6 +1,6 @@
 import Image from "next/image";
 import { siteConfig } from "@/config/site";
-import { cn } from "@/lib/utils";
+import { cn } from "@/shared/utils";
 
 const sizes = {
   sm: { box: "size-10", ring: "border-2", logo: "w-5" },

@@ -1,5 +1,5 @@
-import { PAYMENT_LABELS, STATUS_LABELS, type InspectionPaymentStatus, type InspectionStatus } from "@/lib/inspections/types";
-import { cn } from "@/lib/utils";
+import { PAYMENT_LABELS, STATUS_LABELS, type InspectionPaymentStatus, type InspectionStatus } from "@/shared/inspections/types";
+import { cn } from "@/shared/utils";
 
 const STATUS_STYLE: Record<InspectionStatus, string> = {
   held: "bg-primary/15 text-primary-ink",

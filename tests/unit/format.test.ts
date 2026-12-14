@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { formatListedDate, formatNaira, formatPrice, pluralize } from "@/lib/format";
+import { formatListedDate, formatNaira, formatPrice, pluralize } from "@/shared/format";
 
 describe("formatting", () => {
   it("formats naira without decimals", () => {
