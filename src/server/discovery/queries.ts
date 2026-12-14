@@ -7,6 +7,7 @@ import { DISTRICT_PROFILES } from "@/content/explore/districts";
 import { DataLoadError } from "@/server/db/errors";
 import { createClient } from "@/server/db/server";
 import { untyped } from "@/server/db/untyped";
+import { RANKING_FORM_DEFAULTS, type RankingSettingsView } from "@/shared/ranking/settings";
 
 // Postgres error codes for "not in this database yet" (migrations 13, 16 or 18
 // not applied): undefined table/column, unknown function.
@@ -192,3 +193,35 @@ export const getAccountTaste = cache(async (): Promise<Taste | null> => {
     weight: Number(row.signal_weight),
   };
 });
+
+/** Ranking settings for the team's settings screen, in form units. Null before migration 18. */
+export async function getRankingSettingsForTeam(): Promise<RankingSettingsView | null> {
+  const db = untyped(await createClient());
+  const { data, error } = await db.from("ranking_settings").select("*").maybeSingle();
+  if (error) {
+    if (NOT_YET.has(error.code)) return null;
+    throw new DataLoadError("ranking settings", error);
+  }
+  if (!data) return null;
+  const pct = (v: unknown, fallback: number) => (v === null || v === undefined ? fallback : Math.round(Number(v) * 100));
+  const int = (v: unknown, fallback: number) => (v === null || v === undefined ? fallback : Number(v));
+  const d = RANKING_FORM_DEFAULTS;
+  return {
+    version: int(data.version, 0),
+    updatedAt: (data.updated_at as string | null) ?? undefined,
+    values: {
+      w_location: pct(data.w_location, d.w_location),
+      w_preference: pct(data.w_preference, d.w_preference),
+      w_quality: pct(data.w_quality, d.w_quality),
+      w_freshness: pct(data.w_freshness, d.w_freshness),
+      w_engagement: pct(data.w_engagement, d.w_engagement),
+      w_affinity: pct(data.w_affinity, d.w_affinity),
+      unverified_multiplier: pct(data.unverified_multiplier, d.unverified_multiplier),
+      legacy_multiplier: pct(data.legacy_multiplier, d.legacy_multiplier),
+      seen_multiplier: pct(data.seen_multiplier, d.seen_multiplier),
+      freshness_days: int(data.freshness_days, d.freshness_days),
+      max_per_organization: int(data.max_per_organization, d.max_per_organization),
+      max_per_district: int(data.max_per_district, d.max_per_district),
+    },
+  };
+}

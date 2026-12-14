@@ -30,6 +30,7 @@ const columns = [
       { label: "List a Property", href: "/list-property" },
       { label: "Agents & Landlords", href: "/agents" },
       { label: "Sign in", href: "/sign-in" },
+      { label: "Privacy", href: "/privacy" },
     ],
   },
 ];
