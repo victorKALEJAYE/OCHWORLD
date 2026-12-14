@@ -166,7 +166,7 @@ interface Filterable<T> {
 }
 
 /** Applies the hard filters (the same for every sort). */
-function applyFilters<T extends Filterable<T>>(query: T, filters: PropertyFilters, r: ResolvedFilters, textMatch: "indexed" | "contains"): T {
+function applyFilters<T extends Filterable<T>>(query: T, filters: PropertyFilters, r: ResolvedFilters): T {
   let q = query.eq("status", "published");
   if (filters.listing) q = q.eq("listing_type", filters.listing);
   if (filters.category) q = q.eq("category", filters.category);
@@ -181,11 +181,8 @@ function applyFilters<T extends Filterable<T>>(query: T, filters: PropertyFilter
   if (r.textSearch) {
     // Quoted values so spaces and full stops in the text can't change the filter.
     const like = `"%${r.textSearch}%"`;
-    q =
-      textMatch === "indexed"
-        ? // Whole words anywhere (full-text index), or part of the title (trigram index).
-          q.or(`search_document.wfts(simple)."${r.textSearch}",title.ilike.${like}`)
-        : q.or(`title.ilike.${like},address.ilike.${like},description.ilike.${like}`);
+    // Whole words anywhere (full-text index), or part of the title (trigram index).
+    q = q.or(`search_document.wfts(simple)."${r.textSearch}",title.ilike.${like}`);
   }
   return q;
 }
@@ -199,8 +196,8 @@ export async function searchProperties(filters: PropertyFilters): Promise<Search
 
   const from = (filters.page - 1) * PAGE_SIZE;
 
-  function run(textMatch: "indexed" | "contains") {
-    let query = applyFilters(supabase.from("properties").select(CARD_COLUMNS, { count: "exact" }), filters, resolved!, textMatch);
+  function run() {
+    let query = applyFilters(supabase.from("properties").select(CARD_COLUMNS, { count: "exact" }), filters, resolved!);
     query =
       filters.sort === "price_asc"
         ? query.order("price", { ascending: true })
@@ -215,10 +212,7 @@ export async function searchProperties(filters: PropertyFilters): Promise<Search
       .range(from, from + PAGE_SIZE - 1);
   }
 
-  let { data, error, count } = await run("indexed");
-  // 42703: the search index (migration 17) isn't in this database yet. Search
-  // the slow way rather than failing, until the migration has been applied.
-  if (resolved.textSearch && error?.code === "42703") ({ data, error, count } = await run("contains"));
+  const { data, error, count } = await run();
 
   // PGRST103: the requested page is past the last result (e.g. an old shared link).
   if (error?.code === "PGRST103") return empty;
@@ -244,13 +238,10 @@ export async function searchPropertyIds(filters: PropertyFilters): Promise<strin
   const supabase = await createClient();
   const resolved = await resolveFilters(filters);
   if (!resolved) return [];
-  const run = (textMatch: "indexed" | "contains") =>
-    applyFilters(supabase.from("properties").select("id"), filters, resolved, textMatch)
-      .order("published_at", { ascending: false })
-      .order("id")
-      .limit(RANKED_SEARCH_LIMIT);
-  let { data, error } = await run("indexed");
-  if (resolved.textSearch && error?.code === "42703") ({ data, error } = await run("contains"));
+  const { data, error } = await applyFilters(supabase.from("properties").select("id"), filters, resolved)
+    .order("published_at", { ascending: false })
+    .order("id")
+    .limit(RANKED_SEARCH_LIMIT);
   if (error || !data) throw new DataLoadError("properties", error);
   return data.map((row) => row.id);
 }

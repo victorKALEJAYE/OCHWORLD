@@ -117,11 +117,11 @@ select pg_temp.check('without a type, the cheapest that fits is used',
 insert into ids select 'r2', id::text from public.transport_requests where booking_id = pg_temp.id('b2');
 reset role;
 
--- ── The listing's organization sees the booking but not the trip ──
+-- ── The listing's organization sees neither the booking row nor the trip (migration 25) ──
 set role authenticated;
 select set_config('request.jwt.claim.sub', 'f1000000-0000-4000-a000-0000000000f1', false);
-select pg_temp.check('the listing owner sees the booking (existing rule)',
-  exists (select 1 from public.inspection_bookings where id = pg_temp.id('b1')));
+select pg_temp.check('the listing owner cannot read the booking row (customer details)',
+  not exists (select 1 from public.inspection_bookings where id = pg_temp.id('b1')));
 select pg_temp.check('the listing owner cannot see pickup or driver details', (select count(*) from public.transport_requests) = 0);
 do $$ begin
   perform public.arrange_transport(pg_temp.id('r1'), 'Owner Driver', '08030000009');

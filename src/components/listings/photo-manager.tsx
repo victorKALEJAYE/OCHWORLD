@@ -7,10 +7,9 @@ import { ChevronLeft, ChevronRight, ImagePlus, Loader2, Star, Trash2 } from "luc
 import { FormAlert, type AlertState } from "@/components/auth/form-alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { addListingPhoto, removeListingPhoto, savePhotoOrder, setCoverPhoto } from "@/server/listings/actions";
+import { removeListingPhoto, savePhotoOrder, setCoverPhoto } from "@/server/listings/actions";
 import type { ListingPhoto } from "@/server/listings/queries";
-import { createClient } from "@/client/supabase";
-import { makePhotoFiles, runQueue, uploadListingPhoto, type PhotoFiles, type UploadApi } from "@/client/media";
+import { makePhotoFiles, runQueue, uploadListingPhoto, type UploadApi } from "@/client/media";
 import { cancelUpload, finishUpload, startUpload } from "@/server/media/actions";
 import { LISTING_PHOTO_RULES } from "@/shared/validation/listing";
 import { cardUrlFor } from "@/shared/media";
@@ -62,7 +61,6 @@ export function PhotoManager({ organizationId, propertyId, photos }: PhotoManage
         const photo = await makePhotoFiles(file);
         const outcome = await uploadListingPhoto(UPLOAD_API, propertyId, file, photo);
         if (outcome.status === "duplicate") duplicates++;
-        else if (outcome.status === "legacy") await legacyUpload(photo);
         else if (outcome.status === "error") throw new Error(outcome.message);
       } catch (error) {
         console.error(error);
@@ -85,21 +83,6 @@ export function PhotoManager({ organizationId, propertyId, photos }: PhotoManage
       setAlert({ type: "success", message: `${duplicates} photo${duplicates > 1 ? "s were" : " was"} already on this listing, so ${duplicates > 1 ? "they weren't" : "it wasn't"} added again.` });
     }
     startTransition(() => router.refresh());
-  }
-
-  /** Databases without migration 20: the old direct upload of one file. */
-  async function legacyUpload(photo: PhotoFiles) {
-    const supabase = createClient();
-    const path = `${organizationId}/${propertyId}/${crypto.randomUUID()}.${photo.mime === "image/webp" ? "webp" : "jpg"}`;
-    const { error } = await supabase.storage
-      .from("property-images")
-      .upload(path, photo.gallery, { contentType: photo.mime, cacheControl: "31536000", upsert: false });
-    if (error) throw new Error(error.message);
-    const result = await addListingPhoto(propertyId, path);
-    if (!result.ok) {
-      await supabase.storage.from("property-images").remove([path]);
-      throw new Error(result.message);
-    }
   }
 
   async function run(id: string, action: () => Promise<{ ok: boolean; message?: string }>) {

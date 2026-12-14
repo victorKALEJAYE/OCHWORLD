@@ -84,6 +84,6 @@ export type StartUploadResult =
   | { ok: true; existing: true }
   | { ok: true; existing: false; uploadId: string; targets: UploadTarget[] }
   /** legacy: the database predates migration 20; the browser falls back to the old direct upload. */
-  | { ok: false; message: string; legacy?: true };
+  | { ok: false; message: string };
 
 export type MediaResult = { ok: true } | { ok: false; message: string };

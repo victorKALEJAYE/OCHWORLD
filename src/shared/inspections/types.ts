@@ -90,6 +90,17 @@ export type InspectionAssistant = {
   isActive: boolean;
 };
 
+/** What a listing's organization sees of an inspection: no customer details (migration 25). */
+export type OrganizationInspection = {
+  reference: string;
+  propertyTitle: string;
+  propertySlug: string;
+  typeName?: string;
+  startsAt: string;
+  endsAt: string;
+  status: InspectionStatus;
+};
+
 export type InspectionVehicle = { id: string; name: string; seats: number; isActive: boolean };
 
 export type OperatingHours = { weekday: number; opensAt?: string; closesAt?: string };

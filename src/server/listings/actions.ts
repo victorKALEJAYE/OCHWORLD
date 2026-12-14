@@ -275,42 +275,6 @@ export async function deleteListing(formData: FormData): Promise<void> {
   redirect(`/dashboard/listings?org=${typeof org === "string" ? encodeURIComponent(org) : ""}&${deleted ? "deleted=1" : "error=delete"}`);
 }
 
-/**
- * Records a photo the browser has just uploaded to Storage. The path must sit
- * in this listing's folder: <organization_id>/<property_id>/<file>.
- * Only for databases without migration 20; newer ones add photos through
- * server/media (finish_media_upload), and refuse direct inserts.
- */
-export async function addListingPhoto(propertyId: string, storagePath: string): Promise<ActionResult> {
-  if (!uuid.safeParse(propertyId).success) return { ok: false, message: "Listing not found." };
-
-  const supabase = await createClient();
-  const { data: property } = await supabase
-    .from("properties")
-    .select("organization_id, title, slug, property_images(position)")
-    .eq("id", propertyId)
-    .maybeSingle();
-  if (!property) return { ok: false, message: "Listing not found." };
-
-  const expected = new RegExp(`^${property.organization_id}/${propertyId}/[a-z0-9-]+\\.(jpg|jpeg|png|webp)$`);
-  if (!expected.test(storagePath)) return { ok: false, message: "That upload doesn't belong to this listing." };
-
-  const images = (property as unknown as { property_images: { position: number }[] }).property_images;
-  if (images.length >= LISTING_PHOTO_RULES.maxPhotos) {
-    return { ok: false, message: `A listing can have up to ${LISTING_PHOTO_RULES.maxPhotos} photos.` };
-  }
-
-  const url = supabase.storage.from(BUCKET).getPublicUrl(storagePath).data.publicUrl;
-  const position = images.reduce((max, i) => Math.max(max, i.position + 1), 0);
-  const { error } = await supabase
-    .from("property_images")
-    .insert({ property_id: propertyId, url, storage_path: storagePath, alt: property.title, position });
-  if (error) return { ok: false, message: friendlyError(error) };
-
-  refreshPublicPages(property.slug);
-  return { ok: true };
-}
-
 export async function removeListingPhoto(imageId: string): Promise<ActionResult> {
   if (!uuid.safeParse(imageId).success) return { ok: false, message: "Photo not found." };
   const supabase = await createClient();

@@ -11,7 +11,7 @@ import {
   type StartUploadResult,
   type UploadTarget,
 } from "@/shared/media";
-import { clearExpiredUploads, explainMediaError, MEDIA_NOT_YET, removeFiles } from "./service";
+import { clearExpiredUploads, explainMediaError, removeFiles } from "./service";
 
 /**
  * Uploads (docs/plans/2026-12-architecture-proposal.md §11.3, ADR-0006):
@@ -25,8 +25,6 @@ import { clearExpiredUploads, explainMediaError, MEDIA_NOT_YET, removeFiles } fr
 type BeginRow = { upload_id: string | null; bucket: string; storage_path: string | null; card_path: string | null; existing_id: string | null };
 
 const uploadId = z.string().uuid();
-const OLD_DATABASE = "Uploads are being upgraded. Please try again in a few minutes.";
-
 export async function startUpload(input: StartUploadInput): Promise<StartUploadResult> {
   const parsed = startUploadSchema.safeParse(input);
   if (!parsed.success) return { ok: false, message: "That file can't be uploaded. Check its type and size." };
@@ -47,7 +45,6 @@ export async function startUpload(input: StartUploadInput): Promise<StartUploadR
     p_document_kind: v.kind === "verification_document" ? v.documentKind : null,
   });
   if (error) {
-    if (MEDIA_NOT_YET.has(error.code)) return { ok: false, message: OLD_DATABASE, legacy: true };
     console.error("startUpload failed", error);
     return { ok: false, message: explainMediaError(error) };
   }

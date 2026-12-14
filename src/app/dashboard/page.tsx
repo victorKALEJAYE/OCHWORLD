@@ -12,7 +12,9 @@ import { ErrorState } from "@/components/feedback/error-state";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { requireOnboardedAccount } from "@/server/auth/account";
+import { OrganizationInspections } from "@/components/inspections/organization-inspections";
 import { getOrganizationStats, getSavedProperties } from "@/server/dashboard/queries";
+import { getOrganizationInspections } from "@/server/inspections/queries";
 import { getOrganizationEnquiries, getSentEnquiries } from "@/server/enquiries/queries";
 import { getMyLegalRequests } from "@/server/legal/queries";
 import { getMyOnboarding } from "@/server/onboarding/queries";
@@ -36,6 +38,11 @@ export default async function DashboardPage() {
         membership: m,
         stats: await getOrganizationStats(m.id),
         enquiries: await getOrganizationEnquiries(m.id),
+        // Never breaks the dashboard; null before migration 25.
+        inspections: await getOrganizationInspections(m.id).catch((error) => {
+          console.error(error);
+          return null;
+        }),
       }))
     ),
     getSavedProperties(),
@@ -89,8 +96,11 @@ export default async function DashboardPage() {
         />
       ) : (
         <>
-          {data[0].map(({ membership, stats, enquiries }) => (
-            <OrganizationPanel key={membership.id} membership={membership} stats={stats} enquiries={enquiries} />
+          {data[0].map(({ membership, stats, enquiries, inspections }) => (
+            <div key={membership.id} className="space-y-6">
+              <OrganizationPanel membership={membership} stats={stats} enquiries={enquiries} />
+              {inspections && <OrganizationInspections organizationId={membership.id} organizationName={membership.name} inspections={inspections} />}
+            </div>
           ))}
           <SavedHomesPanel properties={data[1]} />
           <SentEnquiriesPanel enquiries={data[2]} />

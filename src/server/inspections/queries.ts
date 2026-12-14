@@ -11,12 +11,14 @@ import type {
   InspectionType,
   InspectionVehicle,
   OperatingHours,
+  OrganizationInspection,
   TimeOff,
 } from "@/shared/inspections/types";
 
 /**
  * Server-only reads for inspection booking. RLS decides which bookings each
- * person sees: customers their own, admins all, agencies those on their listings.
+ * person sees: customers their own, admins all, assistants theirs and those in
+ * their areas. Agencies get a summary without customer details (getOrganizationInspections).
  */
 
 type Row = Record<string, unknown>;
@@ -216,6 +218,28 @@ export async function getAssistantOptions(bookingId: string): Promise<AssistantO
     travelMinutes: Number(r.travel_minutes) || 0,
     idleMinutes: r.idle_minutes === null || r.idle_minutes === undefined ? undefined : Number(r.idle_minutes),
     jobsThatDay: Number(r.jobs_that_day) || 0,
+  }));
+}
+
+/**
+ * Inspections on an organization's listings, without customer details
+ * (migration 25). Null on a database without it.
+ */
+export async function getOrganizationInspections(organizationId: string): Promise<OrganizationInspection[] | null> {
+  const db = untyped(await createClient());
+  const { data, error } = await db.rpc("organization_inspections", { p_org: organizationId });
+  if (error) {
+    if (["PGRST202", "42883"].includes(error.code)) return null;
+    throw new DataLoadError("inspections on your listings", error);
+  }
+  return ((data ?? []) as Row[]).map((r) => ({
+    reference: r.reference as string,
+    propertyTitle: r.property_title as string,
+    propertySlug: r.property_slug as string,
+    typeName: str(r.inspection_type),
+    startsAt: r.starts_at as string,
+    endsAt: r.ends_at as string,
+    status: r.status as InspectionStatus,
   }));
 }
 

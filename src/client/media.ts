@@ -30,8 +30,8 @@ export type UploadApi = {
   cancelUpload: (id: string) => Promise<MediaResult>;
 };
 
-/** "added": stored now; "duplicate": this exact file was already there; "legacy": the database is older (see fallback). */
-export type UploadOutcome = { status: "added" | "duplicate" } | { status: "legacy" } | { status: "error"; message: string };
+/** "added": stored now; "duplicate": this exact file was already there. */
+export type UploadOutcome = { status: "added" | "duplicate" } | { status: "error"; message: string };
 
 export async function sha256Hex(blob: Blob): Promise<string | undefined> {
   try {
@@ -125,7 +125,7 @@ async function upload(
   contentType: string
 ): Promise<UploadOutcome> {
   const started = await api.startUpload(input);
-  if (!started.ok) return started.legacy ? { status: "legacy" } : { status: "error", message: started.message };
+  if (!started.ok) return { status: "error", message: started.message };
   if (started.existing) return { status: "duplicate" };
   try {
     await Promise.all(

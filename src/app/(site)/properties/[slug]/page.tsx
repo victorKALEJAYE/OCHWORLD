@@ -40,11 +40,18 @@ export default async function PropertyPage({ params }: Props) {
       .then((d) => (d ? getDistrictRatings(d.id) : {}))
       .catch((): DistrictRatings => ({})),
     // Inspection booking: hidden (never an error) until it is set up.
-    Promise.all([getInspectionTypes(), getInspectionSettings(), getTransportTypes().catch(() => null)])
+    // No vehicle types (or a failure loading them) just hides the transport option.
+    Promise.all([
+      getInspectionTypes(),
+      getInspectionSettings(),
+      getTransportTypes().catch((error) => {
+        console.error(error);
+        return [];
+      }),
+    ])
       .then(([types, settings, transportTypes]) => ({
         types,
-        // Before migration 22: one unnamed type at the old flat price.
-        transportTypes: transportTypes ?? [{ id: "", name: "Car", seats: 4, priceNaira: settings.transportPrice, isActive: true, sortOrder: 0 }],
+        transportTypes: transportTypes ?? [],
         holdMinutes: settings.holdMinutes,
         payLater: !settings.onlinePaymentRequired,
       }))

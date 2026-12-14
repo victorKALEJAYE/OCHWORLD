@@ -11,7 +11,7 @@ export async function GET(request: NextRequest) {
   const q = (request.nextUrl.searchParams.get("q") ?? "").slice(0, 100).trim();
   if (q.length < 2) return NextResponse.json({ areas: [], listings: [] });
 
-  // One half failing (for example before migration 17 is applied) still returns the other.
+  // One half failing still returns the other.
   const [areas, listings] = await Promise.allSettled([getAreaDictionary(), suggestListings(q)]);
   for (const r of [areas, listings]) if (r.status === "rejected") console.error(r.reason);
   const body = {

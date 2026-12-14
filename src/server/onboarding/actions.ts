@@ -3,7 +3,6 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { untyped } from "@/server/db/untyped";
-import { DOCUMENT_RULES, type DocumentKind } from "@/shared/onboarding/types";
 import { createClient } from "@/server/db/server";
 
 /**
@@ -88,51 +87,6 @@ export async function saveOrganizationProfile(_prev: StepState, formData: FormDa
 // ---------------------------------------------------------------------------
 // Stage 3: documents
 // ---------------------------------------------------------------------------
-
-const documentSchema = z.object({
-  organizationId: uuid,
-  kind: z.enum(["id_document", "ownership_proof", "cac_certificate"]),
-  storagePath: z.string().regex(/^[0-9a-f-]{36}\/[A-Za-z0-9._-]{1,120}$/),
-  fileName: z.string().trim().min(1).max(200),
-  mimeType: z.enum(DOCUMENT_RULES.types),
-  sizeBytes: z.number().int().min(1).max(DOCUMENT_RULES.maxBytes),
-});
-
-/**
- * Records a file the browser has just uploaded to the private bucket. If the
- * database refuses it, the file is removed again so nothing is left behind.
- */
-export async function recordVerificationDocument(input: {
-  organizationId: string;
-  kind: DocumentKind;
-  storagePath: string;
-  fileName: string;
-  mimeType: string;
-  sizeBytes: number;
-}): Promise<ActionResult> {
-  const parsed = documentSchema.safeParse(input);
-  const supabase = await createClient();
-  if (!parsed.success) {
-    await supabase.storage.from("verification-documents").remove([input.storagePath]);
-    return { ok: false, message: "Use a PDF, JPG, PNG or WebP file up to 10 MB." };
-  }
-  const v = parsed.data;
-  const { error } = await untyped(supabase).rpc("add_verification_document", {
-    p_organization: v.organizationId,
-    p_kind: v.kind,
-    p_storage_path: v.storagePath,
-    p_file_name: v.fileName,
-    p_mime_type: v.mimeType,
-    p_size_bytes: v.sizeBytes,
-  });
-  if (error) {
-    console.error("recordVerificationDocument failed", error);
-    await supabase.storage.from("verification-documents").remove([v.storagePath]);
-    return { ok: false, message: explain(error) };
-  }
-  revalidatePath(SETUP_PATH);
-  return { ok: true };
-}
 
 /** Removes a document that hasn't been sent yet, and its file. */
 export async function removeVerificationDocument(formData: FormData): Promise<void> {
