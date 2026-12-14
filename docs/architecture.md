@@ -186,6 +186,19 @@ the customer sees the driver on their booking. Drivers aren't accounts or
 scheduled resources yet, so there is no `driver` reservation (proposal §8.2
 deferred). See inspection-scheduling.md.
 
+**D17. Notifications are written by the database; email goes through an
+outbox.** Triggers on bookings, trips, ads, verification and enquiries write
+`notifications` (in-app, one row per person, read only by them) and, in the
+same transaction, `notification_outbox` emails. The words are chosen per
+recipient in SQL, so a listing's organization never gets customer contact
+details, and emails carry a short summary and a link only. The website sends
+due emails with Resend (`server/integrations/email.ts`), proving itself with
+the server token through `claim_notification_emails` /
+`finish_notification_email` (leases, retries after 1, 5, 30 min, 2 h, 12 h,
+then gives up). Sending happens straight after page views and actions
+(`after()`, throttled) and once a day from Vercel Cron as a backstop. Without
+RESEND_API_KEY/EMAIL_FROM, notices still appear in-app and emails wait.
+
 ## 4. Code layout
 
 ```

@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { paymentsConfigured, recordVerifiedAdPayment, verifyTransaction } from "@/server/integrations/paystack";
+import { scheduleEmailDelivery } from "@/server/notifications/delivery";
 
 /**
  * Where Paystack sends an organization after paying for an ad (?reference=…).
@@ -7,6 +8,7 @@ import { paymentsConfigured, recordVerifiedAdPayment, verifyTransaction } from "
  * first) and show the ads page with the outcome.
  */
 export async function GET(request: NextRequest) {
+  scheduleEmailDelivery();
   const reference = request.nextUrl.searchParams.get("reference") ?? request.nextUrl.searchParams.get("trxref");
   const back = new URL("/dashboard/ads", request.nextUrl.origin);
   if (!reference || !paymentsConfigured()) return NextResponse.redirect(back);

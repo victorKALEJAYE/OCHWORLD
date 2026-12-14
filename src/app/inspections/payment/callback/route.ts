@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { paymentsConfigured, recordVerifiedPayment, verifyTransaction } from "@/server/integrations/paystack";
+import { scheduleEmailDelivery } from "@/server/notifications/delivery";
 
 /**
  * Where Paystack sends the customer after paying (?reference=…). We verify
@@ -7,6 +8,7 @@ import { paymentsConfigured, recordVerifiedPayment, verifyTransaction } from "@/
  * show the booking with the outcome.
  */
 export async function GET(request: NextRequest) {
+  scheduleEmailDelivery();
   const reference = request.nextUrl.searchParams.get("reference") ?? request.nextUrl.searchParams.get("trxref");
   const back = new URL("/dashboard/inspections", request.nextUrl.origin);
   if (!reference || !paymentsConfigured()) return NextResponse.redirect(back);

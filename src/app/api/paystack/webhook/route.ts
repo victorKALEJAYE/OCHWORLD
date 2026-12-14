@@ -6,6 +6,7 @@ import {
   recordVerifiedPayment,
   verifyTransaction,
 } from "@/server/integrations/paystack";
+import { scheduleEmailDelivery } from "@/server/notifications/delivery";
 
 /**
  * Paystack webhook (set in Paystack → Settings → API Keys & Webhooks:
@@ -14,6 +15,7 @@ import {
  * records each payment reference once.
  */
 export async function POST(request: NextRequest) {
+  scheduleEmailDelivery();
   if (!paymentsConfigured()) return NextResponse.json({ ok: false }, { status: 503 });
   const raw = await request.text();
   if (!isValidWebhookSignature(raw, request.headers.get("x-paystack-signature"))) {

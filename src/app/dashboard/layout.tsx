@@ -12,7 +12,8 @@ export default async function DashboardLayout({ children }: { children: React.Re
   const isMember = account.memberships.length > 0;
   const canAdvertise = account.memberships.some((m) => m.role === "owner" || m.role === "admin");
   // OCHWORLD assistants arrange transport for their own bookings.
-  const handlesTransport = account.isPlatformAdmin || (await isInspectionAssistant(account.userId));
+  const isAssistant = await isInspectionAssistant(account.userId);
+  const handlesTransport = account.isPlatformAdmin || isAssistant;
 
   const items: DashboardNavItem[] = [
     { href: "/dashboard", label: "Overview" },
@@ -33,6 +34,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
           { href: "/dashboard/operations/ads", label: "Ads review" },
         ]
       : []),
+    ...(isAssistant ? [{ href: "/dashboard/assignments", label: "My assignments" }] : []),
     ...(handlesTransport ? [{ href: "/dashboard/transport", label: "Transport" }] : []),
   ];
 

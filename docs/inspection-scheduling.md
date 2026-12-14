@@ -17,7 +17,7 @@ Status: **built 10 Dec 2026** (migrations `20261210000013_inspection_booking.sql
    - In Paystack, set the webhook URL to `https://<site>/api/paystack/webhook`.
    - Until both variables are set, a paid booking can be held but shows "Online payment isn't switched on yet". Free inspection types (price 0) work without Paystack.
 
-Emails and SMS are **not** sent yet (OCHWORLD has no email provider). Customers see everything under **Dashboard → Inspections**, and the team sees it under **Operations**.
+Since migration 23 everyone involved gets in-app notices (the bell) and, once Resend is set up, emails. SMS and WhatsApp are not sent. Customers see everything under **Dashboard → Inspections**, and the team sees it under **Operations**.
 
 ## How it works
 

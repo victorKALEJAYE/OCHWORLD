@@ -146,6 +146,27 @@ export async function getMyInspections(userId: string): Promise<InspectionBookin
   return (data ?? []).map(toBooking);
 }
 
+/**
+ * Inspections assigned to the signed-in OCHWORLD assistant, from yesterday
+ * on, soonest first. Null when they aren't an assistant.
+ */
+export async function getMyAssignments(userId: string): Promise<InspectionBooking[] | null> {
+  const db = untyped(await createClient());
+  const { data: me, error: meError } = await db.from("inspection_assistants").select("id").eq("user_id", userId).maybeSingle();
+  if (meError) throw new DataLoadError("your assistant record", meError);
+  if (!me) return null;
+  const { data, error } = await db
+    .from("inspection_bookings")
+    .select(BOOKING_COLUMNS)
+    .eq("assistant_id", (me as Row).id as string)
+    .in("status", ["confirmed", "completed", "no_show"])
+    .gte("starts_at", new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString())
+    .order("starts_at")
+    .limit(100);
+  if (error) throw new DataLoadError("your assignments", error);
+  return (data ?? []).map(toBooking);
+}
+
 /** One booking the viewer may see (RLS), or null. */
 export async function getInspection(id: string): Promise<InspectionBooking | null> {
   const db = untyped(await createClient());

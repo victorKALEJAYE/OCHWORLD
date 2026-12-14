@@ -1,12 +1,14 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { Heart, Home, ShieldCheck, UserRound } from "lucide-react";
+import { Bell, Heart, Home, ShieldCheck, UserRound } from "lucide-react";
 import { Logo } from "@/components/brand/logo";
 import { AccountMenu } from "@/components/layout/account-menu";
 import { HeaderSearch } from "@/components/search/header-search";
 import { CategoryNav, CategoryNavFallback } from "@/components/layout/category-nav";
 import { siteConfig } from "@/config/site";
 import { getHeaderAccount, type HeaderAccount } from "@/server/auth/account";
+import { scheduleEmailDelivery } from "@/server/notifications/delivery";
+import { getUnreadCount } from "@/server/notifications/queries";
 import { cn } from "@/shared/utils";
 
 type SiteHeaderProps = {
@@ -20,7 +22,10 @@ type SiteHeaderProps = {
 /** The one header for the whole site, public pages and dashboard alike. Knows who is signed in. */
 export async function SiteHeader(props: SiteHeaderProps) {
   const account = await getHeaderAccount();
-  return <SiteHeaderView {...props} account={account} />;
+  const unread = account ? await getUnreadCount() : 0;
+  // Emails waiting in the outbox go out after this response (throttled).
+  scheduleEmailDelivery();
+  return <SiteHeaderView {...props} account={account} unread={unread} />;
 }
 
 /**
@@ -35,8 +40,9 @@ export async function SiteHeader(props: SiteHeaderProps) {
 export function SiteHeaderView({
   className,
   account,
+  unread = 0,
   showCategories = true,
-}: SiteHeaderProps & { account: HeaderAccount | null }) {
+}: SiteHeaderProps & { account: HeaderAccount | null; unread?: number }) {
   const isMember = Boolean(account?.organizations.length);
   const listHref = isMember ? `/dashboard/listings/new?org=${account!.organizations[0].id}` : "/list-property";
   const savedHref = account ? "/dashboard#favourites" : "/sign-in?next=%2Fdashboard";
@@ -61,6 +67,20 @@ export function SiteHeaderView({
         <HeaderSearch className="hidden flex-1 lg:flex" id="header-q" />
 
         <div className="ml-auto flex shrink-0 items-center gap-2 lg:gap-4">
+          {account && (
+            <Link
+              href="/dashboard/notifications"
+              aria-label={unread ? `Notifications, ${unread} unread` : "Notifications"}
+              className="relative grid size-10 place-items-center rounded-full border bg-card transition-colors hover:border-primary"
+            >
+              <Bell className="size-5 text-primary-ink" aria-hidden="true" />
+              {unread > 0 && (
+                <span className="absolute -right-1 -top-1 grid min-w-5 place-items-center rounded-full bg-destructive px-1 text-[0.65rem] font-bold leading-5 text-destructive-foreground">
+                  {unread > 99 ? "99+" : unread}
+                </span>
+              )}
+            </Link>
+          )}
           {account ? (
             <AccountMenu account={account} />
           ) : (

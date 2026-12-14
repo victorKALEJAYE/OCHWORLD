@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient } from "@/server/db/server";
 import { enquirySchema } from "@/shared/validation/enquiry";
+import { scheduleEmailDelivery } from "@/server/notifications/delivery";
 
 export type EnquiryState =
   | { status: "idle" }
@@ -44,6 +45,8 @@ export async function sendEnquiry(_prev: EnquiryState, formData: FormData): Prom
     console.error("sendEnquiry failed", error);
     return { status: "error", message: "We couldn't send your message. Please try again in a moment." };
   }
+  // The listing's team is emailed about the new enquiry (migration 23).
+  scheduleEmailDelivery();
   return { status: "success" };
 }
 

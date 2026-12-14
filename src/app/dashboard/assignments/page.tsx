@@ -1,0 +1,73 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { CalendarCheck } from "lucide-react";
+import { DashboardPageHeader } from "@/components/dashboard/page-header";
+import { EmptyState } from "@/components/feedback/empty-state";
+import { ErrorState } from "@/components/feedback/error-state";
+import { InspectionStatusBadge } from "@/components/inspections/status-badge";
+import { requireOnboardedAccount } from "@/server/auth/account";
+import { getMyAssignments } from "@/server/inspections/queries";
+import { formatInspectionDay, formatInspectionTime } from "@/shared/inspections/format";
+import type { InspectionBooking } from "@/shared/inspections/types";
+
+export const metadata: Metadata = { title: "My assignments" };
+
+/** For OCHWORLD property assistants: the inspections they are showing, soonest first. */
+export default async function AssignmentsPage() {
+  const account = await requireOnboardedAccount("/dashboard/assignments");
+  let bookings: InspectionBooking[] | null = null;
+  let failed = false;
+  try {
+    bookings = await getMyAssignments(account.userId);
+  } catch (error) {
+    console.error(error);
+    failed = true;
+  }
+  if (!failed && !bookings) notFound();
+
+  return (
+    <>
+      <DashboardPageHeader
+        eyebrow="Property assistant"
+        title="My assignments"
+        description="Inspections you are showing. Call the customer if anything changes; trips are under Transport."
+      />
+      {failed || !bookings ? (
+        <ErrorState className="bg-background" />
+      ) : bookings.length === 0 ? (
+        <EmptyState icon={CalendarCheck} title="No inspections assigned" description="New ones appear here and you'll get a notification." className="bg-background" />
+      ) : (
+        <ul className="divide-y rounded-lg border bg-background shadow-card">
+          {bookings.map((b) => (
+            <li key={b.id} className="space-y-1 p-4">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="font-semibold">
+                  {formatInspectionDay(b.startsAt.slice(0, 10))} · {formatInspectionTime(b.startsAt)}–{formatInspectionTime(b.endsAt)}
+                </span>
+                <InspectionStatusBadge status={b.status} />
+              </div>
+              <p className="text-sm">
+                <Link href={`/dashboard/inspections/${b.id}`} className="font-semibold hover:underline">
+                  {b.property?.title ?? "Property removed"}
+                </Link>
+                <span className="text-muted-foreground">
+                  {b.property?.address ? ` · ${b.property.address}` : ""}
+                  {b.property?.district ? ` · ${b.property.district}` : ""}
+                </span>
+              </p>
+              <p className="text-sm text-muted-foreground">
+                {b.contactName},{" "}
+                <a href={`tel:${b.contactPhone}`} className="underline">
+                  {b.contactPhone}
+                </a>{" "}
+                · {b.type?.name} · {b.reference}
+                {b.needsTransport && " · transport: see Transport"}
+              </p>
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
+  );
+}
