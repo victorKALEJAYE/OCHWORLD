@@ -1,4 +1,5 @@
 import { HomeSection } from "@/components/home/section-frame";
+import { ShownTracker } from "@/components/home/shown-tracker";
 import { PropertyGrid } from "@/components/property/property-grid";
 import { PropertyGridSkeleton } from "@/components/property/property-card-skeleton";
 import { propertiesHref } from "@/shared/properties/filters";
@@ -30,6 +31,7 @@ export async function HomesForRent() {
   return (
     <RentShell>
       <PropertyGrid properties={properties} favouriteIds={favouriteIds} layout="home" />
+      <ShownTracker ids={properties.map((p) => p.id)} />
     </RentShell>
   );
 }

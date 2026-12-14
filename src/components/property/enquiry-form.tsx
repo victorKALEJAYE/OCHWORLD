@@ -1,12 +1,14 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useEffect } from "react";
 import { CheckCircle2, Loader2 } from "lucide-react";
 import { FormAlert } from "@/components/auth/form-alert";
 import { FormField } from "@/components/auth/form-field";
 import { Button } from "@/components/ui/button";
 import { Input, fieldClasses } from "@/components/ui/input";
 import { sendEnquiry, type EnquiryState } from "@/server/properties/actions";
+import { noteAction, searchOutcomeFor } from "@/client/preferences";
+import { recordSearchOutcome } from "@/server/discovery/actions";
 import { cn } from "@/shared/utils";
 
 type EnquiryFormProps = {
@@ -24,6 +26,16 @@ type EnquiryFormProps = {
  */
 export function EnquiryForm({ propertyId, propertyTitle, defaultName, defaultEmail }: EnquiryFormProps) {
   const [state, formAction, pending] = useActionState<EnquiryState, FormData>(sendEnquiry, { status: "idle" });
+
+  // A sent enquiry teaches this browser's taste and, if the listing came from
+  // the last search, counts as that search's outcome.
+  const sent = state.status === "success";
+  useEffect(() => {
+    if (!sent) return;
+    noteAction(propertyId, "enquiry");
+    const outcome = searchOutcomeFor(propertyId, "enquiry");
+    if (outcome) void recordSearchOutcome(outcome).catch(() => undefined);
+  }, [sent, propertyId]);
 
   if (state.status === "success") {
     return (

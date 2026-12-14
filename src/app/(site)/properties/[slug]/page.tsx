@@ -48,7 +48,15 @@ export default async function PropertyPage({ params }: Props) {
 
   return (
     <>
-      <PropertyViewTracker propertyId={property.id} />
+      <PropertyViewTracker
+        propertyId={property.id}
+        facts={{
+          district: property.districtSlug,
+          propertyType: property.propertyType,
+          listingType: property.listingType,
+          price: property.price,
+        }}
+      />
       <PropertyDetailView
         property={property}
         similar={similar}

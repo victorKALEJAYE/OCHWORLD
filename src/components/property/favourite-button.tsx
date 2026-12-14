@@ -4,6 +4,8 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Heart } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { noteAction, searchOutcomeFor } from "@/client/preferences";
+import { recordSearchOutcome } from "@/server/discovery/actions";
 import { setFavourite } from "@/server/properties/actions";
 import { cn } from "@/shared/utils";
 
@@ -37,6 +39,11 @@ export function FavouriteButton({ propertyId, initialFavourite, variant = "icon"
       const result = await setFavourite(propertyId, next);
       if (result.status === "ok") {
         setMessage(next ? "Added to favourites" : "Removed from favourites");
+        if (next) {
+          noteAction(propertyId, "save");
+          const outcome = searchOutcomeFor(propertyId, "save");
+          if (outcome) void recordSearchOutcome(outcome).catch(() => undefined);
+        }
         return;
       }
       setFavouriteState(!next);

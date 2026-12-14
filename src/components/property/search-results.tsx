@@ -8,13 +8,15 @@ import { Button } from "@/components/ui/button";
 import { pluralize } from "@/shared/format";
 import { PAGE_SIZE } from "@/shared/properties/constants";
 import { hasActiveFilters, propertiesHref, type PropertyFilters } from "@/shared/properties/filters";
-import { getFavouriteIds, searchProperties, type SearchResult } from "@/server/properties/queries";
+import { SearchTracker } from "@/components/search/search-tracker";
+import { getFavouriteIds, type SearchResult } from "@/server/properties/queries";
+import { findListings, type ListingSearch } from "@/server/search/service";
 
 /** Fetches and renders results. Wrapped in <Suspense> by the page, keyed by the filters. */
 export async function SearchResults({ filters }: { filters: PropertyFilters }) {
-  let result: SearchResult;
+  let result: ListingSearch;
   try {
-    result = await searchProperties(filters);
+    result = await findListings(filters);
   } catch (error) {
     console.error(error);
     return (
@@ -28,7 +30,31 @@ export async function SearchResults({ filters }: { filters: PropertyFilters }) {
     );
   }
   const favouriteIds = await getFavouriteIds(result.items.map((p) => p.id));
-  return <SearchResultsView result={result} filters={filters} favouriteIds={favouriteIds} />;
+  return (
+    <>
+      <SearchResultsView result={result} filters={filters} favouriteIds={favouriteIds} />
+      {result.items.length > 0 && (
+        <SearchTracker
+          search={{ district: filters.district, type: filters.type, listing: filters.listing, minPrice: filters.minPrice, maxPrice: filters.maxPrice }}
+          filters={{
+            listing: filters.listing,
+            category: filters.category,
+            type: filters.type,
+            district: filters.district,
+            period: filters.period,
+            minPrice: filters.minPrice,
+            maxPrice: filters.maxPrice,
+            beds: filters.beds,
+            hasText: !!filters.q,
+          }}
+          sort={result.sort}
+          ids={result.ids}
+          offset={result.offset}
+          rankingVersion={result.rankingVersion}
+        />
+      )}
+    </>
+  );
 }
 
 export function SearchResultsView({
@@ -36,7 +62,7 @@ export function SearchResultsView({
   filters,
   favouriteIds,
 }: {
-  result: SearchResult;
+  result: SearchResult & { sort?: ListingSearch["sort"]; capped?: boolean };
   filters: PropertyFilters;
   favouriteIds?: ReadonlySet<string>;
 }) {
@@ -73,6 +99,8 @@ export function SearchResultsView({
         {result.pageCount > 1
           ? `Showing ${first + 1}–${first + result.items.length} of ${pluralize(result.total, "property", "properties")}`
           : pluralize(result.total, "property", "properties")}
+        {result.capped && " (best matches among the newest 500)"}
+        {result.sort && result.sort !== filters.sort && " · newest first"}
       </p>
       <PropertyGrid properties={result.items} favouriteIds={favouriteIds} />
       <Pagination filters={filters} pageCount={result.pageCount} />

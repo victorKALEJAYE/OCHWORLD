@@ -39,6 +39,8 @@ export type RankingContext = {
   /** Phase 4: soft preferences and personal affinity, 0–1 per listing id. */
   preference?: ReadonlyMap<string, number>;
   affinity?: ReadonlyMap<string, number>;
+  /** Homepage only: listings already shown this session, pushed down a little. */
+  seen?: ReadonlySet<string>;
 };
 
 export type Components = { [K in keyof Weights]: number | null };
@@ -87,11 +89,11 @@ export function rankCandidates(candidates: Candidate[], context: RankingContext,
     const quality = qualityScore(c);
     const components: Components = {
       location: context.areaRelevance ? (context.areaRelevance.get(c.district) ?? null) : null,
-      preference: context.preference ? (context.preference.get(c.id) ?? 0) : null,
+      preference: context.preference ? (context.preference.get(c.id) ?? null) : null,
       quality,
       freshness: freshnessScore(c, context.now, settings.freshnessDays),
       engagement: engagementScore(c, quality),
-      affinity: context.affinity ? (context.affinity.get(c.id) ?? 0) : null,
+      affinity: context.affinity ? (context.affinity.get(c.id) ?? null) : null,
     };
     let sum = 0;
     let weight = 0;
@@ -102,7 +104,7 @@ export function rankCandidates(candidates: Candidate[], context: RankingContext,
       weight += settings.weights[key];
     }
     const base = weight > 0 ? sum / weight : 0;
-    const score = base * settings.trust[c.trust];
+    const score = base * settings.trust[c.trust] * (context.seen?.has(c.id) ? settings.seenMultiplier : 1);
     return { id: c.id, score, components, reasons: reasonsFor(c, components, context), publishedAt: c.publishedAt ?? "" };
   });
   ranked.sort((a, b) => b.score - a.score || b.publishedAt.localeCompare(a.publishedAt) || a.id.localeCompare(b.id));
@@ -112,6 +114,7 @@ export function rankCandidates(candidates: Candidate[], context: RankingContext,
 function reasonsFor(c: Candidate, k: Components, context: RankingContext): string[] {
   const reasons: string[] = [];
   if (k.location !== null && k.location >= 0.6) reasons.push(context.originName ? `Close to ${context.originName}` : "Close to your area");
+  if ((k.preference ?? 0) >= 0.7 || (k.affinity ?? 0) >= 0.7) reasons.push("Like homes you've looked at");
   if (c.trust === "verified") reasons.push("Verified agency or landlord");
   if (c.photoCount >= RANKING_DEFAULTS.quality.fullPhotos) reasons.push("Plenty of photos");
   if (k.freshness !== null && k.freshness >= 0.8) reasons.push("Newly listed");

@@ -36,6 +36,7 @@ export const SALE_PRICE_STEPS = [20_000_000, 50_000_000, 100_000_000, 200_000_00
 export const RENT_PRICE_STEPS = [1_000_000, 2_500_000, 5_000_000, 10_000_000, 20_000_000, 50_000_000];
 
 export const SORT_OPTIONS = [
+  { value: "best", label: "Best match" },
   { value: "newest", label: "Newest first" },
   { value: "price_asc", label: "Price: low to high" },
   { value: "price_desc", label: "Price: high to low" },

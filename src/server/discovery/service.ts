@@ -2,11 +2,12 @@ import { cache } from "react";
 import { cookies } from "next/headers";
 import { diversify, fillSections } from "@/algorithms/discovery";
 import { areaRelevance, type TimeOfDay } from "@/algorithms/location";
-import { rankCandidates, type Candidate } from "@/algorithms/ranking";
+import { decodeProfile, emptyProfile, mergeTastes, tasteMatch, type Profile } from "@/algorithms/preferences";
+import { rankCandidates, type Candidate, type RankingContext } from "@/algorithms/ranking";
 import { getPropertyCardsByIds } from "@/server/properties/queries";
 import type { PropertyCardData } from "@/shared/properties/types";
-import { AREA_COOKIE, areaChoiceSchema } from "@/shared/validation/discovery";
-import { getAreas, getCandidates, getDiscoverySettings, getTravelTimes, type AreaInfo } from "./queries";
+import { AREA_COOKIE, PROFILE_COOKIE, SEEN_COOKIE, areaChoiceSchema } from "@/shared/validation/discovery";
+import { getAccountTaste, getAreas, getCandidates, getDiscoverySettings, getTravelTimes, type AreaInfo } from "./queries";
 
 /** The visitor's chosen area, if the cookie names a real one. */
 export const getChosenArea = cache(async (): Promise<AreaInfo | null> => {
@@ -25,6 +26,44 @@ export function timeOfDay(now: Date): TimeOfDay {
   return weekday && ((hour >= 7 && hour < 10) || (hour >= 16 && hour < 19)) ? "peak" : "off_peak";
 }
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+/**
+ * What this visitor's browser has learned (cookie hint, read and discarded),
+ * merged with the signed-in account's aggregates, plus homepage ids already
+ * shown this session.
+ */
+export const getVisitorSignals = cache(async (): Promise<{ profile: Profile; seen: Set<string> }> => {
+  const store = await cookies();
+  const raw = store.get(PROFILE_COOKIE)?.value;
+  const browser = decodeProfile(raw ? safeDecode(raw) : null) ?? emptyProfile();
+  const account = await getAccountTaste().catch(() => null);
+  const seen = new Set((store.get(SEEN_COOKIE)?.value ?? "").split(".").filter((id) => UUID.test(id)).slice(0, 24));
+  return { profile: account ? { ...browser, affinity: mergeTastes(browser.affinity, account) } : browser, seen };
+});
+
+function safeDecode(value: string) {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return null;
+  }
+}
+
+/** Preference and affinity scores for each candidate, when the profile has enough to go on. */
+export function personalScores(candidates: Candidate[], profile: Profile): Pick<RankingContext, "preference" | "affinity"> {
+  const facts = (c: Candidate) => ({ district: c.district, propertyType: c.propertyType, listingType: c.listingType, price: c.price });
+  const scores = (taste: Profile["intent"]) => {
+    const out = new Map<string, number>();
+    for (const c of candidates) {
+      const m = tasteMatch(facts(c), taste);
+      if (m !== null) out.set(c.id, m);
+    }
+    return out.size ? out : undefined;
+  };
+  return { preference: scores(profile.intent), affinity: scores(profile.affinity) };
+}
+
 export type HomeDiscovery = {
   featured: PropertyCardData[];
   forRent: PropertyCardData[];
@@ -41,7 +80,12 @@ const isRentHome = (c: Candidate) => c.listingType === "rent" && c.category === 
  * newest-first rows.
  */
 export const getHomeDiscovery = cache(async (): Promise<HomeDiscovery | null> => {
-  const [candidates, settings, area] = await Promise.all([getCandidates(), getDiscoverySettings(), getChosenArea()]);
+  const [candidates, settings, area, visitor] = await Promise.all([
+    getCandidates(),
+    getDiscoverySettings(),
+    getChosenArea(),
+    getVisitorSignals(),
+  ]);
   if (!candidates) return null;
 
   const now = new Date();
@@ -51,7 +95,11 @@ export const getHomeDiscovery = cache(async (): Promise<HomeDiscovery | null> =>
     relevance = new Map(areaRelevance(area.slug, areas, travel, { at: timeOfDay(now) }).map((r) => [r.slug, r.relevance]));
   }
 
-  const ranked = rankCandidates(candidates, { now, areaRelevance: relevance, originName: area?.name }, settings.ranking);
+  const ranked = rankCandidates(
+    candidates,
+    { now, areaRelevance: relevance, originName: area?.name, seen: visitor.seen, ...personalScores(candidates, visitor.profile) },
+    settings.ranking
+  );
   const byId = new Map(candidates.map((c) => [c.id, c]));
   const ordered = diversify(
     ranked.map((r) => byId.get(r.id)!),

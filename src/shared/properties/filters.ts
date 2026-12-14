@@ -72,7 +72,7 @@ export function parsePropertyFilters(params: RawParams): PropertyFilters {
     minPrice: pick(fields.minPrice, params.minPrice),
     maxPrice: pick(fields.maxPrice, params.maxPrice),
     beds: pick(fields.beds, params.beds),
-    sort: pick(fields.sort, params.sort) ?? "newest",
+    sort: pick(fields.sort, params.sort) ?? "best",
     page: pick(fields.page, params.page) ?? 1,
   };
 
@@ -94,7 +94,7 @@ export function propertiesHref(filters: Partial<PropertyFilters>) {
   const params = new URLSearchParams();
   for (const [key, value] of Object.entries(filters)) {
     if (value === undefined || value === "") continue;
-    if (key === "sort" && value === "newest") continue;
+    if (key === "sort" && value === "best") continue;
     if (key === "page" && value === 1) continue;
     params.set(key, String(value));
   }

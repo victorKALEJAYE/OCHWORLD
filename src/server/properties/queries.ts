@@ -137,53 +137,70 @@ export async function getPropertyCardsByIds(ids: string[]): Promise<Map<string, 
   return new Map(data.map((row) => [row.id, toPropertyCard(row)]));
 }
 
-/** Filtered, sorted, paginated search for /properties. */
-export async function searchProperties(filters: PropertyFilters): Promise<SearchResult> {
-  const supabase = await createClient();
-  const empty: SearchResult = { items: [], total: 0, page: filters.page, pageCount: 0 };
+/** Filter values resolved from URL slugs to ids, or null when nothing can match. */
+type ResolvedFilters = { textSearch?: string; district?: number; organization?: string; ownerIds?: string[] };
 
+async function resolveFilters(filters: PropertyFilters): Promise<ResolvedFilters | null> {
   // Area names, types, bedrooms and budgets in the text were already turned
   // into filters by the search page (server/search/service.ts); what is left is
   // searched as words.
   const textSearch = filters.q ? sanitizeSearchText(filters.q) || undefined : undefined;
-  const districtSlug = filters.district;
-
   // Filters arrive as slugs (readable URLs); the table stores ids.
   const [districtId, organizationId, ownerIds] = await Promise.all([
-    districtSlug ? idForSlug("districts", districtSlug) : undefined,
+    filters.district ? idForSlug("districts", filters.district) : undefined,
     filters.agency ? idForSlug("organizations", filters.agency) : undefined,
     filters.owner ? organizationIdsOfType(filters.owner) : undefined,
   ]);
-  if (districtId === null || organizationId === null) return empty; // unknown slug: nothing matches
-  if (ownerIds && ownerIds.length === 0) return empty;
+  if (districtId === null || organizationId === null) return null; // unknown slug: nothing matches
+  if (ownerIds && ownerIds.length === 0) return null;
+  return { textSearch, district: districtId ?? undefined, organization: organizationId ?? undefined, ownerIds };
+}
+
+/** The query-builder methods the listing filters use. */
+interface Filterable<T> {
+  eq(column: string, value: string | number | boolean): T;
+  in(column: string, values: string[]): T;
+  gte(column: string, value: number): T;
+  lte(column: string, value: number): T;
+  or(filters: string): T;
+}
+
+/** Applies the hard filters (the same for every sort). */
+function applyFilters<T extends Filterable<T>>(query: T, filters: PropertyFilters, r: ResolvedFilters, textMatch: "indexed" | "contains"): T {
+  let q = query.eq("status", "published");
+  if (filters.listing) q = q.eq("listing_type", filters.listing);
+  if (filters.category) q = q.eq("category", filters.category);
+  if (filters.type) q = q.eq("property_type", filters.type);
+  if (r.district !== undefined) q = q.eq("district_id", r.district);
+  if (r.organization !== undefined) q = q.eq("organization_id", r.organization);
+  if (r.ownerIds) q = q.in("organization_id", r.ownerIds);
+  if (filters.period) q = q.eq("rent_period", filters.period);
+  if (filters.minPrice) q = q.gte("price", filters.minPrice);
+  if (filters.maxPrice) q = q.lte("price", filters.maxPrice);
+  if (filters.beds) q = q.gte("bedrooms", filters.beds);
+  if (r.textSearch) {
+    // Quoted values so spaces and full stops in the text can't change the filter.
+    const like = `"%${r.textSearch}%"`;
+    q =
+      textMatch === "indexed"
+        ? // Whole words anywhere (full-text index), or part of the title (trigram index).
+          q.or(`search_document.wfts(simple)."${r.textSearch}",title.ilike.${like}`)
+        : q.or(`title.ilike.${like},address.ilike.${like},description.ilike.${like}`);
+  }
+  return q;
+}
+
+/** Filtered, sorted, paginated search for /properties (newest or price order). */
+export async function searchProperties(filters: PropertyFilters): Promise<SearchResult> {
+  const supabase = await createClient();
+  const empty: SearchResult = { items: [], total: 0, page: filters.page, pageCount: 0 };
+  const resolved = await resolveFilters(filters);
+  if (!resolved) return empty;
 
   const from = (filters.page - 1) * PAGE_SIZE;
-  const district = districtId ?? undefined;
-  const organization = organizationId ?? undefined;
 
   function run(textMatch: "indexed" | "contains") {
-    let query = supabase.from("properties").select(CARD_COLUMNS, { count: "exact" }).eq("status", "published");
-
-    if (filters.listing) query = query.eq("listing_type", filters.listing);
-    if (filters.category) query = query.eq("category", filters.category);
-    if (filters.type) query = query.eq("property_type", filters.type);
-    if (district !== undefined) query = query.eq("district_id", district);
-    if (organization !== undefined) query = query.eq("organization_id", organization);
-    if (ownerIds) query = query.in("organization_id", ownerIds);
-    if (filters.period) query = query.eq("rent_period", filters.period);
-    if (filters.minPrice) query = query.gte("price", filters.minPrice);
-    if (filters.maxPrice) query = query.lte("price", filters.maxPrice);
-    if (filters.beds) query = query.gte("bedrooms", filters.beds);
-    if (textSearch) {
-      // Quoted values so spaces and full stops in the text can't change the filter.
-      const like = `"%${textSearch}%"`;
-      query =
-        textMatch === "indexed"
-          ? // Whole words anywhere (full-text index), or part of the title (trigram index).
-            query.or(`search_document.wfts(simple)."${textSearch}",title.ilike.${like}`)
-          : query.or(`title.ilike.${like},address.ilike.${like},description.ilike.${like}`);
-    }
-
+    let query = applyFilters(supabase.from("properties").select(CARD_COLUMNS, { count: "exact" }), filters, resolved!, textMatch);
     query =
       filters.sort === "price_asc"
         ? query.order("price", { ascending: true })
@@ -201,7 +218,7 @@ export async function searchProperties(filters: PropertyFilters): Promise<Search
   let { data, error, count } = await run("indexed");
   // 42703: the search index (migration 17) isn't in this database yet. Search
   // the slow way rather than failing, until the migration has been applied.
-  if (textSearch && error?.code === "42703") ({ data, error, count } = await run("contains"));
+  if (resolved.textSearch && error?.code === "42703") ({ data, error, count } = await run("contains"));
 
   // PGRST103: the requested page is past the last result (e.g. an old shared link).
   if (error?.code === "PGRST103") return empty;
@@ -214,6 +231,28 @@ export async function searchProperties(filters: PropertyFilters): Promise<Search
     page: filters.page,
     pageCount: Math.ceil(total / PAGE_SIZE),
   };
+}
+
+/** Most listings a ranked search considers (newest first). */
+export const RANKED_SEARCH_LIMIT = 500;
+
+/**
+ * Ids of listings matching the hard filters, newest first, at most
+ * RANKED_SEARCH_LIMIT: the candidates for a "Best match" search.
+ */
+export async function searchPropertyIds(filters: PropertyFilters): Promise<string[]> {
+  const supabase = await createClient();
+  const resolved = await resolveFilters(filters);
+  if (!resolved) return [];
+  const run = (textMatch: "indexed" | "contains") =>
+    applyFilters(supabase.from("properties").select("id"), filters, resolved, textMatch)
+      .order("published_at", { ascending: false })
+      .order("id")
+      .limit(RANKED_SEARCH_LIMIT);
+  let { data, error } = await run("indexed");
+  if (resolved.textSearch && error?.code === "42703") ({ data, error } = await run("contains"));
+  if (error || !data) throw new DataLoadError("properties", error);
+  return data.map((row) => row.id);
 }
 
 /** A published listing with photos and its organization, or null. */

@@ -138,6 +138,16 @@ area is a slug in the `ow_area` cookie; "use my location" picks the nearest
 area in the browser, so coordinates never reach the server. No advertising data
 is read (ADR-0003).
 
+**D13. Tastes are aggregates, learned mostly on the device.**
+`algorithms/preferences` turns searches (filters only) and viewed, saved or
+enquired listings into a few weights and a price centre. Guests' tastes live in
+the browser and reach the server as the `ow_prefs` cookie, which is read and
+discarded. Signed-in users also get `user_preferences`, recalculated in
+Postgres from their own saves and enquiries. "Reset recommendations" clears
+both. `/properties` defaults to "Best match", ranked by the same engine (no
+seen-penalty). `search_events` records only searches that led to a click,
+save or enquiry: filters, position and ranking version, with no user or text.
+
 ## 4. Code layout
 
 ```

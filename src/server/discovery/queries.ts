@@ -1,6 +1,7 @@
 import { cache } from "react";
 import { DISCOVERY_DEFAULTS, type DiversityRules } from "@/algorithms/discovery";
 import type { Area, TravelTime } from "@/algorithms/location";
+import type { Taste } from "@/algorithms/preferences";
 import { RANKING_DEFAULTS, type Candidate, type RankingSettings } from "@/algorithms/ranking";
 import { DISTRICT_PROFILES } from "@/content/explore/districts";
 import { DataLoadError } from "@/server/db/errors";
@@ -38,6 +39,7 @@ export const getDiscoverySettings = cache(async (): Promise<DiscoverySettings> =
         unverified: n(data.unverified_multiplier, RANKING_DEFAULTS.trust.unverified),
       },
       freshnessDays: n(data.freshness_days, RANKING_DEFAULTS.freshnessDays),
+      seenMultiplier: n(data.seen_multiplier, RANKING_DEFAULTS.seenMultiplier),
     },
     diversity: {
       maxPerOrganization: n(data.max_per_organization, DISCOVERY_DEFAULTS.maxPerOrganization),
@@ -90,6 +92,48 @@ export const getTravelTimes = cache(async (): Promise<TravelTime[]> => {
   }));
 });
 
+type CandidateRow = {
+  id: string; organization_id: string; district: string; listing_type: Candidate["listingType"];
+  category: Candidate["category"]; property_type: string; price: number; bedrooms: number | null;
+  published_at: string | null; is_featured: boolean; photo_count: number; description_length: number;
+  has_address: boolean; has_area: boolean; feature_count: number; trust: Candidate["trust"];
+  views_30d: number; enquiries_30d: number; saves_30d: number;
+};
+
+const toCandidate = (r: CandidateRow): Candidate => ({
+  id: r.id,
+  organizationId: r.organization_id,
+  district: r.district,
+  listingType: r.listing_type,
+  category: r.category,
+  propertyType: r.property_type,
+  price: Number(r.price),
+  bedrooms: r.bedrooms,
+  publishedAt: r.published_at,
+  isFeatured: r.is_featured,
+  photoCount: r.photo_count,
+  descriptionLength: r.description_length,
+  hasAddress: r.has_address,
+  hasArea: r.has_area,
+  featureCount: r.feature_count,
+  trust: r.trust,
+  views30d: r.views_30d,
+  enquiries30d: r.enquiries_30d,
+  saves30d: r.saves_30d,
+});
+
+/** Ranking signals for the given listings (published only). Null if migration 19 isn't applied. */
+export async function getRankingSignals(ids: string[]): Promise<Candidate[] | null> {
+  if (ids.length === 0) return [];
+  const db = untyped(await createClient());
+  const { data, error } = await db.rpc("ranking_signals", { p_ids: ids.slice(0, 500) });
+  if (error) {
+    if (NOT_YET.has(error.code)) return null;
+    throw new DataLoadError("ranking signals", error);
+  }
+  return (data as CandidateRow[]).map(toCandidate);
+}
+
 export type CandidateFilters = {
   listing?: "sale" | "rent";
   category?: "residential" | "commercial" | "land";
@@ -110,32 +154,41 @@ export async function getCandidates(filters: CandidateFilters = {}): Promise<Can
     if (NOT_YET.has(error.code)) return null;
     throw new DataLoadError("discovery candidates", error);
   }
-  type Row = {
-    id: string; organization_id: string; district: string; listing_type: Candidate["listingType"];
-    category: Candidate["category"]; property_type: string; price: number; bedrooms: number | null;
-    published_at: string | null; is_featured: boolean; photo_count: number; description_length: number;
-    has_address: boolean; has_area: boolean; feature_count: number; trust: Candidate["trust"];
-    views_30d: number; enquiries_30d: number; saves_30d: number;
-  };
-  return (data as Row[]).map((r) => ({
-    id: r.id,
-    organizationId: r.organization_id,
-    district: r.district,
-    listingType: r.listing_type,
-    category: r.category,
-    propertyType: r.property_type,
-    price: Number(r.price),
-    bedrooms: r.bedrooms,
-    publishedAt: r.published_at,
-    isFeatured: r.is_featured,
-    photoCount: r.photo_count,
-    descriptionLength: r.description_length,
-    hasAddress: r.has_address,
-    hasArea: r.has_area,
-    featureCount: r.feature_count,
-    trust: r.trust,
-    views30d: r.views_30d,
-    enquiries30d: r.enquiries_30d,
-    saves30d: r.saves_30d,
-  }));
+  return (data as CandidateRow[]).map(toCandidate);
 }
+
+/**
+ * The signed-in user's aggregate taste (user_preferences), recalculated from
+ * their saves and enquiries when older than an hour. Null for guests or when
+ * the database lacks migration 19.
+ */
+export const getAccountTaste = cache(async (): Promise<Taste | null> => {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return null;
+  const db = untyped(supabase);
+  type Row = { districts: Record<string, number>; property_types: Record<string, number>; listing_types: Record<string, number>; log_price: number | null; signal_weight: number; updated_at: string };
+  const { data: stored, error } = await db.from("user_preferences").select("*").maybeSingle();
+  if (error) {
+    if (!NOT_YET.has(error.code)) console.error(new DataLoadError("account preferences", error));
+    return null;
+  }
+  let row = stored as Row | null;
+  if (!row || Date.now() - new Date(row.updated_at).getTime() > 60 * 60 * 1000) {
+    const refreshed = await db.rpc("refresh_my_preferences");
+    if (refreshed.error) {
+      if (!NOT_YET.has(refreshed.error.code)) console.error(new DataLoadError("account preferences", refreshed.error));
+    } else row = refreshed.data as Row;
+  }
+  if (!row) return null;
+  const nums = (m: Record<string, number>) => Object.fromEntries(Object.entries(m ?? {}).map(([k, v]) => [k, Number(v)]));
+  return {
+    districts: nums(row.districts),
+    types: nums(row.property_types),
+    listing: nums(row.listing_types),
+    logPrice: row.log_price === null ? null : Number(row.log_price),
+    weight: Number(row.signal_weight),
+  };
+});

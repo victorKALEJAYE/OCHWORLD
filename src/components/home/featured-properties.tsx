@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Building2 } from "lucide-react";
 import { HomeSection } from "@/components/home/section-frame";
+import { ShownTracker } from "@/components/home/shown-tracker";
 import { EmptyState } from "@/components/feedback/empty-state";
 import { ErrorState } from "@/components/feedback/error-state";
 import { PropertyGrid } from "@/components/property/property-grid";
@@ -52,7 +53,10 @@ export function FeaturedPropertiesView({
   return (
     <FeaturedShell>
       {properties.length > 0 ? (
-        <PropertyGrid properties={properties} favouriteIds={favouriteIds} layout="home" />
+        <>
+          <PropertyGrid properties={properties} favouriteIds={favouriteIds} layout="home" />
+          <ShownTracker ids={properties.map((p) => p.id)} />
+        </>
       ) : (
         <EmptyState
           icon={Building2}

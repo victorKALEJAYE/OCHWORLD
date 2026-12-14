@@ -16,6 +16,8 @@ export const RANKING_DEFAULTS = {
   /** Applied after the weighted sum, so trust can't be bought back with other points. */
   trust: { verified: 1, legacy: 0.9, unverified: 0.8 },
   freshnessDays: 30,
+  /** Homepage seen-penalty: listings already shown this session are multiplied by this. */
+  seenMultiplier: 0.7,
   /** Engagement: Bayesian prior of 3 enquiries per 100 views; a 15 % rate scores 1. */
   engagement: { priorEnquiries: 3, priorViews: 100, fullRate: 0.15, saveWeight: 0.5, minQuality: 0.5, belowQualityScore: 0.2 },
   /** Listing quality: what a complete listing looks like. */
@@ -30,4 +32,5 @@ export type RankingSettings = {
   weights: Weights;
   trust: Record<Trust, number>;
   freshnessDays: number;
+  seenMultiplier: number;
 };

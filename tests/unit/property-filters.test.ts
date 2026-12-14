@@ -3,9 +3,9 @@ import assert from "node:assert/strict";
 import { hasActiveFilters, parsePropertyFilters, propertiesHref, sanitizeSearchText, slugifyText } from "@/shared/properties/filters";
 
 describe("parsePropertyFilters", () => {
-  it("defaults to newest, page 1, no filters", () => {
+  it("defaults to best match, page 1, no filters", () => {
     const f = parsePropertyFilters({});
-    assert.equal(f.sort, "newest");
+    assert.equal(f.sort, "best");
     assert.equal(f.page, 1);
     assert.equal(hasActiveFilters(f), false);
   });
@@ -27,7 +27,7 @@ describe("parsePropertyFilters", () => {
     assert.equal(f.district, undefined);
     assert.equal(f.beds, undefined);
     assert.equal(f.page, 1);
-    assert.equal(f.sort, "newest");
+    assert.equal(f.sort, "best");
   });
 
   it("uses the first value when a parameter repeats", () => {
@@ -43,7 +43,8 @@ describe("parsePropertyFilters", () => {
 
 describe("propertiesHref", () => {
   it("leaves out defaults so URLs stay short", () => {
-    assert.equal(propertiesHref({ sort: "newest", page: 1 }), "/properties");
+    assert.equal(propertiesHref({ sort: "best", page: 1 }), "/properties");
+    assert.equal(propertiesHref({ sort: "newest", page: 1 }), "/properties?sort=newest");
   });
 
   it("round-trips through the parser", () => {

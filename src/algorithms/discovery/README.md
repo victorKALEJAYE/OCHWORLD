@@ -15,4 +15,4 @@
 - Sections fill in order, so an earlier section wins a listing both would show.
 - **Deterministic:** no randomness.
 
-**Planned (Phase 4):** a penalty for listings already seen this session.
+The seen-penalty for listings already shown this session is applied in `algorithms/ranking` (homepage only).
