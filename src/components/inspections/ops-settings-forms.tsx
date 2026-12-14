@@ -79,7 +79,6 @@ export function SettingsForm({ settings: s }: { settings: InspectionSettings }) 
         <NumberField name="slot_step_minutes" label="Times offered every (minutes)" value={s.slotStepMinutes} min={5} max={240} />
         <NumberField name="travel_buffer_minutes" label="Travel between districts (minutes)" value={s.travelBufferMinutes} max={480} hint="Used when no exact drive time is set." />
         <NumberField name="same_district_travel_minutes" label="Travel within a district (minutes)" value={s.sameDistrictTravelMinutes} max={480} />
-        <NumberField name="transport_price" label="Transport price (₦)" value={s.transportPrice} />
         <NumberField name="transport_lead_minutes" label="Vehicle pickup drive (minutes)" value={s.transportLeadMinutes} max={480} />
         <NumberField name="transport_return_minutes" label="Vehicle return drive (minutes)" value={s.transportReturnMinutes} max={480} />
         <NumberField name="cancellation_cutoff_hours" label="Free changes until (hours before)" value={s.cancellationCutoffHours} max={336} />

@@ -11,8 +11,9 @@ export function inspectionErrorMessage(error: { message?: string; details?: stri
       if (detail === "closed" || detail === "outside_hours") return "We don't run inspections at that time.";
       return "Sorry, that time was just taken. Please pick another time.";
     case "transport_unavailable":
-      return "No vehicle is free at that time. Pick another time, or book without transport.";
+      return "Transport isn't available right now. Please book without transport, or contact us.";
     case "invalid_details":
+      if (detail === "too_many_passengers") return "That vehicle doesn't have enough seats. Choose a bigger one.";
       return "Please give your name, phone number and (for transport) a pickup place.";
     case "property_unavailable":
       return "This property is no longer available for inspections.";

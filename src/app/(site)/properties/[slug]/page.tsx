@@ -6,6 +6,7 @@ import { getViewer } from "@/server/auth/viewer";
 import { getDistrict, getDistrictRatings, type DistrictRatings } from "@/server/explore/queries";
 import { formatPrice } from "@/shared/format";
 import { getInspectionSettings, getInspectionTypes } from "@/server/inspections/queries";
+import { getTransportTypes } from "@/server/transport/queries";
 import { getFavouriteIds, getPropertyBySlug, getSimilarProperties, isPropertySaved } from "@/server/properties/queries";
 
 type Props = { params: Promise<{ slug: string }> };
@@ -39,8 +40,14 @@ export default async function PropertyPage({ params }: Props) {
       .then((d) => (d ? getDistrictRatings(d.id) : {}))
       .catch((): DistrictRatings => ({})),
     // Inspection booking: hidden (never an error) until it is set up.
-    Promise.all([getInspectionTypes(), getInspectionSettings()])
-      .then(([types, settings]) => ({ types, transportPrice: settings.transportPrice, holdMinutes: settings.holdMinutes, payLater: !settings.onlinePaymentRequired }))
+    Promise.all([getInspectionTypes(), getInspectionSettings(), getTransportTypes().catch(() => null)])
+      .then(([types, settings, transportTypes]) => ({
+        types,
+        // Before migration 22: one unnamed type at the old flat price.
+        transportTypes: transportTypes ?? [{ id: "", name: "Car", seats: 4, priceNaira: settings.transportPrice, isActive: true, sortOrder: 0 }],
+        holdMinutes: settings.holdMinutes,
+        payLater: !settings.onlinePaymentRequired,
+      }))
       .catch(() => null),
   ]);
 

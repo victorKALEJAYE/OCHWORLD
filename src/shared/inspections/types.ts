@@ -119,6 +119,7 @@ export const ATTENTION_LABELS: Record<string, string> = {
   paid_after_cancel: "Paid after cancelling: refund",
   refund_due: "Cancelled after paying: refund",
   late_cancellation_refund_check: "Cancelled inside the cut-off: decide on the refund",
+  transport_refund_due: "Transport couldn't be arranged after payment: refund the transport part",
 };
 
 export const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"] as const;

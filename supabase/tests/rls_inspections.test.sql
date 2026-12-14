@@ -119,11 +119,11 @@ do $$ begin
   perform pg_temp.check('the busy assistant cannot be double-booked on another property', false);
 exception when others then perform pg_temp.check('the busy assistant cannot be double-booked on another property', sqlerrm = 'slot_unavailable'); end $$;
 select pg_temp.check('customers only see their own bookings', (select count(*) from public.inspection_bookings) = 0);
-do $$ begin
-  perform public.hold_inspection((select v::uuid from ids where k = 'insp-test-two'), (select v::uuid from ids where k = 'type'),
-    pg_temp.at('12:00'), true, 'Pick me up at Jabi Lake Mall', 'Customer Two', '08030000002', gen_random_uuid());
-  perform pg_temp.check('transport cannot be booked with no free vehicle', false);
-exception when others then perform pg_temp.check('transport cannot be booked with no free vehicle', sqlerrm = 'transport_unavailable'); end $$;
+-- Since migration 22 a free company vehicle isn't needed: the team arranges the trip by hand.
+insert into ids select 'b2t', public.hold_inspection((select v::uuid from ids where k = 'insp-test-two'),
+  (select v::uuid from ids where k = 'type'), pg_temp.at('12:00'), true, 'Pick me up at Jabi Lake Mall', 'Customer Two', '08030000002', gen_random_uuid())::text;
+select pg_temp.check('transport can be booked with no free company vehicle',
+  (select vehicle_id is null and needs_transport from public.inspection_bookings where id = (select v::uuid from ids where k = 'b2t')));
 insert into ids select 'b2', public.hold_inspection((select v::uuid from ids where k = 'insp-test-two'),
   (select v::uuid from ids where k = 'type'), pg_temp.at('14:00'), false, null, 'Customer Two', '08030000002', gen_random_uuid())::text;
 reset role;

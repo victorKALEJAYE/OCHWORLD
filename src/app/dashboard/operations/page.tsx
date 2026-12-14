@@ -298,7 +298,7 @@ function BookingCard({
       </p>
       <p className="text-xs text-muted-foreground">
         {b.reference} · {b.contactName}, {b.contactPhone} · {b.type?.name} · {b.totalPrice === 0 ? "Free" : formatNaira(b.totalPrice)}
-        {b.needsTransport && ` · Transport: ${b.vehicle?.name ?? "no vehicle"} (pickup: ${b.pickupDetails})`}
+        {b.needsTransport && ` · Transport from ${b.pickupDetails}${b.vehicle ? ` (company vehicle: ${b.vehicle.name})` : ""}: see Transport`}
         {!compact && b.assistant && ` · Assistant: ${b.assistant.name}`}
       </p>
       {problems && <p className="text-xs font-semibold text-destructive">{problems.join("; ")}</p>}

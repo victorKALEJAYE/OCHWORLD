@@ -34,7 +34,7 @@ const settingsSchema = z.object({
   max_advance_days: int(1, 365),
   travel_buffer_minutes: int(0, 480),
   same_district_travel_minutes: int(0, 480),
-  transport_price: int(0, 10_000_000),
+  // transport_price is no longer used: each vehicle type has its own price (migration 22, Transport page).
   transport_lead_minutes: int(0, 480),
   transport_return_minutes: int(0, 480),
   cancellation_cutoff_hours: int(0, 336),

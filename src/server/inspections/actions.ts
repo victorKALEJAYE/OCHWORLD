@@ -69,6 +69,9 @@ const holdSchema = z
     startsAt: z.string().datetime({ offset: true }),
     needsTransport: z.boolean(),
     pickup: z.string().trim().max(300).optional(),
+    /** Empty before migration 22 (one flat-price type). */
+    transportTypeId: uuid.optional(),
+    passengers: z.number().int().min(1).max(60).optional(),
     contactName: z.string().trim().min(2, "Enter your name").max(100),
     contactPhone: z
       .string()
@@ -94,7 +97,7 @@ export async function holdInspection(input: HoldInput): Promise<{ ok: false; mes
   }
   const v = parsed.data;
   const db = untyped(await createClient());
-  const { data, error } = await db.rpc("hold_inspection", {
+  const args = {
     p_property: v.propertyId,
     p_type: v.typeId,
     p_starts_at: v.startsAt,
@@ -103,7 +106,14 @@ export async function holdInspection(input: HoldInput): Promise<{ ok: false; mes
     p_contact_name: v.contactName,
     p_contact_phone: v.contactPhone,
     p_idempotency_key: v.idempotencyKey,
+  };
+  // Vehicle type and passengers need migration 22; older databases take the first eight arguments.
+  let { data, error } = await db.rpc("hold_inspection", {
+    ...args,
+    p_transport_category: v.needsTransport ? (v.transportTypeId ?? null) : null,
+    p_passengers: v.needsTransport ? (v.passengers ?? 1) : null,
   });
+  if (error?.code === "PGRST202") ({ data, error } = await db.rpc("hold_inspection", args));
   if (error || !data) {
     if (error && !["slot_unavailable", "transport_unavailable"].includes(error.message)) console.error("holdInspection failed", error);
     return { ok: false, message: inspectionErrorMessage(error) };

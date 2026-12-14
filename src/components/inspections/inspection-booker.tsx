@@ -11,12 +11,15 @@ import { holdInspection } from "@/server/inspections/actions";
 import { formatInspectionTime } from "@/shared/inspections/format";
 import type { InspectionType } from "@/shared/inspections/types";
 import { formatNaira } from "@/shared/format";
+import type { TransportType } from "@/shared/transport";
+import { vehicleChoices } from "@/algorithms/transport-allocation";
 
 type Props = {
   propertyId: string;
   propertySlug: string;
   types: InspectionType[];
-  transportPrice: number;
+  /** Vehicle types on offer, each with its flat price. Empty: no transport. */
+  transportTypes: TransportType[];
   holdMinutes: number;
   /** Online payment switched off: confirm now, pay the OCHWORLD team later. */
   payLater?: boolean;
@@ -28,14 +31,16 @@ const newKey = () => (typeof crypto !== "undefined" && "randomUUID" in crypto ? 
 
 /**
  * "Schedule an Inspection" on the property page. Choosing a time writes
- * nothing; "Reserve" asks the database to hold the property, an assistant and
- * (if asked) a vehicle together, then opens the booking to pay.
+ * nothing; "Reserve" asks the database to hold the property and an assistant
+ * together (and records the transport request), then opens the booking to pay.
  */
-export function InspectionBooker({ propertyId, propertySlug, types, transportPrice, holdMinutes, payLater = false, signedIn, defaultName }: Props) {
+export function InspectionBooker({ propertyId, propertySlug, types, transportTypes, holdMinutes, payLater = false, signedIn, defaultName }: Props) {
   const [typeId, setTypeId] = useState(types[0]?.id ?? "");
   const [needsTransport, setNeedsTransport] = useState(false);
   const [startsAt, setStartsAt] = useState<string>();
   const [pickup, setPickup] = useState("");
+  const [passengers, setPassengers] = useState(1);
+  const [chosenTypeId, setChosenTypeId] = useState<string>();
   const [name, setName] = useState(defaultName ?? "");
   const [phone, setPhone] = useState("");
   const [message, setMessage] = useState<string>();
@@ -48,7 +53,13 @@ export function InspectionBooker({ propertyId, propertySlug, types, transportPri
 
   const type = types.find((t) => t.id === typeId);
   if (!type) return null;
-  const total = type.price + (needsTransport ? transportPrice : 0);
+  // The cheapest type that fits is suggested; the customer can pick a bigger one.
+  const choices = vehicleChoices(transportTypes, passengers);
+  const vehicle = (choices.find((c) => c.type.id === chosenTypeId && c.fits) ?? choices.find((c) => c.recommended))?.type;
+  const maxSeats = Math.max(1, ...transportTypes.filter((t) => t.isActive).map((t) => t.seats));
+  const cheapest = Math.min(...transportTypes.filter((t) => t.isActive).map((t) => t.priceNaira));
+  const transportPrice = needsTransport && vehicle ? vehicle.priceNaira : 0;
+  const total = type.price + transportPrice;
 
   function reserve() {
     if (!startsAt) return;
@@ -60,6 +71,8 @@ export function InspectionBooker({ propertyId, propertySlug, types, transportPri
         startsAt,
         needsTransport,
         pickup: needsTransport ? pickup : undefined,
+        transportTypeId: needsTransport && vehicle?.id ? vehicle.id : undefined,
+        passengers: needsTransport ? passengers : undefined,
         contactName: name,
         contactPhone: phone,
         idempotencyKey,
@@ -100,6 +113,7 @@ export function InspectionBooker({ propertyId, propertySlug, types, transportPri
       )}
       {type.description && <p className="text-sm text-muted-foreground">{type.description}</p>}
 
+      {choices.length > 0 && (
       <label className="flex items-start gap-3 rounded-lg border bg-background p-3 text-sm">
         <input
           type="checkbox"
@@ -110,10 +124,45 @@ export function InspectionBooker({ propertyId, propertySlug, types, transportPri
         <span>
           <span className="block font-semibold">I need transport</span>
           <span className="text-muted-foreground">
-            We pick you up and bring you back{transportPrice > 0 ? ` for ${formatNaira(transportPrice)}` : ""}.
+            We pick you up and bring you back
+            {Number.isFinite(cheapest) && cheapest > 0 ? `, from ${formatNaira(cheapest)}` : ""}. The OCHWORLD team arranges the driver and
+            sends you their details before the day.
           </span>
         </span>
       </label>
+      )}
+      {needsTransport && vehicle && (
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div className="space-y-1.5">
+            <label htmlFor="insp-passengers" className="text-sm font-semibold">
+              People travelling
+            </label>
+            <Input
+              id="insp-passengers"
+              type="number"
+              min={1}
+              max={maxSeats}
+              value={passengers}
+              onChange={(e) => setPassengers(Math.min(maxSeats, Math.max(1, Number(e.target.value) || 1)))}
+            />
+          </div>
+          {choices.length > 1 && (
+            <div className="space-y-1.5">
+              <label htmlFor="insp-vehicle" className="text-sm font-semibold">
+                Vehicle
+              </label>
+              <Select id="insp-vehicle" value={vehicle.id} onChange={(e) => setChosenTypeId(e.target.value)}>
+                {choices.map((c) => (
+                  <option key={c.type.id} value={c.type.id} disabled={!c.fits}>
+                    {c.type.name} · up to {c.type.seats} · {formatNaira(c.type.priceNaira)}
+                    {c.fits ? "" : " (too small)"}
+                  </option>
+                ))}
+              </Select>
+            </div>
+          )}
+        </div>
+      )}
       {needsTransport && (
         <div className="space-y-1.5">
           <label htmlFor="insp-pickup" className="text-sm font-semibold">
@@ -174,7 +223,7 @@ export function InspectionBooker({ propertyId, propertySlug, types, transportPri
           </div>
           <dl className="space-y-1 text-sm">
             <Row label={`${type.name}, ${formatInspectionTime(startsAt)}`} value={type.price === 0 ? "Free" : formatNaira(type.price)} />
-            {needsTransport && <Row label="Transport" value={formatNaira(transportPrice)} />}
+            {needsTransport && vehicle && <Row label={`Transport (${vehicle.name})`} value={transportPrice === 0 ? "Free" : formatNaira(transportPrice)} />}
             <div className="flex justify-between border-t pt-2 font-bold">
               <dt>Total</dt>
               <dd>{total === 0 ? "Free" : formatNaira(total)}</dd>

@@ -9,6 +9,8 @@ import { formatNaira } from "@/shared/format";
 import { formatInspectionDate, formatInspectionTime } from "@/shared/inspections/format";
 import { getInspection, getInspectionEvents, getInspectionSettings } from "@/server/inspections/queries";
 import { ATTENTION_LABELS, PAYMENT_LABELS, STATUS_LABELS, type InspectionEvent } from "@/shared/inspections/types";
+import { getTransportForBooking } from "@/server/transport/queries";
+import { TRANSPORT_STATUS_HELP, TRANSPORT_STATUS_LABELS, type TransportRequest } from "@/shared/transport";
 
 export const metadata: Metadata = { title: "Inspection" };
 
@@ -31,10 +33,15 @@ export default async function InspectionPage({ params, searchParams }: Props) {
   const account = await requireOnboardedAccount(`/dashboard/inspections/${id}`);
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
 
-  const [booking, events, settings] = await Promise.all([
+  const [booking, events, settings, transport] = await Promise.all([
     getInspection(id),
     getInspectionEvents(id).catch((): InspectionEvent[] => []),
     getInspectionSettings().catch(() => null),
+    // Only the customer, the booking's assistant and the team can see this (RLS).
+    getTransportForBooking(id).catch((error): TransportRequest | null => {
+      console.error(error);
+      return null;
+    }),
   ]);
   if (!booking) notFound();
 
@@ -136,13 +143,32 @@ export default async function InspectionPage({ params, searchParams }: Props) {
           {isAdmin && booking.assistant?.phone && <span className="block text-sm text-muted-foreground">{booking.assistant.phone}</span>}
         </Detail>
         <Detail icon={Car} label="Transport">
-          {booking.needsTransport ? (
-            <>
-              Pickup: {booking.pickupDetails}
-              {isAdmin && booking.vehicle && <span className="block text-sm text-muted-foreground">Vehicle: {booking.vehicle.name}</span>}
-            </>
-          ) : (
+          {!booking.needsTransport ? (
             "Not needed"
+          ) : transport ? (
+            <>
+              {transport.categoryName} for {transport.passengers} · {TRANSPORT_STATUS_LABELS[transport.status]}
+              <span className="block text-sm text-muted-foreground">Pickup: {transport.pickupDetails}</span>
+              {transport.driverName && ["arranged", "en_route"].includes(transport.status) && (
+                <span className="block text-sm">
+                  Driver: {transport.driverName}, <a href={`tel:${transport.driverPhone}`} className="font-semibold underline">{transport.driverPhone}</a>
+                  {transport.vehicleDetails && ` · ${transport.vehicleDetails}`}
+                </span>
+              )}
+              {transport.note && ["arranged", "en_route"].includes(transport.status) && (
+                <span className="block text-sm text-muted-foreground">{transport.note}</span>
+              )}
+              <span className="block text-sm text-muted-foreground">
+                {TRANSPORT_STATUS_HELP[transport.status]}
+                {transport.refundStatus === "due" && " The transport part will be refunded."}
+                {transport.refundStatus === "refunded" && " The transport part was refunded."}
+              </span>
+              {isAdmin && booking.vehicle && <span className="block text-sm text-muted-foreground">Company vehicle: {booking.vehicle.name}</span>}
+            </>
+          ) : isCustomer ? (
+            <>Pickup: {booking.pickupDetails}</>
+          ) : (
+            "Requested (pickup details are private)"
           )}
         </Detail>
         <dl className="space-y-1 border-t pt-4 text-sm sm:col-span-2">
@@ -224,6 +250,10 @@ function describeEvent(e: InspectionEvent): string {
       return "Property assistant assigned";
     case "vehicle":
       return "Vehicle assigned";
+    case "transport":
+      return `Transport: ${TRANSPORT_STATUS_LABELS[d.to as keyof typeof TRANSPORT_STATUS_LABELS] ?? d.to}`;
+    case "transport_refunded":
+      return "Transport part refunded";
     default:
       return e.event;
   }

@@ -13,6 +13,7 @@ import { PropertyGallery } from "@/components/property/property-gallery";
 import { PropertyGrid } from "@/components/property/property-grid";
 import { RATING_CATEGORIES, overallScore } from "@/shared/explore/constants";
 import type { InspectionType } from "@/shared/inspections/types";
+import type { TransportType } from "@/shared/transport";
 import type { DistrictRatings } from "@/server/explore/queries";
 import { formatListedDate, formatNaira, formatPrice } from "@/shared/format";
 import { SUGGESTED_SERVICE } from "@/shared/legal/constants";
@@ -32,7 +33,7 @@ type Props = {
   /** Which similar listings the viewer has favourited. */
   similarFavouriteIds?: ReadonlySet<string>;
   /** Inspection booking, when it is set up (types exist and the tables are live). */
-  inspection?: { types: InspectionType[]; transportPrice: number; holdMinutes: number; payLater: boolean } | null;
+  inspection?: { types: InspectionType[]; transportTypes: TransportType[]; holdMinutes: number; payLater: boolean } | null;
 };
 
 type Kind = "sale" | "rent" | "shortlet";
@@ -208,7 +209,7 @@ export function PropertyDetailView({ property, similar, viewer, saved, ratings =
                   propertyId={property.id}
                   propertySlug={property.slug}
                   types={inspection.types}
-                  transportPrice={inspection.transportPrice}
+                  transportTypes={inspection.transportTypes}
                   holdMinutes={inspection.holdMinutes}
                   payLater={inspection.payLater}
                   signedIn={!!viewer}

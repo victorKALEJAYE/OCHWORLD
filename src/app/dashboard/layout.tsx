@@ -1,6 +1,7 @@
 import { DashboardNav, type DashboardNavItem } from "@/components/dashboard/dashboard-nav";
 import { SiteHeader } from "@/components/layout/site-header";
 import { requireOnboardedAccount } from "@/server/auth/account";
+import { isInspectionAssistant } from "@/server/transport/queries";
 
 /**
  * The dashboard is part of the site: same header (with the account menu),
@@ -10,6 +11,8 @@ export default async function DashboardLayout({ children }: { children: React.Re
   const account = await requireOnboardedAccount("/dashboard");
   const isMember = account.memberships.length > 0;
   const canAdvertise = account.memberships.some((m) => m.role === "owner" || m.role === "admin");
+  // OCHWORLD assistants arrange transport for their own bookings.
+  const handlesTransport = account.isPlatformAdmin || (await isInspectionAssistant(account.userId));
 
   const items: DashboardNavItem[] = [
     { href: "/dashboard", label: "Overview" },
@@ -30,6 +33,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
           { href: "/dashboard/operations/ads", label: "Ads review" },
         ]
       : []),
+    ...(handlesTransport ? [{ href: "/dashboard/transport", label: "Transport" }] : []),
   ];
 
   return (

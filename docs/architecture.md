@@ -176,6 +176,16 @@ which fill the slots. Views (half the card on screen for a second), clicks and
 enquiries within 7 days of a click are counted once per random daily visitor
 id (`record_ad_events`); no account or location is attached.
 
+**D16. Transport is a request on the booking, arranged by people.** Each
+booking with transport has one `transport_requests` row (vehicle type and
+price snapshot, passengers, pickup, status, driver details). Vehicle types
+(`transport_categories`) have flat prices set by the team. Transport never
+blocks a time; the team or the booking's assistant records the driver
+(`arrange_transport`) and moves the trip along (`set_transport_status`), and
+the customer sees the driver on their booking. Drivers aren't accounts or
+scheduled resources yet, so there is no `driver` reservation (proposal §8.2
+deferred). See inspection-scheduling.md.
+
 ## 4. Code layout
 
 ```
