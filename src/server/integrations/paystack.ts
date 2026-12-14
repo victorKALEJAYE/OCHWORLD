@@ -54,6 +54,8 @@ export type VerifiedPayment = {
   reference: string;
   amountNaira: number;
   bookingId?: string;
+  /** Set for sponsored-listing payments (migration 21). */
+  campaignId?: string;
   raw: Record<string, unknown>;
 };
 
@@ -65,7 +67,7 @@ export async function verifyTransaction(reference: string): Promise<VerifiedPaym
   });
   const json = (await res.json().catch(() => null)) as {
     status?: boolean;
-    data?: { status?: string; amount?: number; currency?: string; reference?: string; metadata?: { booking_id?: string } | string };
+    data?: { status?: string; amount?: number; currency?: string; reference?: string; metadata?: { booking_id?: string; campaign_id?: string } | string };
   } | null;
   const d = json?.data;
   if (!res.ok || !json?.status || !d || d.status !== "success" || d.currency !== "NGN" || typeof d.amount !== "number") return null;
@@ -74,6 +76,7 @@ export async function verifyTransaction(reference: string): Promise<VerifiedPaym
     reference: d.reference ?? reference,
     amountNaira: Math.floor(d.amount / 100),
     bookingId: meta.booking_id,
+    campaignId: meta.campaign_id,
     raw: { id: (d as Record<string, unknown>).id, paid_at: (d as Record<string, unknown>).paid_at, channel: (d as Record<string, unknown>).channel },
   };
 }
@@ -105,5 +108,26 @@ export async function recordVerifiedPayment(p: VerifiedPayment): Promise<string>
     p_raw: p.raw,
   });
   if (error) throw new Error(`record_inspection_payment failed: ${error.code} ${error.message}`);
+  return String(data);
+}
+
+/**
+ * Records a Paystack-verified payment for a sponsored listing, the same way as
+ * inspections (server token, anonymous request). Returns the outcome code from
+ * record_ad_payment: activated, duplicate, underpaid or needs_attention.
+ */
+export async function recordVerifiedAdPayment(p: VerifiedPayment): Promise<string> {
+  if (!p.campaignId) throw new Error(`Payment ${p.reference} has no campaign id`);
+  const db = createSupabaseClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+  const { data, error } = await db.rpc("record_ad_payment", {
+    p_token: process.env.INSPECTION_PAYMENT_TOKEN,
+    p_campaign: p.campaignId,
+    p_reference: p.reference,
+    p_amount: p.amountNaira,
+    p_raw: p.raw,
+  });
+  if (error) throw new Error(`record_ad_payment failed: ${error.code} ${error.message}`);
   return String(data);
 }

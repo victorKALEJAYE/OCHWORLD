@@ -25,14 +25,20 @@ const PERIOD_SHORT: Record<RentPeriod, string> = { year: "/yr", month: "/mo", da
  * Listing card (owner's 10 Dec 2026 mockups): rounded white card, a pill on
  * the photo (deal label in red, "Featured" in gold, otherwise sale/rent),
  * a bold naira price with a small period, title, district and key specs.
+ * Paid placements say "Sponsored" instead (ADR-0003), never "Featured".
  * The whole card is one link; the save button sits above it in the stacking order.
  */
 export function PropertyCard({ property, saveAction, className, priority, compact = false }: PropertyCardProps) {
-  const { slug, title, listingType, price, rentPeriod, district, bedrooms, bathrooms, areaSqm, imageUrl, isFeatured, dealLabel } =
+  const { id, slug, title, listingType, price, rentPeriod, district, bedrooms, bathrooms, areaSqm, imageUrl, isFeatured, dealLabel, sponsoredCampaignId } =
     property;
+  const sponsored = Boolean(sponsoredCampaignId);
 
   return (
-    <article className={cn("group relative flex flex-col overflow-hidden rounded-2xl border bg-card shadow-card", className)}>
+    <article
+      className={cn("group relative flex flex-col overflow-hidden rounded-2xl border bg-card shadow-card", className)}
+      data-sponsored-campaign={sponsoredCampaignId}
+      data-sponsored-property={sponsored ? id : undefined}
+    >
       <div className="relative aspect-[4/3] overflow-hidden bg-muted">
         {imageUrl ? (
           <Image
@@ -52,14 +58,18 @@ export function PropertyCard({ property, saveAction, className, priority, compac
         <span
           className={cn(
             "absolute left-2 top-2 rounded-full px-2.5 py-0.5 text-[0.7rem] font-bold sm:left-3 sm:top-3 sm:text-xs",
-            dealLabel
+            sponsored
+              ? "bg-background text-foreground ring-1 ring-border"
+              : dealLabel
               ? "bg-destructive text-destructive-foreground"
               : isFeatured
                 ? "bg-primary text-primary-foreground"
                 : "bg-black/80 text-white"
           )}
         >
-          {dealLabel ?? (isFeatured ? "Featured" : listingType === "sale" ? "For sale" : rentPeriod === "day" ? "Short-let" : "For rent")}
+          {sponsored
+            ? "Sponsored"
+            : (dealLabel ?? (isFeatured ? "Featured" : listingType === "sale" ? "For sale" : rentPeriod === "day" ? "Short-let" : "For rent"))}
         </span>
 
         {saveAction && (

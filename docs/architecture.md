@@ -162,6 +162,20 @@ the small one. The same file (SHA-256) isn't stored twice on a listing.
 Expired intents are cleared when the uploader next uploads, and
 `npm run media:cleanup` deletes the rest and orphaned files.
 
+**D15. Sponsored listings sit in fixed slots (ADR-0003).** The OCHWORLD team
+sets packages (placement, days, price, optional view cap, account types) in
+`/dashboard/operations/ads`; nothing is on sale until one is switched on.
+Owners and admins of a verified organization ask to promote a published
+listing (`create_ad_campaign`), the team approves or rejects with a reason,
+and the organization pays with Paystack (`begin_ad_payment`, then
+`record_ad_payment` with the server token, from the callback or the webhook).
+Payment starts the campaign for its days. `sponsored_candidates()` lists live
+campaigns; `server/ads` scores their listings with the same organic ranking as
+the page (ads never change organic scores) and `algorithms/sponsored` picks
+which fill the slots. Views (half the card on screen for a second), clicks and
+enquiries within 7 days of a click are counted once per random daily visitor
+id (`record_ad_events`); no account or location is attached.
+
 ## 4. Code layout
 
 ```

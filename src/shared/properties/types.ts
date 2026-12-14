@@ -31,6 +31,8 @@ export type PropertyCardData = {
   /** Public image URL. Omit to show the placeholder. */
   imageUrl?: string;
   isFeatured?: boolean;
+  /** Set when this card fills a paid "Sponsored" slot (algorithms/sponsored). */
+  sponsoredCampaignId?: string;
   /** Offer set by the OCHWORLD team, e.g. "No agency fee". Shown as a hot deal. */
   dealLabel?: string;
 };

@@ -12,6 +12,7 @@ import {
   type SearchResult,
 } from "@/server/properties/queries";
 import { getAreaDictionary } from "@/server/search/queries";
+import { sponsoredCards } from "@/server/ads/service";
 import { PAGE_SIZE, type SortOption } from "@/shared/properties/constants";
 import type { PropertyFilters } from "@/shared/properties/filters";
 import type { PropertyCardData } from "@/shared/properties/types";
@@ -53,6 +54,8 @@ export type ListingSearch = SearchResult & {
   rankingVersion: number | null;
   /** True when more matches exist than a ranked search considers. */
   capped: boolean;
+  /** Paid cards for this page's "Sponsored" slots ("Best match" only), with their positions. */
+  sponsored: { position: number; card: PropertyCardData }[];
 };
 
 /**
@@ -66,7 +69,7 @@ export async function findListings(filters: PropertyFilters): Promise<ListingSea
   const offset = (filters.page - 1) * PAGE_SIZE;
   const plain = async (sort: SortOption): Promise<ListingSearch> => {
     const result = await searchProperties({ ...filters, sort });
-    return { ...result, sort, ids: result.items.map((p) => p.id), offset, rankingVersion: null, capped: false };
+    return { ...result, sort, ids: result.items.map((p) => p.id), offset, rankingVersion: null, capped: false, sponsored: [] };
   };
   if (filters.sort !== "best") return plain(filters.sort);
 
@@ -94,7 +97,20 @@ export async function findListings(filters: PropertyFilters): Promise<ListingSea
 
   const total = ordered.length;
   const pageIds = ordered.slice(offset, offset + PAGE_SIZE).map((c) => c.id);
-  const cards = await getPropertyCardsByIds(pageIds);
+  // Sponsored slots (ADR-0003): chosen after organic ranking, among listings that pass these filters.
+  const [cards, sponsored] = await Promise.all([
+    getPropertyCardsByIds(pageIds),
+    sponsoredCards({
+      placement: "search_results",
+      pageIds,
+      scores: new Map(ranked.map((r) => [r.id, r.score])),
+      page: filters.page,
+      now,
+    }).catch((error) => {
+      console.error("sponsored search slots failed", error);
+      return [];
+    }),
+  ]);
   const items = pageIds.map((id) => cards.get(id)).filter((c): c is PropertyCardData => !!c);
   return {
     items,
@@ -106,5 +122,6 @@ export async function findListings(filters: PropertyFilters): Promise<ListingSea
     offset,
     rankingVersion: settings.ranking.version,
     capped: ids.length >= RANKED_SEARCH_LIMIT,
+    sponsored,
   };
 }

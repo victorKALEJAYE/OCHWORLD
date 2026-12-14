@@ -1,10 +1,16 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { isValidWebhookSignature, paymentsConfigured, recordVerifiedPayment, verifyTransaction } from "@/server/integrations/paystack";
+import {
+  isValidWebhookSignature,
+  paymentsConfigured,
+  recordVerifiedAdPayment,
+  recordVerifiedPayment,
+  verifyTransaction,
+} from "@/server/integrations/paystack";
 
 /**
  * Paystack webhook (set in Paystack → Settings → API Keys & Webhooks:
- * https://<site>/api/paystack/webhook). Confirms paid inspections even if the
- * customer closes the browser. Duplicate notices are harmless: the database
+ * https://<site>/api/paystack/webhook). Confirms paid inspections and
+ * sponsored listings even if the customer closes the browser. Duplicate notices are harmless: the database
  * records each payment reference once.
  */
 export async function POST(request: NextRequest) {
@@ -27,6 +33,9 @@ export async function POST(request: NextRequest) {
     if (verified?.bookingId) {
       const outcome = await recordVerifiedPayment(verified);
       console.info("paystack webhook", verified.reference, outcome);
+    } else if (verified?.campaignId) {
+      const outcome = await recordVerifiedAdPayment(verified);
+      console.info("paystack webhook (ad)", verified.reference, outcome);
     }
     return NextResponse.json({ ok: true });
   } catch (error) {

@@ -11,6 +11,8 @@ import { hasActiveFilters, propertiesHref, type PropertyFilters } from "@/shared
 import { SearchTracker } from "@/components/search/search-tracker";
 import { getFavouriteIds, type SearchResult } from "@/server/properties/queries";
 import { findListings, type ListingSearch } from "@/server/search/service";
+import { withSponsored } from "@/server/ads/service";
+import { SponsoredTracker } from "@/components/property/sponsored-tracker";
 
 /** Fetches and renders results. Wrapped in <Suspense> by the page, keyed by the filters. */
 export async function SearchResults({ filters }: { filters: PropertyFilters }) {
@@ -29,7 +31,7 @@ export async function SearchResults({ filters }: { filters: PropertyFilters }) {
       />
     );
   }
-  const favouriteIds = await getFavouriteIds(result.items.map((p) => p.id));
+  const favouriteIds = await getFavouriteIds([...result.items, ...result.sponsored.map((s) => s.card)].map((p) => p.id));
   return (
     <>
       <SearchResultsView result={result} filters={filters} favouriteIds={favouriteIds} />
@@ -62,7 +64,7 @@ export function SearchResultsView({
   filters,
   favouriteIds,
 }: {
-  result: SearchResult & { sort?: ListingSearch["sort"]; capped?: boolean };
+  result: SearchResult & { sort?: ListingSearch["sort"]; capped?: boolean; sponsored?: ListingSearch["sponsored"] };
   filters: PropertyFilters;
   favouriteIds?: ReadonlySet<string>;
 }) {
@@ -102,7 +104,8 @@ export function SearchResultsView({
         {result.capped && " (best matches among the newest 500)"}
         {result.sort && result.sort !== filters.sort && " · newest first"}
       </p>
-      <PropertyGrid properties={result.items} favouriteIds={favouriteIds} />
+      <PropertyGrid properties={withSponsored(result.items, result.sponsored ?? [])} favouriteIds={favouriteIds} />
+      {(result.sponsored?.length ?? 0) > 0 && <SponsoredTracker />}
       <Pagination filters={filters} pageCount={result.pageCount} />
     </div>
   );

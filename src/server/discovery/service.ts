@@ -8,6 +8,7 @@ import { getPropertyCardsByIds } from "@/server/properties/queries";
 import type { PropertyCardData } from "@/shared/properties/types";
 import { AREA_COOKIE, PROFILE_COOKIE, SEEN_COOKIE, areaChoiceSchema } from "@/shared/validation/discovery";
 import { getAccountTaste, getAreas, getCandidates, getDiscoverySettings, getTravelTimes, type AreaInfo } from "./queries";
+import { sponsoredCards, withSponsored } from "@/server/ads/service";
 
 /** The visitor's chosen area, if the cookie names a real one. */
 export const getChosenArea = cache(async (): Promise<AreaInfo | null> => {
@@ -110,7 +111,20 @@ export const getHomeDiscovery = cache(async (): Promise<HomeDiscovery | null> =>
     { key: "forRent", items: ordered.filter(isRentHome), size: 4 },
   ]);
 
-  const cards = await getPropertyCardsByIds([...sections.featured, ...sections.forRent].map((c) => c.id));
+  const [cards, sponsored] = await Promise.all([
+    getPropertyCardsByIds([...sections.featured, ...sections.forRent].map((c) => c.id)),
+    // One "Sponsored" card in the featured row (ADR-0003), chosen after organic ranking.
+    sponsoredCards({
+      placement: "home_featured",
+      pageIds: sections.featured.map((c) => c.id),
+      scores: new Map(ranked.map((r) => [r.id, r.score])),
+      now,
+    }).catch((error) => {
+      console.error("sponsored homepage slot failed", error);
+      return [];
+    }),
+  ]);
   const pick = (list: Candidate[]) => list.map((c) => cards.get(c.id)).filter((c): c is PropertyCardData => !!c);
-  return { featured: pick(sections.featured), forRent: pick(sections.forRent), area };
+  // The row keeps its four cards: a sponsored card takes the 3rd place and the rest move along.
+  return { featured: withSponsored(pick(sections.featured), sponsored).slice(0, 4), forRent: pick(sections.forRent), area };
 });

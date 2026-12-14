@@ -1,6 +1,6 @@
 # 0003. Sponsored listings in fixed slots, separate from organic ranking
 
-**Status:** Proposed (14 Dec 2026)
+**Status:** Accepted (14 Dec 2026, Phase 6: migration 21, `algorithms/sponsored`, `server/ads`)
 
 ## Context
 Paid promotion must not make the marketplace show listings because someone paid rather than because they are relevant, and it must not bypass verification or moderation.
@@ -16,7 +16,10 @@ A campaign is eligible when:
 - its organic score is at least 60 % of the page median.
 
 Other rules:
-- Pacing and frequency caps apply.
+- Pacing applies (capped campaigns behind schedule weigh up to ×2, ahead down to ×0.5). A per-visitor frequency cap across pages is not built yet.
+- The pick among eligible campaigns is weighted random (organic score × pacing), seeded by a random daily visitor id, placement and page, so a visitor sees the same picks during a visit.
+- Slots: search results ("Best match" only) at cards 3, 9, 15…, never first; homepage featured row at card 3. Sponsored cards are added to a search page, so organic pagination doesn't change.
+- Every campaign is reviewed by the OCHWORLD team before it can be paid for; prices are packages the team sets in the dashboard.
 - Unfilled slots fall back to organic results.
 - Editorial "Featured" (team-chosen) is labelled separately from paid "Sponsored".
 

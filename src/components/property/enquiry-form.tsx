@@ -9,6 +9,8 @@ import { Input, fieldClasses } from "@/components/ui/input";
 import { sendEnquiry, type EnquiryState } from "@/server/properties/actions";
 import { noteAction, searchOutcomeFor } from "@/client/preferences";
 import { recordSearchOutcome } from "@/server/discovery/actions";
+import { reportSponsoredEnquiry } from "@/client/ads";
+import { recordAdEvents } from "@/server/ads/actions";
 import { cn } from "@/shared/utils";
 
 type EnquiryFormProps = {
@@ -35,6 +37,8 @@ export function EnquiryForm({ propertyId, propertyTitle, defaultName, defaultEma
     noteAction(propertyId, "enquiry");
     const outcome = searchOutcomeFor(propertyId, "enquiry");
     if (outcome) void recordSearchOutcome(outcome).catch(() => undefined);
+    // Reached through a "Sponsored" card in the last 7 days: credit that ad.
+    reportSponsoredEnquiry(propertyId, recordAdEvents);
   }, [sent, propertyId]);
 
   if (state.status === "success") {

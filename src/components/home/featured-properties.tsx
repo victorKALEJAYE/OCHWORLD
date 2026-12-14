@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Building2 } from "lucide-react";
 import { HomeSection } from "@/components/home/section-frame";
 import { ShownTracker } from "@/components/home/shown-tracker";
+import { SponsoredTracker } from "@/components/property/sponsored-tracker";
 import { EmptyState } from "@/components/feedback/empty-state";
 import { ErrorState } from "@/components/feedback/error-state";
 import { PropertyGrid } from "@/components/property/property-grid";
@@ -55,7 +56,8 @@ export function FeaturedPropertiesView({
       {properties.length > 0 ? (
         <>
           <PropertyGrid properties={properties} favouriteIds={favouriteIds} layout="home" />
-          <ShownTracker ids={properties.map((p) => p.id)} />
+          <ShownTracker ids={properties.filter((p) => !p.sponsoredCampaignId).map((p) => p.id)} />
+          {properties.some((p) => p.sponsoredCampaignId) && <SponsoredTracker />}
         </>
       ) : (
         <EmptyState

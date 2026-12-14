@@ -8,6 +8,7 @@ Two suites, each printing `PASS`/`FAIL` per check:
 - `rls_onboarding.test.sql`: profile step, private verification documents, submit/approve/reject, review queue, append-only audit log and the unverified publish limit (migration 15).
 - `rls_tenancy.test.sql`: tenant isolation and roles across two organizations, an agent, a seeker and a platform admin; onboarding; storage uploads (migration 3).
 - `rls_media.test.sql`: upload intents: who may start, upload, finish and cancel; storage paths; duplicates; limits; expiry and the cleanup list (migration 20).
+- `rls_ads.test.sql`: sponsored listings: packages (team only), who may request, cancel and pay; review and pause; payment outcomes (activated, duplicate, underpaid, needs attention) with the server token; what the public candidate list exposes; view/click counting limits; organic ranking functions never read ad tables (migration 21).
 
  Each run is wrapped in a transaction and rolled back, so it leaves no data behind.
 
