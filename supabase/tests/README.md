@@ -7,6 +7,7 @@ Two suites, each printing `PASS`/`FAIL` per check:
 - `rls_inspections.test.sql`: inspection booking: holds, double-booking protection, travel gaps, expiry, payments, reschedule, cancel and who sees what (migration 13).
 - `rls_onboarding.test.sql`: profile step, private verification documents, submit/approve/reject, review queue, append-only audit log and the unverified publish limit (migration 15).
 - `rls_tenancy.test.sql`: tenant isolation and roles across two organizations, an agent, a seeker and a platform admin; onboarding; storage uploads (migration 3).
+- `rls_media.test.sql`: upload intents: who may start, upload, finish and cancel; storage paths; duplicates; limits; expiry and the cleanup list (migration 20).
 
  Each run is wrapped in a transaction and rolled back, so it leaves no data behind.
 

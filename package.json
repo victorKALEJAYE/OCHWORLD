@@ -25,7 +25,8 @@
     "media:hero-video": "node scripts/photos.mjs hero-video",
     "photos:legal": "node scripts/photos.mjs legal",
     "media:explore": "node scripts/photos.mjs explore",
-    "media:explore-video": "node scripts/photos.mjs explore-video"
+    "media:explore-video": "node scripts/photos.mjs explore-video",
+    "media:cleanup": "node --env-file=.env.local scripts/media-cleanup.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^3.9.1",

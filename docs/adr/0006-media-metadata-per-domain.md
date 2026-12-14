@@ -1,6 +1,6 @@
 # 0006. Media metadata in domain tables; direct-to-storage uploads
 
-**Status:** Proposed (14 Dec 2026)
+**Status:** Accepted (14 Dec 2026; built in Phase 5, 14 Dec 2026: migration 20, `server/media`, `client/media`)
 
 ## Context
 Many file types (listing photos, logos, verification documents, inspection evidence) belong to different tenants and have different visibility. Uploads must be secure, fast on Nigerian mobile networks, and cheap.

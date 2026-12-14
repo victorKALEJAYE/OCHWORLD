@@ -2,6 +2,7 @@ import { DataLoadError } from "@/server/db/errors";
 import type { ListingType, PropertyType, RentPeriod } from "@/shared/properties/types";
 import type { Enums, Tables } from "@/shared/database.types";
 import { createClient } from "@/server/db/server";
+import { cardUrlFor } from "@/shared/media";
 
 /**
  * Listing management (agent/landlord dashboard). RLS limits every row to the
@@ -65,7 +66,7 @@ export async function getManagedListings(organizationId: string, status?: Listin
     price: row.price,
     rentPeriod: row.rent_period ?? undefined,
     district: row.district?.name ?? "",
-    imageUrl: row.property_images[0]?.url,
+    imageUrl: row.property_images[0] ? cardUrlFor(row.property_images[0].url) : undefined,
     isFeatured: row.is_featured,
     updatedAt: row.updated_at,
     viewCount: statsById.get(row.id)?.view_count,

@@ -6,6 +6,7 @@ import { z } from "zod";
 import type { ListingStatus } from "@/server/listings/queries";
 import { createClient } from "@/server/db/server";
 import { LISTING_PHOTO_RULES, PROPERTY_TYPE_CATEGORY, listingSchema } from "@/shared/validation/listing";
+import { photoFilePaths } from "@/shared/media";
 
 /**
  * Listing management for organization members. Every write runs as the
@@ -264,7 +265,7 @@ export async function deleteListing(formData: FormData): Promise<void> {
   if (error) console.error("deleteListing failed", error);
 
   if (deleted) {
-    const paths = (photos ?? []).flatMap((p) => (p.storage_path ? [p.storage_path] : []));
+    const paths = (photos ?? []).flatMap((p) => (p.storage_path ? photoFilePaths(p.storage_path) : []));
     if (paths.length) {
       const { error: storageError } = await supabase.storage.from(BUCKET).remove(paths);
       if (storageError) console.error("deleteListing: photo files not removed", storageError);
@@ -277,6 +278,8 @@ export async function deleteListing(formData: FormData): Promise<void> {
 /**
  * Records a photo the browser has just uploaded to Storage. The path must sit
  * in this listing's folder: <organization_id>/<property_id>/<file>.
+ * Only for databases without migration 20; newer ones add photos through
+ * server/media (finish_media_upload), and refuse direct inserts.
  */
 export async function addListingPhoto(propertyId: string, storagePath: string): Promise<ActionResult> {
   if (!uuid.safeParse(propertyId).success) return { ok: false, message: "Listing not found." };
@@ -321,7 +324,7 @@ export async function removeListingPhoto(imageId: string): Promise<ActionResult>
   if (!data) return { ok: false, message: "Photo not found." };
 
   if (data.storage_path) {
-    const { error: storageError } = await supabase.storage.from(BUCKET).remove([data.storage_path]);
+    const { error: storageError } = await supabase.storage.from(BUCKET).remove(photoFilePaths(data.storage_path));
     if (storageError) console.error("removeListingPhoto: file not removed", storageError);
   }
   refreshPublicPages((data as unknown as { property: { slug: string } | null }).property?.slug);

@@ -218,6 +218,20 @@ export type Database = {
           alt: string | null;
           position: number;
           created_at: string;
+          // Migration 20 (media). Rows are added by finish_media_upload(); members may update position and alt only.
+          organization_id: string | null;
+          uploaded_by: string | null;
+          bucket: string;
+          card_url: string | null;
+          card_path: string | null;
+          original_name: string | null;
+          mime_type: string | null;
+          size_bytes: number | null;
+          width: number | null;
+          height: number | null;
+          sha256: string | null;
+          status: "uploading" | "ready" | "rejected" | "archived";
+          visibility: "public" | "private";
         };
         Insert: {
           id?: string;

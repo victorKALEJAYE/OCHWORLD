@@ -2,6 +2,7 @@ import Image from "next/image";
 import { Building2 } from "lucide-react";
 import type { PropertyImage } from "@/shared/properties/types";
 import { cn } from "@/shared/utils";
+import { cardUrlFor } from "@/shared/media";
 
 /**
  * One large photo and up to four smaller ones. With no photos, a neutral
@@ -31,7 +32,7 @@ export function PropertyGallery({ images, title }: { images: PropertyImage[]; ti
       </div>
       {thumbs.map((img, i) => (
         <div key={img.url} className="relative hidden aspect-[4/3] bg-muted md:block">
-          <Image src={img.url} alt={img.alt || `${title}, photo ${i + 2}`} fill sizes="25vw" className="object-cover" />
+          <Image src={cardUrlFor(img.url)} alt={img.alt || `${title}, photo ${i + 2}`} fill sizes="25vw" className="object-cover" />
         </div>
       ))}
       </div>

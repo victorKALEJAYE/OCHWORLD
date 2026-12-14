@@ -211,8 +211,8 @@ set role authenticated;
 select set_config('request.jwt.claim.sub', 'a0000000-0000-4000-a000-0000000000aa', false);
 do $$ begin
   insert into storage.objects (bucket_id, name) values ('property-images', '00000000-0000-4000-a000-000000000001/p1/front.jpg');
-  perform pg_temp.check('agent A can upload to org A folder', true);
-exception when others then perform pg_temp.check('agent A can upload to org A folder: ' || sqlerrm, false); end $$;
+  perform pg_temp.check('agent A cannot upload without an upload intent (migration 20)', false);
+exception when others then perform pg_temp.check('agent A cannot upload without an upload intent (migration 20)', true); end $$;
 do $$ begin
   insert into storage.objects (bucket_id, name) values ('property-images', '00000000-0000-4000-a000-000000000002/p1/front.jpg');
   perform pg_temp.check('agent A blocked from org B folder', false);

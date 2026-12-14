@@ -148,6 +148,20 @@ both. `/properties` defaults to "Best match", ranked by the same engine (no
 seen-penalty). `search_events` records only searches that led to a click,
 save or enquiry: filters, position and ranking version, with no user or text.
 
+**D14. Uploads go through upload intents.** `server/media.startUpload` asks
+Postgres (`begin_media_upload`) to check permission, type, size and limits; it
+names the files and records an intent in `media_uploads`. The server signs
+upload URLs for exactly those paths and the browser sends the files straight
+to Storage. `finishUpload` checks they arrived and writes the row in the
+owning table (`property_images`, `verification_documents`; ADR-0006). The
+storage policy for listing photos accepts only paths with a live intent, and
+members can no longer insert photo rows or change their URLs. Photos are
+resized on the device into a 1600 px gallery file and a 480 px card file
+(WebP, or JPEG where the browser can't make WebP); cards and thumbnails use
+the small one. The same file (SHA-256) isn't stored twice on a listing.
+Expired intents are cleared when the uploader next uploads, and
+`npm run media:cleanup` deletes the rest and orphaned files.
+
 ## 4. Code layout
 
 ```

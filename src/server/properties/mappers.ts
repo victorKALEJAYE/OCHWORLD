@@ -5,6 +5,7 @@ import type {
   PropertyDetail,
 } from "@/shared/properties/types";
 import type { Tables, Views } from "@/shared/database.types";
+import { cardUrlFor } from "@/shared/media";
 
 /** Columns needed for a property card. Keep in sync with `toPropertyCard`. */
 export const CARD_COLUMNS =
@@ -34,8 +35,10 @@ type DetailRow = Omit<CardRow, "district" | "property_images"> &
 
 const orUndefined = <T>(value: T | null): T | undefined => (value === null ? undefined : value);
 
+/** The cover photo's card-sized file (480 px) where one exists. */
 function firstImage(images: { url: string; position: number }[]) {
-  return [...images].sort((a, b) => a.position - b.position)[0]?.url;
+  const url = [...images].sort((a, b) => a.position - b.position)[0]?.url;
+  return url ? cardUrlFor(url) : undefined;
 }
 
 export function toPropertyCard(row: CardRow): PropertyCardData {

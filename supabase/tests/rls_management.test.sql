@@ -60,12 +60,18 @@ exception when insufficient_privilege then perform pg_temp.check('agent cannot c
 with d as (delete from public.properties where id = (select v::uuid from ids where k = 'listing') returning 1)
 select pg_temp.check('agent cannot delete listings (owner/admin only)', (select count(*) from d) = 0);
 
-with i as (
+-- Photos are added only through finish_media_upload() (migration 20; tested in rls_media).
+do $$ begin
   insert into public.property_images (property_id, url, storage_path, position)
   values ((select v::uuid from ids where k = 'listing'), 'https://example.supabase.co/x.jpg',
-          '00000000-0000-4000-a000-000000000001/' || (select v from ids where k = 'listing') || '/x.jpg', 0)
-  returning 1)
-select pg_temp.check('agent adds a photo to own listing', (select count(*) from i) = 1);
+          '00000000-0000-4000-a000-000000000001/' || (select v from ids where k = 'listing') || '/x.jpg', 0);
+  perform pg_temp.check('members cannot insert photo rows directly', false);
+exception when insufficient_privilege then perform pg_temp.check('members cannot insert photo rows directly', true); end $$;
+reset role;
+insert into public.property_images (property_id, url, storage_path, position)
+values ((select v::uuid from ids where k = 'listing'), 'https://example.supabase.co/x.jpg',
+        '00000000-0000-4000-a000-000000000001/' || (select v from ids where k = 'listing') || '/x.jpg', 0);
+set role authenticated;
 
 -- Owner B can't touch org A's listing.
 select set_config('request.jwt.claim.sub', 'b0000000-0000-4000-a000-00000000000b', false);

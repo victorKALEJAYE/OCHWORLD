@@ -10,7 +10,12 @@ import { Button } from "@/components/ui/button";
 import { addListingPhoto, removeListingPhoto, savePhotoOrder, setCoverPhoto } from "@/server/listings/actions";
 import type { ListingPhoto } from "@/server/listings/queries";
 import { createClient } from "@/client/supabase";
+import { makePhotoFiles, runQueue, uploadListingPhoto, type PhotoFiles, type UploadApi } from "@/client/media";
+import { cancelUpload, finishUpload, startUpload } from "@/server/media/actions";
 import { LISTING_PHOTO_RULES } from "@/shared/validation/listing";
+import { cardUrlFor } from "@/shared/media";
+
+const UPLOAD_API: UploadApi = { startUpload, finishUpload, cancelUpload };
 
 type PhotoManagerProps = {
   organizationId: string;
@@ -18,13 +23,11 @@ type PhotoManagerProps = {
   photos: ListingPhoto[];
 };
 
-const MAX_EDGE = 2000; // px; plenty for a full-width gallery, a fraction of a phone photo's size
-
 /**
- * Uploads go straight from the browser to Supabase Storage (the file never
- * passes through our server), into <organization_id>/<property_id>/. Storage
- * policies only allow members of that organization to write there. The server
- * action then records the photo against the listing.
+ * Photos are resized in the browser (1600 px gallery and 480 px card files)
+ * and sent straight to Supabase Storage with signed upload URLs, never through
+ * our server. The database decides who may upload, where, and how many
+ * (server/media, migration 20).
  */
 export function PhotoManager({ organizationId, propertyId, photos }: PhotoManagerProps) {
   const router = useRouter();
@@ -48,29 +51,26 @@ export function PhotoManager({ organizationId, propertyId, photos }: PhotoManage
       return;
     }
 
-    const supabase = createClient();
     const failures: string[] = [];
+    let duplicates = 0;
+    let done = 0;
     setProgress({ done: 0, total: batch.length });
 
-    for (const [index, file] of batch.entries()) {
+    // Three at a time; each photo is resized in the browser, then sent straight to Storage.
+    await runQueue(batch, async (file) => {
       try {
-        const blob = await prepareImage(file);
-        const path = `${organizationId}/${propertyId}/${crypto.randomUUID()}.jpg`;
-        const { error } = await supabase.storage
-          .from("property-images")
-          .upload(path, blob, { contentType: "image/jpeg", cacheControl: "31536000", upsert: false });
-        if (error) throw new Error(error.message);
-        const result = await addListingPhoto(propertyId, path);
-        if (!result.ok) {
-          await supabase.storage.from("property-images").remove([path]);
-          throw new Error(result.message);
-        }
+        const photo = await makePhotoFiles(file);
+        const outcome = await uploadListingPhoto(UPLOAD_API, propertyId, file, photo);
+        if (outcome.status === "duplicate") duplicates++;
+        else if (outcome.status === "legacy") await legacyUpload(photo);
+        else if (outcome.status === "error") throw new Error(outcome.message);
       } catch (error) {
         console.error(error);
         failures.push(file.name);
+      } finally {
+        setProgress({ done: ++done, total: batch.length });
       }
-      setProgress({ done: index + 1, total: batch.length });
-    }
+    });
 
     setProgress(null);
     if (inputRef.current) inputRef.current.value = "";
@@ -81,8 +81,25 @@ export function PhotoManager({ organizationId, propertyId, photos }: PhotoManage
       });
     } else if (files.length > batch.length) {
       setAlert({ type: "error", message: `Only the first ${batch.length} were added: the limit is ${LISTING_PHOTO_RULES.maxPhotos} photos.` });
+    } else if (duplicates) {
+      setAlert({ type: "success", message: `${duplicates} photo${duplicates > 1 ? "s were" : " was"} already on this listing, so ${duplicates > 1 ? "they weren't" : "it wasn't"} added again.` });
     }
     startTransition(() => router.refresh());
+  }
+
+  /** Databases without migration 20: the old direct upload of one file. */
+  async function legacyUpload(photo: PhotoFiles) {
+    const supabase = createClient();
+    const path = `${organizationId}/${propertyId}/${crypto.randomUUID()}.${photo.mime === "image/webp" ? "webp" : "jpg"}`;
+    const { error } = await supabase.storage
+      .from("property-images")
+      .upload(path, photo.gallery, { contentType: photo.mime, cacheControl: "31536000", upsert: false });
+    if (error) throw new Error(error.message);
+    const result = await addListingPhoto(propertyId, path);
+    if (!result.ok) {
+      await supabase.storage.from("property-images").remove([path]);
+      throw new Error(result.message);
+    }
   }
 
   async function run(id: string, action: () => Promise<{ ok: boolean; message?: string }>) {
@@ -124,7 +141,7 @@ export function PhotoManager({ organizationId, propertyId, photos }: PhotoManage
             Photos
           </h2>
           <p className="text-sm text-muted-foreground">
-            Drag photos to reorder them; the first photo is the cover. Up to {LISTING_PHOTO_RULES.maxPhotos}; large photos are resized automatically.
+            Drag photos to reorder them; the first photo is the cover. Up to {LISTING_PHOTO_RULES.maxPhotos}; photos are resized on your device before upload, and location data is removed.
           </p>
         </div>
         <Button type="button" variant="outline" onClick={() => inputRef.current?.click()} disabled={!!progress || remaining <= 0}>
@@ -179,7 +196,7 @@ export function PhotoManager({ organizationId, propertyId, photos }: PhotoManage
                 onDragEnd={() => { draggedPhoto.current = null; }}
                 title="Drag to change photo order"
               >
-                <Image src={photo.url} alt={`Photo ${index + 1}`} fill sizes="(min-width: 1024px) 25vw, 50vw" className="object-cover" />
+                <Image src={cardUrlFor(photo.url)} alt={`Photo ${index + 1}`} fill sizes="(min-width: 1024px) 25vw, 50vw" className="object-cover" />
               </div>
               {index === 0 && (
                 <Badge variant="brand" className="absolute left-2 top-2">
@@ -239,27 +256,4 @@ export function PhotoManager({ organizationId, propertyId, photos }: PhotoManage
       )}
     </section>
   );
-}
-
-/** Downscales to MAX_EDGE and re-encodes as JPEG. Also strips location data embedded by phones. */
-async function prepareImage(file: File): Promise<Blob> {
-  if (!(LISTING_PHOTO_RULES.types as readonly string[]).includes(file.type)) {
-    throw new Error(`${file.name}: unsupported type ${file.type || "unknown"}`);
-  }
-  const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
-  const scale = Math.min(1, MAX_EDGE / Math.max(bitmap.width, bitmap.height));
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.round(bitmap.width * scale);
-  canvas.height = Math.round(bitmap.height * scale);
-  const context = canvas.getContext("2d");
-  if (!context) throw new Error("Canvas not available");
-  context.fillStyle = "#ffffff"; // transparent PNGs get a white background
-  context.fillRect(0, 0, canvas.width, canvas.height);
-  context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-  bitmap.close();
-
-  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.82));
-  if (!blob) throw new Error("Couldn't process the image");
-  if (blob.size > LISTING_PHOTO_RULES.maxBytes) throw new Error(`${file.name} is too large`);
-  return blob;
 }
