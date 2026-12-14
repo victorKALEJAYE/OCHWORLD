@@ -1,0 +1,333 @@
+{
+  "_note": "Abuja areas: the source list for districts (migration 16) and scripts/travel-times.mjs. centre = approximate [lat, lng]; null until the maps script geocodes it. Keep in step with supabase/migrations (a unit test checks).",
+  "areas": [
+    {
+      "slug": "airport-road",
+      "name": "Airport Road",
+      "kind": "corridor",
+      "aliases": [
+        "Airport Rd"
+      ],
+      "centre": null
+    },
+    {
+      "slug": "apo",
+      "name": "Apo",
+      "kind": "district",
+      "aliases": [],
+      "centre": [
+        8.995,
+        7.495
+      ]
+    },
+    {
+      "slug": "asokoro",
+      "name": "Asokoro",
+      "kind": "district",
+      "aliases": [],
+      "centre": [
+        9.043,
+        7.524
+      ]
+    },
+    {
+      "slug": "central-business-district",
+      "name": "Central Business District",
+      "kind": "district",
+      "aliases": [
+        "CBD",
+        "Central Area"
+      ],
+      "centre": [
+        9.056,
+        7.49
+      ]
+    },
+    {
+      "slug": "dawaki",
+      "name": "Dawaki",
+      "kind": "satellite_town",
+      "aliases": [],
+      "centre": [
+        9.135,
+        7.43
+      ]
+    },
+    {
+      "slug": "durumi",
+      "name": "Durumi",
+      "kind": "district",
+      "aliases": [],
+      "centre": [
+        9.025,
+        7.45
+      ]
+    },
+    {
+      "slug": "dutse",
+      "name": "Dutse",
+      "kind": "satellite_town",
+      "aliases": [
+        "Dutse Alhaji"
+      ],
+      "centre": null
+    },
+    {
+      "slug": "galadimawa",
+      "name": "Galadimawa",
+      "kind": "district",
+      "aliases": [],
+      "centre": [
+        8.99,
+        7.43
+      ]
+    },
+    {
+      "slug": "garki",
+      "name": "Garki",
+      "kind": "district",
+      "aliases": [
+        "Garki 2",
+        "Garki II"
+      ],
+      "centre": [
+        9.033,
+        7.488
+      ]
+    },
+    {
+      "slug": "gudu",
+      "name": "Gudu",
+      "kind": "district",
+      "aliases": [],
+      "centre": [
+        9.01,
+        7.475
+      ]
+    },
+    {
+      "slug": "guzape",
+      "name": "Guzape",
+      "kind": "district",
+      "aliases": [],
+      "centre": [
+        9.017,
+        7.505
+      ]
+    },
+    {
+      "slug": "gwagwalada",
+      "name": "Gwagwalada",
+      "kind": "satellite_town",
+      "aliases": [],
+      "centre": null
+    },
+    {
+      "slug": "gwarinpa",
+      "name": "Gwarinpa",
+      "kind": "district",
+      "aliases": [
+        "Gwarimpa"
+      ],
+      "centre": [
+        9.11,
+        7.4
+      ]
+    },
+    {
+      "slug": "idu",
+      "name": "Idu",
+      "kind": "district",
+      "aliases": [
+        "Idu Industrial"
+      ],
+      "centre": null
+    },
+    {
+      "slug": "jabi",
+      "name": "Jabi",
+      "kind": "district",
+      "aliases": [],
+      "centre": [
+        9.067,
+        7.427
+      ]
+    },
+    {
+      "slug": "jahi",
+      "name": "Jahi",
+      "kind": "district",
+      "aliases": [],
+      "centre": [
+        9.095,
+        7.44
+      ]
+    },
+    {
+      "slug": "kado",
+      "name": "Kado",
+      "kind": "district",
+      "aliases": [],
+      "centre": [
+        9.085,
+        7.435
+      ]
+    },
+    {
+      "slug": "karsana",
+      "name": "Karsana",
+      "kind": "district",
+      "aliases": [],
+      "centre": [
+        9.165,
+        7.38
+      ]
+    },
+    {
+      "slug": "karu",
+      "name": "Karu",
+      "kind": "satellite_town",
+      "aliases": [
+        "Karu Site"
+      ],
+      "centre": null
+    },
+    {
+      "slug": "katampe",
+      "name": "Katampe",
+      "kind": "district",
+      "aliases": [
+        "Katampe Extension"
+      ],
+      "centre": [
+        9.12,
+        7.46
+      ]
+    },
+    {
+      "slug": "kubwa",
+      "name": "Kubwa",
+      "kind": "satellite_town",
+      "aliases": [],
+      "centre": [
+        9.155,
+        7.322
+      ]
+    },
+    {
+      "slug": "kuje",
+      "name": "Kuje",
+      "kind": "satellite_town",
+      "aliases": [],
+      "centre": null
+    },
+    {
+      "slug": "life-camp",
+      "name": "Life Camp",
+      "kind": "district",
+      "aliases": [
+        "Lifecamp"
+      ],
+      "centre": [
+        9.08,
+        7.4
+      ]
+    },
+    {
+      "slug": "lokogoma",
+      "name": "Lokogoma",
+      "kind": "district",
+      "aliases": [],
+      "centre": [
+        8.978,
+        7.46
+      ]
+    },
+    {
+      "slug": "lugbe",
+      "name": "Lugbe",
+      "kind": "district",
+      "aliases": [],
+      "centre": [
+        8.975,
+        7.38
+      ]
+    },
+    {
+      "slug": "mabushi",
+      "name": "Mabushi",
+      "kind": "district",
+      "aliases": [],
+      "centre": [
+        9.08,
+        7.45
+      ]
+    },
+    {
+      "slug": "maitama",
+      "name": "Maitama",
+      "kind": "district",
+      "aliases": [],
+      "centre": [
+        9.089,
+        7.493
+      ]
+    },
+    {
+      "slug": "mpape",
+      "name": "Mpape",
+      "kind": "satellite_town",
+      "aliases": [],
+      "centre": null
+    },
+    {
+      "slug": "nyanya",
+      "name": "Nyanya",
+      "kind": "satellite_town",
+      "aliases": [],
+      "centre": null
+    },
+    {
+      "slug": "utako",
+      "name": "Utako",
+      "kind": "district",
+      "aliases": [],
+      "centre": [
+        9.07,
+        7.44
+      ]
+    },
+    {
+      "slug": "wuse",
+      "name": "Wuse",
+      "kind": "district",
+      "aliases": [],
+      "centre": [
+        9.065,
+        7.475
+      ]
+    },
+    {
+      "slug": "wuse-ii",
+      "name": "Wuse II",
+      "kind": "district",
+      "aliases": [
+        "Wuse 2"
+      ],
+      "centre": [
+        9.079,
+        7.47
+      ]
+    },
+    {
+      "slug": "wuye",
+      "name": "Wuye",
+      "kind": "district",
+      "aliases": [],
+      "centre": [
+        9.055,
+        7.44
+      ]
+    }
+  ]
+}

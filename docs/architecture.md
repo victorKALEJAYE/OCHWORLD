@@ -78,7 +78,12 @@ maintain.
 **D4. The URL is the state for search.**
 Filters live in query parameters (`/properties?listing=rent&district=jabi`),
 parsed forgivingly by `shared/properties/filters.ts`. Results are shareable,
-bookmarkable and work without JavaScript.
+bookmarkable and work without JavaScript. Text typed in the search box is read
+by `algorithms/search-intent` ("3 bed flat in maitma under 5m"), and the search
+page redirects to the same search with real filters, so the URL, heading and
+filter bar show what was understood. Leftover words use the full-text and
+trigram indexes from migration 17; suggestions while typing come from
+`/api/search/suggest` (250 ms debounce, stale requests cancelled, nothing logged).
 
 **D5. View-models between database and UI.**
 Components receive types from `shared/*/types.ts` (e.g. `PropertyCardData`), built

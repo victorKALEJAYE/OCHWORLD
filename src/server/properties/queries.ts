@@ -1,6 +1,6 @@
 import { cache } from "react";
 import { PAGE_SIZE } from "@/shared/properties/constants";
-import { sanitizeSearchText, slugifyText, type PropertyFilters } from "@/shared/properties/filters";
+import { sanitizeSearchText, type PropertyFilters } from "@/shared/properties/filters";
 import {
   CARD_COLUMNS,
   DETAIL_COLUMNS,
@@ -127,14 +127,11 @@ export async function searchProperties(filters: PropertyFilters): Promise<Search
   const supabase = await createClient();
   const empty: SearchResult = { items: [], total: 0, page: filters.page, pageCount: 0 };
 
-  // Free text that names a district ("Maitama", "wuse ii") searches that district.
-  let textSearch: string | undefined;
-  let districtSlug = filters.district;
-  if (filters.q) {
-    const asDistrict = districtSlug ? null : await idForSlug("districts", districtSlugFor(filters.q));
-    if (asDistrict) districtSlug = districtSlugFor(filters.q);
-    else textSearch = sanitizeSearchText(filters.q) || undefined;
-  }
+  // Area names, types, bedrooms and budgets in the text were already turned
+  // into filters by the search page (server/search/service.ts); what is left is
+  // searched as words.
+  const textSearch = filters.q ? sanitizeSearchText(filters.q) || undefined : undefined;
+  const districtSlug = filters.district;
 
   // Filters arrive as slugs (readable URLs); the table stores ids.
   const [districtId, organizationId, ownerIds] = await Promise.all([
@@ -145,41 +142,55 @@ export async function searchProperties(filters: PropertyFilters): Promise<Search
   if (districtId === null || organizationId === null) return empty; // unknown slug: nothing matches
   if (ownerIds && ownerIds.length === 0) return empty;
 
-  let query = supabase.from("properties").select(CARD_COLUMNS, { count: "exact" }).eq("status", "published");
+  const from = (filters.page - 1) * PAGE_SIZE;
+  const district = districtId ?? undefined;
+  const organization = organizationId ?? undefined;
 
-  if (filters.listing) query = query.eq("listing_type", filters.listing);
-  if (filters.category) query = query.eq("category", filters.category);
-  if (filters.type) query = query.eq("property_type", filters.type);
-  if (districtId !== undefined) query = query.eq("district_id", districtId);
-  if (organizationId !== undefined) query = query.eq("organization_id", organizationId);
-  if (ownerIds) query = query.in("organization_id", ownerIds);
-  if (filters.period) query = query.eq("rent_period", filters.period);
-  if (filters.minPrice) query = query.gte("price", filters.minPrice);
-  if (filters.maxPrice) query = query.lte("price", filters.maxPrice);
-  if (filters.beds) query = query.gte("bedrooms", filters.beds);
-  if (textSearch) {
-    // Quoted values so spaces and full stops in the text can't change the filter's meaning.
-    const like = `"%${textSearch}%"`;
-    query = query.or(`title.ilike.${like},address.ilike.${like},description.ilike.${like}`);
+  function run(textMatch: "indexed" | "contains") {
+    let query = supabase.from("properties").select(CARD_COLUMNS, { count: "exact" }).eq("status", "published");
+
+    if (filters.listing) query = query.eq("listing_type", filters.listing);
+    if (filters.category) query = query.eq("category", filters.category);
+    if (filters.type) query = query.eq("property_type", filters.type);
+    if (district !== undefined) query = query.eq("district_id", district);
+    if (organization !== undefined) query = query.eq("organization_id", organization);
+    if (ownerIds) query = query.in("organization_id", ownerIds);
+    if (filters.period) query = query.eq("rent_period", filters.period);
+    if (filters.minPrice) query = query.gte("price", filters.minPrice);
+    if (filters.maxPrice) query = query.lte("price", filters.maxPrice);
+    if (filters.beds) query = query.gte("bedrooms", filters.beds);
+    if (textSearch) {
+      // Quoted values so spaces and full stops in the text can't change the filter.
+      const like = `"%${textSearch}%"`;
+      query =
+        textMatch === "indexed"
+          ? // Whole words anywhere (full-text index), or part of the title (trigram index).
+            query.or(`search_document.wfts(simple)."${textSearch}",title.ilike.${like}`)
+          : query.or(`title.ilike.${like},address.ilike.${like},description.ilike.${like}`);
+    }
+
+    query =
+      filters.sort === "price_asc"
+        ? query.order("price", { ascending: true })
+        : filters.sort === "price_desc"
+          ? query.order("price", { ascending: false })
+          : query.order("published_at", { ascending: false });
+
+    return query
+      .order("id") // tie-breaker so pages don't overlap
+      .order("position", { referencedTable: "property_images" })
+      .limit(1, { referencedTable: "property_images" })
+      .range(from, from + PAGE_SIZE - 1);
   }
 
-  query =
-    filters.sort === "price_asc"
-      ? query.order("price", { ascending: true })
-      : filters.sort === "price_desc"
-        ? query.order("price", { ascending: false })
-        : query.order("published_at", { ascending: false });
-
-  const from = (filters.page - 1) * PAGE_SIZE;
-  const { data, error, count } = await query
-    .order("id") // tie-breaker so pages don't overlap
-    .order("position", { referencedTable: "property_images" })
-    .limit(1, { referencedTable: "property_images" })
-    .range(from, from + PAGE_SIZE - 1);
+  let { data, error, count } = await run("indexed");
+  // 42703: the search index (migration 17) isn't in this database yet. Search
+  // the slow way rather than failing, until the migration has been applied.
+  if (textSearch && error?.code === "42703") ({ data, error, count } = await run("contains"));
 
   // PGRST103: the requested page is past the last result (e.g. an old shared link).
   if (error?.code === "PGRST103") return empty;
-  if (error) throw new DataLoadError("properties", error);
+  if (error || !data) throw new DataLoadError("properties", error);
 
   const total = count ?? 0;
   return {
@@ -278,19 +289,6 @@ async function idForSlug(table: "districts" | "organizations", slug: string): Pr
 }
 
 /** Typed district names to slugs, allowing common spellings ("Wuse 2", "CBD"). */
-function districtSlugFor(text: string) {
-  const slug = slugifyText(text);
-  const aliases: Record<string, string> = {
-    "wuse-2": "wuse-ii",
-    "wuse-zone": "wuse",
-    cbd: "central-business-district",
-    "central-area": "central-business-district",
-    "apo-dutse": "apo",
-    lifecamp: "life-camp",
-  };
-  return aliases[slug] ?? slug;
-}
-
 /** Ids of every organization of one type (e.g. private landlords). */
 async function organizationIdsOfType(type: OrganizationType): Promise<string[]> {
   const supabase = await createClient();

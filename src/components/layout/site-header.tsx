@@ -1,8 +1,9 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { Heart, Home, Search, ShieldCheck, UserRound } from "lucide-react";
+import { Heart, Home, ShieldCheck, UserRound } from "lucide-react";
 import { Logo } from "@/components/brand/logo";
 import { AccountMenu } from "@/components/layout/account-menu";
+import { HeaderSearch } from "@/components/search/header-search";
 import { CategoryNav, CategoryNavFallback } from "@/components/layout/category-nav";
 import { siteConfig } from "@/config/site";
 import { getHeaderAccount, type HeaderAccount } from "@/server/auth/account";
@@ -125,43 +126,5 @@ function TopBar() {
         </p>
       </div>
     </div>
-  );
-}
-
-/**
- * Site-wide search: a plain GET form to /properties?q=…, so it works without
- * JavaScript. The text matches district names, titles and addresses.
- */
-export function HeaderSearch({ className, id, compact = false }: { className?: string; id: string; compact?: boolean }) {
-  return (
-    <form action="/properties" method="get" role="search" aria-label="Search properties" className={cn("w-full", className)}>
-      <div
-        className={cn(
-          "flex w-full items-center overflow-hidden rounded-xl border border-input bg-card pl-3 focus-within:ring-2 focus-within:ring-primary",
-          compact ? "h-11 rounded-full" : "h-12"
-        )}
-      >
-        <Search className="mr-2 size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
-        <label htmlFor={id} className="sr-only">
-          District, estate or street
-        </label>
-        <input
-          id={id}
-          name="q"
-          autoComplete="off"
-          placeholder={compact ? "Maitama, Jahi, Gwarinpa…" : "Search Maitama, Wuse II, Gwarinpa, Kubwa…"}
-          className="h-full min-w-0 flex-1 bg-transparent text-[0.95rem] outline-none placeholder:text-muted-foreground"
-        />
-        <button
-          type="submit"
-          className={cn(
-            "h-full shrink-0 bg-primary font-semibold text-primary-foreground transition-colors hover:bg-primary/90",
-            compact ? "m-1 h-9 rounded-full px-5 text-sm" : "px-7"
-          )}
-        >
-          {compact ? "Go" : "Search"}
-        </button>
-      </div>
-    </form>
   );
 }

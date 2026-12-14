@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { redirect } from "next/navigation";
 import { PropertyGridSkeleton } from "@/components/property/property-card-skeleton";
 import { SearchResults } from "@/components/property/search-results";
 import { FilterBar } from "@/components/search/filter-bar";
 import { describeSearch } from "@/shared/properties/describe";
-import { parsePropertyFilters } from "@/shared/properties/filters";
+import { parsePropertyFilters, propertiesHref } from "@/shared/properties/filters";
 import { getDistricts } from "@/server/properties/queries";
+import { understandSearch } from "@/server/search/service";
 import type { DistrictSummary } from "@/shared/properties/types";
 
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
@@ -25,13 +27,33 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
 
 /** Search and listings: white page, filters in the URL, results streamed with skeletons. */
 export default async function PropertiesPage({ searchParams }: Props) {
-  const filters = parsePropertyFilters(await searchParams);
+  const params = await searchParams;
+  const filters = parsePropertyFilters(params);
+
+  // "3 bed flat in maitma under 5m" → the same search with real filters, so the
+  // URL, heading and filter bar all show what was understood (the URL is the state).
+  const understood = await understandSearch(filters);
+  if (understood) {
+    const typed = understood.intent.corrections.map((c) => c.typed).join(", ");
+    const href = propertiesHref(understood.filters);
+    redirect(typed ? `${href}${href.includes("?") ? "&" : "?"}typed=${encodeURIComponent(typed)}` : href);
+  }
+
   const districts = await loadDistricts();
+  const typed = typeof params.typed === "string" ? params.typed.slice(0, 60) : null;
+  const typedArea = typed && filters.district ? districts.find((d) => d.slug === filters.district)?.name : null;
 
   return (
     <>
       <main className="mx-auto max-w-content space-y-8 px-4 py-10 sm:px-6">
-        <h1 className="text-3xl font-bold sm:text-4xl">{describeSearch(filters, districts)}</h1>
+        <div className="space-y-2">
+          <h1 className="text-3xl font-bold sm:text-4xl">{describeSearch(filters, districts)}</h1>
+          {typedArea && (
+            <p className="text-sm text-muted-foreground">
+              Showing {typedArea} for &ldquo;{typed}&rdquo;.
+            </p>
+          )}
+        </div>
         <FilterBar filters={filters} districts={districts} />
         {/* key: show the skeleton again whenever the filters change */}
         <Suspense key={JSON.stringify(filters)} fallback={<PropertyGridSkeleton />}>

@@ -26,6 +26,8 @@ type PropertyType =
   | "warehouse";
 type RentPeriod = "year" | "month" | "day";
 type OrgRole = "owner" | "admin" | "agent";
+/** districts.kind (check constraint, migration 16). */
+export type DistrictKind = "district" | "satellite_town" | "corridor";
 type EnquiryStatus = "new" | "responded" | "closed";
 type LegalService = "title_verification" | "survey_verification" | "agreement_review" | "transfer_consent" | "due_diligence";
 type LegalRequestStatus = "new" | "in_progress" | "completed" | "closed";
@@ -127,9 +129,17 @@ export type Database = {
         Relationships: [];
       };
       districts: {
-        Row: { id: number; name: string; slug: string };
-        Insert: { name: string; slug: string };
-        Update: { name?: string; slug?: string };
+        Row: {
+          id: number;
+          name: string;
+          slug: string;
+          kind: DistrictKind;
+          aliases: string[];
+          lat: number | null;
+          lng: number | null;
+        };
+        Insert: { name: string; slug: string; kind?: DistrictKind; aliases?: string[]; lat?: number | null; lng?: number | null };
+        Update: { name?: string; slug?: string; kind?: DistrictKind; aliases?: string[]; lat?: number | null; lng?: number | null };
         Relationships: [];
       };
       properties: {
@@ -417,6 +427,17 @@ export type Database = {
       };
     };
     Functions: {
+      search_suggest: {
+        Args: { p_q: string; p_limit?: number };
+        Returns: {
+          slug: string;
+          title: string;
+          district: string;
+          price: number;
+          listing_type: ListingType;
+          rent_period: RentPeriod | null;
+        }[];
+      };
       record_property_view: {
         Args: { property_uuid: string; visitor_uuid: string };
         Returns: undefined;

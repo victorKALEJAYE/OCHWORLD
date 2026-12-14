@@ -100,5 +100,7 @@ Rules that do not change:
 
 - Production is missing migrations 13–15. The production migration job fails with "Invalid access token" (the GitHub `SUPABASE_ACCESS_TOKEN` secret). Only the owner can replace it.
 - Both `.github/workflows/ci.yml` and `.github/workflows/database.yml` run migration jobs on `main`. Consolidate them before changing deployment.
+- Migrations 16–17 (Abuja areas, search indexes) are written; production gets them once the token is fixed. Until then search falls back to the old ILIKE query and suggestions show areas only (see `server/properties/queries.ts`, `server/search/queries.ts`). Remove those fallbacks once production has migration 17.
+- Travel times between areas come from `npm run maps:travel-times` (Google, needs `GOOGLE_MAPS_API_KEY` in `.env.local`). It writes a generated migration and never touches a database. After adding any migration run `npm run db:setup-all` (a unit test checks it).
 - Tables from migration 13 onward are reached through `untyped()` in `server/db/untyped.ts`, because `database.types.ts` is handwritten. Generating types is Phase 0 of the plan.
 - The owner pushes to GitHub, or approves each push. Never commit `.claude/`. Do not run prettier on the codebase (it is not prettier-formatted). Keep claims on the site true (no "verified", "24/7" or partner names until they exist).

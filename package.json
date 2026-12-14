@@ -17,6 +17,8 @@
     "test-accounts:add": "node --env-file=.env.local scripts/test-accounts.mjs add",
     "test-accounts:remove": "node --env-file=.env.local scripts/test-accounts.mjs remove",
     "payments:token": "node --env-file=.env.local scripts/payment-token.mjs",
+    "maps:travel-times": "node --env-file-if-exists=.env.local scripts/travel-times.mjs",
+    "db:setup-all": "node scripts/setup-all.mjs",
     "photos:site": "node scripts/photos.mjs site",
     "photos:samples": "node --env-file=.env.local scripts/photos.mjs samples",
     "media:hero": "node scripts/photos.mjs hero",
