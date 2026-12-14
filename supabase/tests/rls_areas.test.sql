@@ -38,7 +38,7 @@ with u as (update public.districts set name = 'X' where slug = 'apo' returning 1
 select pg_temp.check('guests cannot rename areas', (select count(*) from u) = 0);
 reset role;
 
--- Travel times stay admin-only
+-- Travel times: only admins change them
 insert into public.inspection_travel_times (from_district_id, to_district_id, minutes, peak_minutes, source)
 select f.id, t.id, 25, 40, 'maps' from public.districts f, public.districts t where f.slug = 'kubwa' and t.slug = 'dutse';
 select pg_temp.check('travel times store off-peak and peak minutes',
@@ -50,7 +50,7 @@ exception when check_violation then perform pg_temp.check('an unknown travel-tim
 
 set role authenticated;
 select set_config('request.jwt.claim.sub', 'a0000000-0000-4000-a000-00000000000a', false);
-select pg_temp.check('ordinary users cannot read travel times', (select count(*) from public.inspection_travel_times) = 0);
+select pg_temp.check('anyone may read travel times (migration 18: public road minutes)', (select count(*) from public.inspection_travel_times) >= 1);
 with u as (update public.inspection_travel_times set minutes = 1 returning 1)
 select pg_temp.check('ordinary users cannot change travel times', (select count(*) from u) = 0);
 select set_config('request.jwt.claim.sub', 'd0000000-0000-4000-a000-00000000000d', false);

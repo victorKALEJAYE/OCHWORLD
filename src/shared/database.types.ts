@@ -427,6 +427,40 @@ export type Database = {
       };
     };
     Functions: {
+      /** Migration 18; read through untyped() until types are generated. */
+      discovery_candidates: {
+        Args: {
+          p_listing?: ListingType | null;
+          p_category?: PropertyCategory | null;
+          p_type?: PropertyType | null;
+          p_period?: RentPeriod | null;
+          p_max_price?: number | null;
+          p_min_beds?: number | null;
+          p_featured_only?: boolean;
+          p_limit?: number;
+        };
+        Returns: {
+          id: string;
+          organization_id: string;
+          district: string;
+          listing_type: ListingType;
+          category: PropertyCategory;
+          property_type: PropertyType;
+          price: number;
+          bedrooms: number | null;
+          published_at: string | null;
+          is_featured: boolean;
+          photo_count: number;
+          description_length: number;
+          has_address: boolean;
+          has_area: boolean;
+          feature_count: number;
+          trust: "verified" | "legacy" | "unverified";
+          views_30d: number;
+          enquiries_30d: number;
+          saves_30d: number;
+        }[];
+      };
       search_suggest: {
         Args: { p_q: string; p_limit?: number };
         Returns: {

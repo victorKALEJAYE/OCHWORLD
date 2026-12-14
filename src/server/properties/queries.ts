@@ -122,6 +122,21 @@ export async function getFeaturedProperties(limit = 6): Promise<PropertyCardData
   return data.map(toPropertyCard);
 }
 
+/** Card data for the given listings (published only), keyed by id; order is the caller's. */
+export async function getPropertyCardsByIds(ids: string[]): Promise<Map<string, PropertyCardData>> {
+  if (ids.length === 0) return new Map();
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("properties")
+    .select(CARD_COLUMNS)
+    .eq("status", "published")
+    .in("id", ids)
+    .order("position", { referencedTable: "property_images" })
+    .limit(1, { referencedTable: "property_images" });
+  if (error) throw new DataLoadError("listing cards", error);
+  return new Map(data.map((row) => [row.id, toPropertyCard(row)]));
+}
+
 /** Filtered, sorted, paginated search for /properties. */
 export async function searchProperties(filters: PropertyFilters): Promise<SearchResult> {
   const supabase = await createClient();

@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { AreaBar } from "@/components/home/area-bar";
 import { FeaturedProperties, FeaturedPropertiesSkeleton } from "@/components/home/featured-properties";
 import { HomesForRent, HomesForRentSkeleton } from "@/components/home/homes-for-rent";
 import { BrowseCategories } from "@/components/home/browse-categories";
@@ -68,6 +69,9 @@ export default async function HomePage() {
     <main className="pb-8 sm:pb-12">
       <HomeHero underTwoMillion={counts[PRICE_PACKAGES[0]] ?? null} />
       <BrowseCategories placement="phone" />
+      <Suspense fallback={null}>
+        <AreaBar />
+      </Suspense>
       <Suspense fallback={<FeaturedPropertiesSkeleton />}>
         <FeaturedProperties />
       </Suspense>

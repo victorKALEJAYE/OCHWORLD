@@ -125,6 +125,19 @@ reservation of one property, assistant or vehicle), and every reserving
 function takes one advisory lock so travel-gap checks and inserts can't
 interleave. See [inspection-scheduling.md](inspection-scheduling.md).
 
+**D12. Homepage listings are ranked in two stages.**
+Postgres (`discovery_candidates()`, migration 18) applies hard filters and
+returns up to 300 published listings with ranking signals (photo count, text
+length, organization trust, 30-day views, enquiries and saves as counts).
+`algorithms/ranking` scores them: location, quality, freshness and engagement,
+times a trust multiplier, with weights from `ranking_settings`.
+`algorithms/discovery` then spreads results across agencies and areas and fills
+rows without repeats. `server/discovery/service.ts` runs these steps; pages only render
+the result. Location raises nearby homes but never hides others. The visitor's
+area is a slug in the `ow_area` cookie; "use my location" picks the nearest
+area in the browser, so coordinates never reach the server. No advertising data
+is read (ADR-0003).
+
 ## 4. Code layout
 
 ```

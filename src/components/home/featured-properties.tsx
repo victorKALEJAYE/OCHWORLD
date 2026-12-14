@@ -6,14 +6,23 @@ import { ErrorState } from "@/components/feedback/error-state";
 import { PropertyGrid } from "@/components/property/property-grid";
 import { PropertyGridSkeleton } from "@/components/property/property-card-skeleton";
 import { Button } from "@/components/ui/button";
+import { getHomeDiscovery } from "@/server/discovery/service";
 import { getFavouriteIds, getFeaturedProperties } from "@/server/properties/queries";
 import type { PropertyCardData } from "@/shared/properties/types";
 
-/** Loads featured listings. Rendered inside <Suspense> so the hero shows immediately. */
+/**
+ * Loads the first listing row: ranked by discovery (featured first, then the
+ * best matches for the visitor's area), or featured-then-newest while the
+ * database lacks discovery. Rendered inside <Suspense> so the hero shows immediately.
+ */
 export async function FeaturedProperties() {
   let properties: PropertyCardData[];
   try {
-    properties = await getFeaturedProperties(4);
+    const discovered = await getHomeDiscovery().catch((error) => {
+      console.error(error);
+      return null;
+    });
+    properties = discovered?.featured ?? (await getFeaturedProperties(4));
   } catch (error) {
     console.error(error);
     return (
