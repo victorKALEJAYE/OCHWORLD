@@ -160,6 +160,10 @@ export type Database = {
           bedrooms: number | null;
           bathrooms: number | null;
           area_sqm: number | null;
+          land_size_sqm: number | null;
+          title_document: string | null;
+          completion_percent: number | null;
+          development_note: string | null;
           is_furnished: boolean;
           is_featured: boolean;
           deal_label: string | null;
@@ -185,6 +189,10 @@ export type Database = {
           bedrooms?: number | null;
           bathrooms?: number | null;
           area_sqm?: number | null;
+          land_size_sqm?: number | null;
+          title_document?: string | null;
+          completion_percent?: number | null;
+          development_note?: string | null;
           is_furnished?: boolean;
           is_featured?: boolean;
           deal_label?: string | null;

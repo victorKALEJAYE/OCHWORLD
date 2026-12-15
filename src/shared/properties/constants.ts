@@ -43,3 +43,16 @@ export const SORT_OPTIONS = [
 ] as const;
 
 export type SortOption = (typeof SORT_OPTIONS)[number]["value"];
+
+/** Title documents an agency can say a property has (migration 28). Stated by the agency, not checked by OCHWORLD. */
+export const TITLE_DOCUMENT_LABELS = {
+  c_of_o: "Certificate of Occupancy (C of O)",
+  r_of_o: "Right of Occupancy (R of O)",
+  deed_of_assignment: "Deed of Assignment",
+  governors_consent: "Governor's Consent",
+  allocation_letter: "Allocation letter",
+  other: "Other document",
+} as const;
+
+export type TitleDocument = keyof typeof TITLE_DOCUMENT_LABELS;
+export const TITLE_DOCUMENTS = Object.keys(TITLE_DOCUMENT_LABELS) as [TitleDocument, ...TitleDocument[]];

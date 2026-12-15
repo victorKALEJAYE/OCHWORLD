@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { TITLE_DOCUMENTS } from "@/shared/properties/constants";
 import type { PropertyCategory, PropertyType } from "@/shared/properties/types";
 
 /** The category follows from the property type, so agents pick one thing, not two. */
@@ -53,6 +54,17 @@ export const listingSchema = z
       z.coerce.number({ invalid_type_error: "Enter a number" }).int().positive().max(10_000_000).optional()
     ),
     isFurnished: z.boolean(),
+    /** Migration 28: optional details the agency states. */
+    landSizeSqm: z.preprocess(
+      (v) => (v === "" || v == null ? undefined : typeof v === "string" ? v.replace(/,/g, "") : v),
+      z.coerce.number({ invalid_type_error: "Enter a number" }).int().positive().max(10_000_000).optional()
+    ),
+    titleDocument: z.preprocess((v) => (v === "" || v == null ? undefined : v), z.enum(TITLE_DOCUMENTS).optional()),
+    completionPercent: z.preprocess(
+      (v) => (v === "" || v == null ? undefined : typeof v === "string" ? v.replace(/%/g, "").trim() : v),
+      z.coerce.number({ invalid_type_error: "Enter a percentage" }).int("Whole numbers only").min(0).max(100, "Up to 100%").optional()
+    ),
+    developmentNote: z.string().trim().max(200, "Keep the note under 200 characters").optional(),
     /** One feature per line or comma-separated. */
     features: z
       .string()

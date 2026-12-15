@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CalendarCheck, ChevronRight, CircleCheck, MapPin, ShieldCheck } from "lucide-react";
+import { Building2, CalendarCheck, Car, ChevronRight, CircleCheck, Coffee, Droplets, MapPin, Route, Ruler, Shield, ShieldCheck, Zap } from "lucide-react";
 import { ScoreBadge } from "@/components/explore/score-badge";
 import { MobilePageBar } from "@/components/layout/mobile-page-bar";
 import { buttonVariants } from "@/components/ui/button";
@@ -11,7 +11,8 @@ import { OrganizationCard } from "@/components/property/organization-card";
 import { PropertyFacts } from "@/components/property/property-facts";
 import { PropertyGallery } from "@/components/property/property-gallery";
 import { PropertyGrid } from "@/components/property/property-grid";
-import { RATING_CATEGORIES, overallScore } from "@/shared/explore/constants";
+import { RATING_CATEGORIES, overallScore, type RatingCategory } from "@/shared/explore/constants";
+import type { TitleDocument } from "@/shared/properties/constants";
 import type { InspectionType } from "@/shared/inspections/types";
 import type { TransportType } from "@/shared/transport";
 import type { DistrictRatings } from "@/server/explore/queries";
@@ -20,7 +21,6 @@ import { SUGGESTED_SERVICE } from "@/shared/legal/constants";
 import { propertiesHref } from "@/shared/properties/filters";
 import type { PropertyCardData, PropertyDetail } from "@/shared/properties/types";
 import type { Viewer } from "@/server/auth/viewer";
-import { cn } from "@/shared/utils";
 
 type Props = {
   property: PropertyDetail;
@@ -84,6 +84,9 @@ export function PropertyDetailView({ property, similar, viewer, saved, ratings =
   const location = [property.address, property.district, "Abuja"].filter(Boolean).join(", ");
   const contactLabel = property.organization.type === "landlord" ? "Contact landlord" : "Contact agent";
   const period = property.rentPeriod ? { year: "/yr", month: "/mo", day: "/night" }[property.rentPeriod] : null;
+  // Still being built (the agency's own figure); finished homes show nothing.
+  const building = property.completionPercent !== undefined && property.completionPercent < 100;
+  const plot = property.landSizeSqm ?? (property.category === "land" ? property.areaSqm : undefined);
 
   return (
     <>
@@ -113,22 +116,34 @@ export function PropertyDetailView({ property, similar, viewer, saved, ratings =
           </ol>
         </nav>
 
-        <div className="grid gap-4 sm:gap-6 lg:grid-cols-[1fr_380px]">
+        <div className="grid gap-4 sm:gap-6 lg:grid-cols-[1fr_360px]">
           <div className="min-w-0 space-y-4 sm:space-y-6">
-            {/* Photos */}
+            {/* Photos, with the listing's own labels */}
             <div className="panel relative p-2 sm:p-3">
               <PropertyGallery images={property.images} title={property.title} />
-              <div className="pointer-events-none absolute left-4 top-4 flex gap-1.5 sm:left-6 sm:top-6">
-                {property.dealLabel && (
-                  <span className="rounded-full bg-destructive px-3 py-1 text-xs font-bold text-destructive-foreground">{property.dealLabel}</span>
-                )}
-                {property.isFeatured && (
-                  <span className="rounded-full bg-black/80 px-3 py-1 text-xs font-bold text-brand-gold">Featured</span>
+              <div className="pointer-events-none absolute inset-x-4 top-4 flex items-start justify-between gap-2 sm:inset-x-6 sm:top-6">
+                <span className="flex flex-wrap gap-1.5">
+                  {property.dealLabel && (
+                    <span className="rounded-full bg-destructive px-3 py-1 text-xs font-bold text-destructive-foreground">
+                      {property.dealLabel}
+                      {building && <span className="hidden md:inline"> · {property.completionPercent}% complete</span>}
+                    </span>
+                  )}
+                  {property.isFeatured && <span className="rounded-full bg-black/80 px-3 py-1 text-xs font-bold text-brand-gold">Featured</span>}
+                </span>
+                {property.titleDocument && (
+                  <span className="rounded-full bg-black/80 px-3 py-1 text-xs font-bold text-brand-gold">{TITLE_SHORT[property.titleDocument]}</span>
                 )}
               </div>
+              {plot && (
+                // Bottom left on phones; the photo counter sits bottom right. Completion shows just below.
+                <span className="pointer-events-none absolute bottom-4 left-4 flex items-center gap-1.5 rounded-full bg-black/75 px-3 py-1 text-xs font-bold text-white sm:bottom-6 sm:left-6 md:hidden">
+                  <Ruler className="size-3.5" aria-hidden="true" /> {plot.toLocaleString()} m² plot
+                </span>
+              )}
             </div>
 
-            {/* Title, location, price */}
+            {/* Title, location, price, facts, development status */}
             <section className="panel p-5 sm:p-7">
               <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                 <div className="min-w-0">
@@ -150,18 +165,26 @@ export function PropertyDetailView({ property, similar, viewer, saved, ratings =
               </div>
               <div className="mt-5 border-t pt-5">
                 <PropertyFacts property={property} />
+                {property.titleDocument && (
+                  <p className="mt-3 text-xs text-muted-foreground">
+                    Title document as stated by {property.organization.name}. OCHWORLD hasn&apos;t checked it: ask for a title check before you pay.
+                  </p>
+                )}
               </div>
+              {building && <DevelopmentStatus percent={property.completionPercent!} note={property.developmentNote} />}
             </section>
+
+            <LegalDueDiligence slug={property.slug} listingType={property.listingType} />
 
             {property.features.length > 0 && (
               <section className="panel p-5 sm:p-7">
-                <h2 className="text-lg font-bold sm:text-xl">{kind === "shortlet" ? "Included Amenities" : "Property Features"}</h2>
-                <ul className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+                <h2 className="text-lg font-bold sm:text-xl">{kind === "shortlet" ? "Included Amenities" : "Available Facilities & Key Features"}</h2>
+                <ul className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3">
                   {property.features.map((f) => {
                     const Icon = featureIcon(f);
                     return (
-                      <li key={f} className="flex items-center gap-3 rounded-xl bg-muted px-3 py-2.5 text-sm font-semibold">
-                        <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-card text-primary-ink">
+                      <li key={f} className="flex items-center gap-3 rounded-xl bg-muted px-3 py-2.5 text-sm font-semibold sm:bg-transparent sm:p-0 sm:font-medium">
+                        <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-card text-primary-ink sm:bg-muted">
                           <Icon className="size-4" aria-hidden="true" />
                         </span>
                         <span className="min-w-0">{f}</span>
@@ -187,30 +210,29 @@ export function PropertyDetailView({ property, similar, viewer, saved, ratings =
           </div>
 
           <aside className="space-y-4 lg:sticky lg:top-48 lg:self-start">
-            <div className="rounded-2xl bg-black p-5 text-white shadow-card">
-              <div className="flex items-center justify-between gap-3">
-                <span className="text-sm font-semibold text-brand-gold">{copy.priceLabel}</span>
-                <span className="font-display text-xl font-extrabold">{formatPrice(property.price, property.rentPeriod)}</span>
-              </div>
-            </div>
-
             {inspection && inspection.types.length > 0 && (
-              <div id="inspection" className="panel scroll-mt-20 space-y-5 p-5 sm:p-6 lg:scroll-mt-48">
+              <div id="inspection" className="panel scroll-mt-20 space-y-4 p-5 sm:p-6 lg:scroll-mt-48">
                 <div className="flex items-center gap-3">
                   <span className="grid size-10 place-items-center rounded-xl bg-primary/15 text-primary-ink">
                     <CalendarCheck className="size-5" aria-hidden="true" />
                   </span>
                   <div>
-                    <h2 className="text-lg font-bold">Schedule an Inspection</h2>
-                    <p className="text-sm text-muted-foreground">Visit with an OCHWORLD property assistant.</p>
+                    <h2 className="text-lg font-bold">{kind === "sale" ? "Schedule Inspection" : "Request a Viewing"}</h2>
+                    <p className="text-sm text-muted-foreground">With an OCHWORLD property assistant.</p>
                   </div>
                 </div>
                 <ul className="space-y-1.5 text-sm text-muted-foreground">
-                  <li>1. Choose a time and tell us who&apos;s coming.</li>
-                  {inspection.transportTypes.some((t) => t.isActive) && <li>2. Add a ride from anywhere in Abuja, or come on your own.</li>}
-                  <li>
-                    {inspection.transportTypes.some((t) => t.isActive) ? "3" : "2"}. We hold the time for {inspection.holdMinutes} minutes while you{" "}
-                    {inspection.payLater ? "confirm" : "pay"}.
+                  <li className="flex gap-2">
+                    <CircleCheck className="mt-0.5 size-4 shrink-0 text-primary-ink" aria-hidden="true" /> Pick a free date and time
+                  </li>
+                  {inspection.transportTypes.some((t) => t.isActive) && (
+                    <li className="flex gap-2">
+                      <CircleCheck className="mt-0.5 size-4 shrink-0 text-primary-ink" aria-hidden="true" /> Add a ride to the gate, or come on your own
+                    </li>
+                  )}
+                  <li className="flex gap-2">
+                    <CircleCheck className="mt-0.5 size-4 shrink-0 text-primary-ink" aria-hidden="true" /> We hold the time for {inspection.holdMinutes} minutes
+                    while you {inspection.payLater ? "confirm" : "pay"}
                   </li>
                 </ul>
                 <Link href={`/properties/${property.slug}/inspect`} className={buttonVariants({ className: "w-full" })}>
@@ -233,7 +255,6 @@ export function PropertyDetailView({ property, similar, viewer, saved, ratings =
             </div>
 
             <FavouriteButton propertyId={property.id} initialFavourite={saved} variant="full" />
-            <LegalDueDiligence slug={property.slug} listingType={property.listingType} />
             {!viewer && (
               <p className="text-center text-xs text-muted-foreground">Sign in to keep favourites and track your enquiries.</p>
             )}
@@ -258,7 +279,51 @@ export function PropertyDetailView({ property, similar, viewer, saved, ratings =
   );
 }
 
-/** The district's team scores with bars (out of 5), or a short "not rated yet" note. */
+const TITLE_SHORT: Record<TitleDocument, string> = {
+  c_of_o: "C of O",
+  r_of_o: "R of O",
+  deed_of_assignment: "Deed of Assignment",
+  governors_consent: "Governor's Consent",
+  allocation_letter: "Allocation letter",
+  other: "Title document stated",
+};
+
+/** "Development status: 89% complete" for homes still being built, as the agency reports it. */
+function DevelopmentStatus({ percent, note }: { percent: number; note?: string }) {
+  return (
+    <div className="mt-5 rounded-xl border p-4">
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="text-sm font-bold">Development status</h2>
+        <span className="rounded-full bg-black px-2.5 py-0.5 text-xs font-bold text-brand-gold">{percent}% complete</span>
+      </div>
+      <span
+        role="progressbar"
+        aria-valuenow={percent}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-label="Development status"
+        className="mt-3 block h-2 overflow-hidden rounded-full bg-muted"
+      >
+        <span className="block h-full rounded-full bg-primary" style={{ width: `${percent}%` }} />
+      </span>
+      <p className="mt-2 text-xs text-muted-foreground">
+        {note ? `${note} ` : ""}As reported by the listing agency.
+      </p>
+    </div>
+  );
+}
+
+const RATING_ICONS: Record<RatingCategory, typeof MapPin> = {
+  security: Shield,
+  road_access: Route,
+  electricity: Zap,
+  infrastructure: Building2,
+  lifestyle: Coffee,
+  flood_safety: Droplets,
+  traffic_flow: Car,
+};
+
+/** The district's team scores (out of 5) as tiles with bars, or a short "not rated yet" note. */
 function LocationRating({ district, districtSlug, ratings }: { district: string; districtSlug: string; ratings: DistrictRatings }) {
   const overall = overallScore(Object.fromEntries(Object.entries(ratings).map(([k, v]) => [k, v?.score])));
   const scored = RATING_CATEGORIES.filter((c) => ratings[c.value]);
@@ -266,18 +331,22 @@ function LocationRating({ district, districtSlug, ratings }: { district: string;
     <section className="panel p-5 sm:p-7" aria-labelledby="location-rating">
       <div className="flex items-center justify-between gap-3">
         <h2 id="location-rating" className="text-lg font-bold sm:text-xl">
-          Location Rating
+          Location Rating <span className="hidden sm:inline">· {district}</span>
         </h2>
         <ScoreBadge score={overall} />
       </div>
       {scored.length > 0 ? (
-        <dl className="mt-4 grid gap-2.5 sm:grid-cols-2">
+        <dl className="mt-4 grid gap-2.5 sm:grid-cols-2 xl:grid-cols-3">
           {scored.map(({ value, label }) => {
             const score = ratings[value]!.score;
+            const Icon = RATING_ICONS[value];
             return (
               <div key={value} className="rounded-xl bg-muted px-3.5 py-3">
-                <div className="flex items-center justify-between text-sm">
-                  <dt>{label}</dt>
+                <div className="flex items-center justify-between gap-2 text-sm">
+                  <dt className="flex min-w-0 items-center gap-1.5">
+                    <Icon className="size-3.5 shrink-0 text-primary-ink" aria-hidden="true" />
+                    <span className="truncate">{label}</span>
+                  </dt>
                   <dd className="font-bold">{score}/5</dd>
                 </div>
                 <span aria-hidden="true" className="mt-2 block h-1.5 overflow-hidden rounded-full bg-card">
@@ -299,38 +368,43 @@ function LocationRating({ district, districtSlug, ratings }: { district: string;
 
 /**
  * Black card pointing buyers and renters to a lawyer before they pay. It lists
- * what a check covers; it never says a check was done.
+ * what a check covers; it never says a check was done (owner's 15 Dec 2026
+ * decision: no "Verified" or "AGIS cleared" until it is recorded).
  */
 function LegalDueDiligence({ slug, listingType }: { slug: string; listingType: "sale" | "rent" }) {
   const isSale = listingType === "sale";
   const checks = isSale
-    ? ["AGIS title search", "Litigation and encumbrance search", "Survey and seller's authority"]
-    : ["Tenancy agreement review", "Landlord's right to let", "Fees and deposit terms"];
+    ? ["Seller or developer's authority to sell", "AGIS title and root of title search", "Litigation and encumbrance search", "Survey plan and documents review"]
+    : ["Tenancy agreement review", "Landlord's right to let", "Fees, deposit and service charge", "Notice and renewal terms"];
   return (
-    <div className="rounded-2xl bg-black p-5 text-white shadow-card">
+    <section className="rounded-2xl bg-black p-5 text-white shadow-card sm:p-7">
       <div className="flex items-center justify-between gap-3">
-        <p className="flex items-center gap-2 font-display text-lg font-bold text-brand-gold">
+        <h2 className="flex items-center gap-2 font-display text-base font-bold text-brand-gold min-[400px]:text-lg sm:text-xl">
           <ShieldCheck className="size-5" aria-hidden="true" /> Legal Due Diligence
-        </p>
-        <span className="rounded-full border border-brand-gold/60 px-2.5 py-0.5 text-[0.7rem] font-semibold text-brand-gold">
+        </h2>
+        <span className="shrink-0 whitespace-nowrap rounded-full border border-brand-gold/60 px-2.5 py-0.5 text-[0.7rem] font-semibold text-brand-gold">
           Before you pay
         </span>
       </div>
-      <ul className="mt-3 space-y-1.5 text-sm text-white/85">
+      <p className="mt-2 text-sm text-white/70">
+        {isSale ? "What a lawyer checks for you before money changes hands:" : "What a lawyer checks before you sign and pay:"}
+      </p>
+      <ul className="mt-3 grid gap-2 text-sm text-white/85 sm:grid-cols-2">
         {checks.map((c) => (
-          <li key={c} className="flex items-center gap-2">
-            <CircleCheck className="size-4 shrink-0 text-brand-gold" aria-hidden="true" /> {c}
+          <li key={c} className="flex items-start gap-2">
+            <CircleCheck className="mt-0.5 size-4 shrink-0 text-brand-gold" aria-hidden="true" /> {c}
           </li>
         ))}
       </ul>
-      <Link
-        href={`/legal-services/${SUGGESTED_SERVICE[listingType]}?property=${slug}#request`}
-        className={cn(
-          "mt-4 inline-flex w-full items-center justify-center rounded-full bg-primary px-4 py-2.5 text-sm font-bold text-primary-foreground hover:bg-primary/90"
-        )}
-      >
-        {isSale ? "Request a title check" : "Request a tenancy review"}
-      </Link>
-    </div>
+      <div className="mt-5 flex flex-col gap-3 border-t border-white/15 pt-4 sm:flex-row sm:items-center sm:justify-between">
+        <p className="text-xs text-white/60">Arranged through OCHWORLD Legal Services. You see the fee before you agree.</p>
+        <Link
+          href={`/legal-services/${SUGGESTED_SERVICE[listingType]}?property=${slug}#request`}
+          className="inline-flex shrink-0 items-center justify-center gap-1 rounded-full bg-primary px-4 py-2.5 text-sm font-bold text-primary-foreground hover:bg-primary/90"
+        >
+          {isSale ? "Request a title check" : "Request a tenancy review"} <ChevronRight className="size-4" aria-hidden="true" />
+        </Link>
+      </div>
+    </section>
   );
 }

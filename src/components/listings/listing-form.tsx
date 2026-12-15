@@ -10,7 +10,7 @@ import { Select } from "@/components/ui/select";
 import { formatNaira } from "@/shared/format";
 import { saveListing, type ListingFormState } from "@/server/listings/actions";
 import type { DistrictOption, EditableListing } from "@/server/listings/queries";
-import { PROPERTY_TYPE_LABELS } from "@/shared/properties/constants";
+import { PROPERTY_TYPE_LABELS, TITLE_DOCUMENT_LABELS } from "@/shared/properties/constants";
 import type { PropertyType } from "@/shared/properties/types";
 import { cn } from "@/shared/utils";
 import { PROPERTY_TYPE_CATEGORY } from "@/shared/validation/listing";
@@ -178,6 +178,46 @@ export function ListingForm({ organizationId, districts, listing }: ListingFormP
             <Input id="areaSqm" name="areaSqm" inputMode="numeric" defaultValue={listing?.areaSqm} />
           </FormField>
         </div>
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          {!isLand && (
+            <FormField id="landSizeSqm" label="Land size (m², optional)" error={errors.landSizeSqm} hint="The plot the building stands on.">
+              <Input id="landSizeSqm" name="landSizeSqm" inputMode="numeric" defaultValue={listing?.landSizeSqm} />
+            </FormField>
+          )}
+          <FormField
+            id="titleDocument"
+            label="Title document (optional)"
+            error={errors.titleDocument}
+            hint="Shown as stated by you. Buyers are told OCHWORLD hasn't checked it."
+          >
+            <Select id="titleDocument" name="titleDocument" defaultValue={listing?.titleDocument ?? ""}>
+              <option value="">Not stated</option>
+              {Object.entries(TITLE_DOCUMENT_LABELS).map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </Select>
+          </FormField>
+        </div>
+
+        {!isLand && (
+          <div className="grid gap-4 sm:grid-cols-[10rem_1fr]">
+            <FormField id="completionPercent" label="Still being built? % done" error={errors.completionPercent} hint="Leave empty if finished.">
+              <Input id="completionPercent" name="completionPercent" inputMode="numeric" placeholder="e.g. 85" defaultValue={listing?.completionPercent} />
+            </FormField>
+            <FormField id="developmentNote" label="What's left (optional)" error={errors.developmentNote}>
+              <Input
+                id="developmentNote"
+                name="developmentNote"
+                maxLength={200}
+                placeholder="e.g. Light fittings and exterior finishing"
+                defaultValue={listing?.developmentNote}
+              />
+            </FormField>
+          </div>
+        )}
 
         {!isLand && (
           <label className="flex items-center gap-3 text-sm font-medium">

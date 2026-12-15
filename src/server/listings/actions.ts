@@ -85,6 +85,10 @@ export async function saveListing(_prev: ListingFormState, formData: FormData): 
     bathrooms: formData.get("bathrooms"),
     areaSqm: formData.get("areaSqm"),
     isFurnished: formData.get("isFurnished") === "on",
+    landSizeSqm: formData.get("landSizeSqm"),
+    titleDocument: formData.get("titleDocument"),
+    completionPercent: formData.get("completionPercent"),
+    developmentNote: formData.get("developmentNote") || undefined,
     features: formData.get("features") || undefined,
   });
 
@@ -114,6 +118,10 @@ export async function saveListing(_prev: ListingFormState, formData: FormData): 
     area_sqm: v.areaSqm ?? null,
     is_furnished: v.isFurnished,
     features: v.features,
+    land_size_sqm: v.landSizeSqm ?? null,
+    title_document: v.titleDocument ?? null,
+    completion_percent: v.completionPercent ?? null,
+    development_note: v.completionPercent !== undefined ? v.developmentNote || null : null,
   };
 
   const supabase = await createClient();
@@ -216,7 +224,7 @@ export async function duplicateListing(formData: FormData): Promise<void> {
   const supabase = await createClient();
   const { data: source, error: sourceError } = await supabase
     .from("properties")
-    .select("organization_id, district_id, title, description, listing_type, category, property_type, price, rent_period, address, bedrooms, bathrooms, area_sqm, is_furnished, features")
+    .select("organization_id, district_id, title, description, listing_type, category, property_type, price, rent_period, address, bedrooms, bathrooms, area_sqm, is_furnished, features, land_size_sqm, title_document, completion_percent, development_note")
     .eq("id", id.data)
     .eq("organization_id", organizationId)
     .maybeSingle();

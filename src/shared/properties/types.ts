@@ -1,3 +1,4 @@
+import type { TitleDocument } from "@/shared/properties/constants";
 import type { Enums } from "@/shared/database.types";
 
 /**
@@ -57,6 +58,11 @@ export type PropertyDetail = PropertyCardData & {
   isFurnished: boolean;
   features: string[];
   publishedAt?: string;
+  /** Migration 28, as stated by the agency. */
+  landSizeSqm?: number;
+  titleDocument?: TitleDocument;
+  completionPercent?: number;
+  developmentNote?: string;
   images: PropertyImage[];
   organization: ListingOrganization;
 };

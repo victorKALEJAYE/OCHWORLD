@@ -100,6 +100,10 @@ export type EditableListing = {
   areaSqm?: number;
   isFurnished: boolean;
   features: string[];
+  landSizeSqm?: number;
+  titleDocument?: string;
+  completionPercent?: number;
+  developmentNote?: string;
   photos: ListingPhoto[];
 };
 
@@ -139,6 +143,10 @@ export async function getEditableListing(id: string): Promise<EditableListing | 
     areaSqm: row.area_sqm ?? undefined,
     isFurnished: row.is_furnished,
     features: row.features,
+    landSizeSqm: row.land_size_sqm ?? undefined,
+    titleDocument: row.title_document ?? undefined,
+    completionPercent: row.completion_percent ?? undefined,
+    developmentNote: row.development_note ?? undefined,
     photos: row.property_images.map((p) => ({
       id: p.id,
       url: p.url,

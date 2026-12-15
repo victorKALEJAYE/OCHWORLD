@@ -6,6 +6,7 @@ import type {
 } from "@/shared/properties/types";
 import type { Tables, Views } from "@/shared/database.types";
 import { cardUrlFor } from "@/shared/media";
+import type { TitleDocument } from "@/shared/properties/constants";
 
 /** Columns needed for a property card. Keep in sync with `toPropertyCard`. */
 export const CARD_COLUMNS =
@@ -13,7 +14,7 @@ export const CARD_COLUMNS =
 
 /** Columns for the detail page. */
 export const DETAIL_COLUMNS =
-  "id, slug, title, description, listing_type, category, property_type, price, rent_period, address, bedrooms, bathrooms, area_sqm, is_furnished, is_featured, deal_label, features, published_at, district:districts(name, slug), organization:organizations(id, name, slug, type), property_images(url, alt, position)";
+  "id, slug, title, description, listing_type, category, property_type, price, rent_period, address, bedrooms, bathrooms, area_sqm, land_size_sqm, title_document, completion_percent, development_note, is_furnished, is_featured, deal_label, features, published_at, district:districts(name, slug), organization:organizations(id, name, slug, type), property_images(url, alt, position)";
 
 type CardRow = Pick<
   Tables<"properties">,
@@ -26,7 +27,7 @@ type CardRow = Pick<
 type DetailRow = Omit<CardRow, "district" | "property_images"> &
   Pick<
     Tables<"properties">,
-    "description" | "category" | "property_type" | "address" | "is_furnished" | "features" | "published_at"
+    "description" | "category" | "property_type" | "address" | "is_furnished" | "features" | "published_at" | "land_size_sqm" | "title_document" | "completion_percent" | "development_note"
   > & {
     district: Pick<Tables<"districts">, "name" | "slug"> | null;
     organization: Pick<Tables<"organizations">, "id" | "name" | "slug" | "type"> | null;
@@ -74,6 +75,10 @@ export function toPropertyDetail(row: DetailRow): PropertyDetail {
     isFurnished: row.is_furnished,
     features: row.features,
     publishedAt: orUndefined(row.published_at),
+    landSizeSqm: orUndefined(row.land_size_sqm),
+    titleDocument: (row.title_document as TitleDocument | null) ?? undefined,
+    completionPercent: orUndefined(row.completion_percent),
+    developmentNote: orUndefined(row.development_note),
     images,
     // Phone is added separately from `organization_contacts` (see queries.ts).
     organization: {
