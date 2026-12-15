@@ -1,0 +1,62 @@
+/**
+ * SnapMap drawing maths (owner's 15 Dec 2026 design): turns area centres into
+ * positions on a flat map and listing counts into bubble sizes. Pure; used by
+ * the SnapMap component and tested in tests/unit/explore-map.test.ts.
+ */
+
+export type MapPhase = "Phase 1" | "Phase 2" | "Phase 3" | "Phase 4" | "Phase 5" | "Satellite town";
+
+/** One area on SnapMap. Everything here is public: centres, counts, team scores. */
+export type MapArea = {
+  slug: string;
+  name: string;
+  /** [latitude, longitude], approximate. */
+  centre: [number, number];
+  phase?: MapPhase;
+  listingCount: number;
+  /** Published listings with an OCHWORLD offer label (the homepage's "Hot deals"). */
+  dealCount: number;
+  /** The team's overall rating out of 5, or null before it is rated. */
+  score: number | null;
+  photo?: string;
+};
+
+export type MapLandmark = { name: string; kind: string; districtSlug: string };
+
+/** Map units: positions run 0..MAP_SIZE on both axes (before the view zooms). */
+export const MAP_SIZE = 1000;
+
+/**
+ * Equirectangular projection fitted to the points, with longitude scaled by
+ * cos(latitude) so distances look right at Abuja's latitude. North is up.
+ * Returns positions in map units, centred, with `padding` units kept clear.
+ */
+export function projectCentres(centres: [number, number][], padding = 80): [number, number][] {
+  if (centres.length === 0) return [];
+  const lats = centres.map((c) => c[0]);
+  const lngs = centres.map((c) => c[1]);
+  const midLat = (Math.min(...lats) + Math.max(...lats)) / 2;
+  const k = Math.cos((midLat * Math.PI) / 180);
+  const xs = lngs.map((l) => l * k);
+  const ys = lats.map((l) => -l);
+  const minX = Math.min(...xs), maxX = Math.max(...xs);
+  const minY = Math.min(...ys), maxY = Math.max(...ys);
+  const span = Math.max(maxX - minX, maxY - minY) || 1;
+  const scale = (MAP_SIZE - 2 * padding) / span;
+  const offX = (MAP_SIZE - (maxX - minX) * scale) / 2;
+  const offY = (MAP_SIZE - (maxY - minY) * scale) / 2;
+  return xs.map((x, i) => [Math.round((x - minX) * scale + offX), Math.round((ys[i] - minY) * scale + offY)]);
+}
+
+/** Halo radius in pixels: 0 listings is a small dot, the busiest area the largest. Square-root so area grows with count. */
+export function bubbleRadius(count: number, maxCount: number, min = 18, max = 70): number {
+  if (count <= 0 || maxCount <= 0) return min;
+  return Math.round(min + (max - min) * Math.sqrt(Math.min(count, maxCount) / maxCount));
+}
+
+/** Places several landmarks around one area's centre so they don't overlap (pixels). */
+export function landmarkOffset(index: number, total: number, distance = 64): [number, number] {
+  if (total <= 0) return [0, 0];
+  const angle = -Math.PI / 4 + (2 * Math.PI * index) / total;
+  return [Math.round(Math.cos(angle) * distance), Math.round(Math.sin(angle) * distance)];
+}

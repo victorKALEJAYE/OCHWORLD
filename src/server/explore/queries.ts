@@ -2,6 +2,11 @@ import { cache } from "react";
 import { DataLoadError } from "@/server/db/errors";
 import { overallScore, type RatingCategory } from "@/shared/explore/constants";
 import { createClient } from "@/server/db/server";
+import { districtPhoto } from "@/config/photos";
+import { ATTRACTIONS } from "@/content/explore/attractions";
+import { DISTRICT_PROFILES } from "@/content/explore/districts";
+import { getAreas } from "@/server/discovery/queries";
+import type { MapArea, MapLandmark } from "@/shared/explore/map";
 
 export type DistrictRating = { score: number; note?: string; updatedAt: string };
 export type DistrictRatings = Partial<Record<RatingCategory, DistrictRating>>;
@@ -60,4 +65,73 @@ export async function getTopRatedDistricts(limit = 4): Promise<RatedDistrict[]> 
     .filter((d) => d.score > 0)
     .sort((a, b) => b.score - a.score || a.name.localeCompare(b.name))
     .slice(0, limit);
+}
+
+/** Every rated district's overall team score (out of 5). Never throws: empty on failure. */
+async function getDistrictScores(): Promise<Map<string, number>> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("district_ratings").select("category, score, district:districts(slug)");
+  if (error) {
+    console.error(new DataLoadError("district ratings", error));
+    return new Map();
+  }
+  const byDistrict = new Map<string, Partial<Record<RatingCategory, number>>>();
+  for (const row of data) {
+    if (!row.district) continue;
+    const scores = byDistrict.get(row.district.slug) ?? {};
+    scores[row.category] = row.score;
+    byDistrict.set(row.district.slug, scores);
+  }
+  const out = new Map<string, number>();
+  for (const [slug, scores] of byDistrict) {
+    const s = overallScore(scores);
+    if (s !== null) out.set(slug, s);
+  }
+  return out;
+}
+
+/**
+ * SnapMap: every area with a centre, its published listings, hot deals and
+ * team score, busiest first; plus landmarks placed in their district (we hold
+ * no exact landmark points). Only public data.
+ */
+export async function getMapData(): Promise<{ areas: MapArea[]; landmarks: MapLandmark[] }> {
+  const supabase = await createClient();
+  const [areas, counts, deals, scores] = await Promise.all([
+    getAreas(),
+    supabase.from("district_listing_counts").select("slug, listing_count"),
+    supabase.from("properties").select("district:districts(slug)").eq("status", "published").not("deal_label", "is", null),
+    getDistrictScores(),
+  ]);
+  if (counts.error) throw new DataLoadError("areas", counts.error);
+  if (deals.error) console.error(new DataLoadError("hot deals", deals.error));
+
+  const listingsBySlug = new Map(counts.data.map((r) => [r.slug, r.listing_count]));
+  const dealsBySlug = new Map<string, number>();
+  for (const row of deals.data ?? []) {
+    const slug = row.district?.slug;
+    if (slug) dealsBySlug.set(slug, (dealsBySlug.get(slug) ?? 0) + 1);
+  }
+
+  const mapAreas: MapArea[] = areas
+    .filter((a): a is typeof a & { centre: [number, number] } => a.centre !== null)
+    .map((a) => ({
+      slug: a.slug,
+      name: a.name,
+      centre: a.centre,
+      phase: DISTRICT_PROFILES[a.slug]?.phase,
+      listingCount: listingsBySlug.get(a.slug) ?? 0,
+      dealCount: dealsBySlug.get(a.slug) ?? 0,
+      score: scores.get(a.slug) ?? null,
+      photo: districtPhoto(a.slug),
+    }))
+    .sort((x, y) => y.listingCount - x.listingCount || (y.score ?? 0) - (x.score ?? 0) || x.name.localeCompare(y.name));
+
+  const onMap = new Set(mapAreas.map((a) => a.slug));
+  const landmarks: MapLandmark[] = ATTRACTIONS.filter((a) => a.districtSlug && onMap.has(a.districtSlug)).map((a) => ({
+    name: a.name,
+    kind: a.kind,
+    districtSlug: a.districtSlug!,
+  }));
+  return { areas: mapAreas, landmarks };
 }

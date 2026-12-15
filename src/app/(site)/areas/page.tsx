@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Map as MapIcon, Stamp, TreePine } from "lucide-react";
+import { ChevronRight, Map as MapIcon, Stamp, TreePine } from "lucide-react";
 import { MediaBackground } from "@/components/brand/media-background";
 import { ErrorState } from "@/components/feedback/error-state";
 import { DistrictGrid } from "@/components/directory/district-grid";
@@ -87,6 +87,22 @@ export default async function AreasPage() {
             </p>
           </div>
         </section>
+
+        <Link
+          href="/areas/map"
+          className="mt-4 flex items-center justify-between gap-4 rounded-2xl bg-black p-4 text-white shadow-card transition-colors hover:bg-black/90 sm:mt-6 sm:p-5"
+        >
+          <span className="flex items-center gap-3">
+            <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-brand-gold text-black">
+              <MapIcon className="size-5" aria-hidden="true" />
+            </span>
+            <span>
+              <span className="block font-display text-lg font-bold text-brand-gold">Open SnapMap</span>
+              <span className="block text-sm text-white/75">Every area on one map: homes listed, hot deals, landmarks and ratings.</span>
+            </span>
+          </span>
+          <ChevronRight className="size-5 shrink-0 text-brand-gold" aria-hidden="true" />
+        </Link>
 
         <ul className="mt-4 grid gap-4 sm:mt-6 md:grid-cols-3">
           {GUIDES.map(({ href, icon: Icon, title, text }, i) => (
