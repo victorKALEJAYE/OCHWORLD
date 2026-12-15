@@ -63,6 +63,8 @@ export type InspectionBooking = {
   totalPrice: number;
   needsAttention?: string;
   cancelReason?: string;
+  /** The customer's "special request" (migration 27): customer, team and assistants only. */
+  customerNote?: string;
   createdAt: string;
   type: { id: string; name: string } | null;
   property: { id: string; title: string; slug: string; address?: string; district?: string; organizationName?: string } | null;

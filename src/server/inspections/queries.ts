@@ -89,7 +89,7 @@ export async function getClosures(): Promise<{ day: string; reason?: string }[]>
 
 const BOOKING_COLUMNS = `id, reference, customer_id, status, payment_status, starts_at, ends_at, hold_expires_at, needs_transport,
   pickup_details, contact_name, contact_phone, contact_email, inspection_price, transport_price, total_price,
-  needs_attention, cancel_reason, created_at,
+  needs_attention, cancel_reason, customer_note, created_at,
   type:inspection_types(id, name),
   property:properties(id, title, slug, address, district:districts(name), organization:organizations(name)),
   assistant:inspection_assistants(id, name, phone),
@@ -119,6 +119,7 @@ function toBooking(r: Row): InspectionBooking {
     totalPrice: r.total_price as number,
     needsAttention: str(r.needs_attention),
     cancelReason: str(r.cancel_reason),
+    customerNote: str(r.customer_note),
     createdAt: r.created_at as string,
     type: t ? { id: t.id as string, name: t.name as string } : null,
     property: p

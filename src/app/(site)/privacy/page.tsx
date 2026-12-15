@@ -40,7 +40,7 @@ export default function PrivacyPage() {
             </li>
             <li>
               <strong>Inspection bookings:</strong> the contact name and phone for the visit, the time, and the pickup point if you ask for
-              transport.
+              transport, and any note you add for the visit (seen only by the OCHWORLD team and your property assistant).
             </li>
             <li>
               <strong>Legal service requests:</strong> your contact details and what you tell us about the property.

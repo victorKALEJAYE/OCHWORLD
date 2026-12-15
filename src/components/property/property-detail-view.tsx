@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { CalendarCheck, ChevronRight, CircleCheck, MapPin, ShieldCheck } from "lucide-react";
 import { ScoreBadge } from "@/components/explore/score-badge";
-import { InspectionBooker } from "@/components/inspections/inspection-booker";
 import { MobilePageBar } from "@/components/layout/mobile-page-bar";
+import { buttonVariants } from "@/components/ui/button";
 import { EnquiryForm } from "@/components/property/enquiry-form";
 import { featureIcon } from "@/components/property/feature-icon";
 import { FavouriteButton } from "@/components/property/favourite-button";
@@ -205,16 +205,17 @@ export function PropertyDetailView({ property, similar, viewer, saved, ratings =
                     <p className="text-sm text-muted-foreground">Visit with an OCHWORLD property assistant.</p>
                   </div>
                 </div>
-                <InspectionBooker
-                  propertyId={property.id}
-                  propertySlug={property.slug}
-                  types={inspection.types}
-                  transportTypes={inspection.transportTypes}
-                  holdMinutes={inspection.holdMinutes}
-                  payLater={inspection.payLater}
-                  signedIn={!!viewer}
-                  defaultName={viewer?.name}
-                />
+                <ul className="space-y-1.5 text-sm text-muted-foreground">
+                  <li>1. Choose a time and tell us who&apos;s coming.</li>
+                  {inspection.transportTypes.some((t) => t.isActive) && <li>2. Add a ride from anywhere in Abuja, or come on your own.</li>}
+                  <li>
+                    {inspection.transportTypes.some((t) => t.isActive) ? "3" : "2"}. We hold the time for {inspection.holdMinutes} minutes while you{" "}
+                    {inspection.payLater ? "confirm" : "pay"}.
+                  </li>
+                </ul>
+                <Link href={`/properties/${property.slug}/inspect`} className={buttonVariants({ className: "w-full" })}>
+                  <CalendarCheck aria-hidden="true" /> Schedule inspection
+                </Link>
               </div>
             )}
 

@@ -2,6 +2,8 @@ import { createClient } from "@/server/db/server";
 import { DataLoadError } from "@/server/db/errors";
 import { untyped } from "@/server/db/untyped";
 import type { TransportRequest, TransportTrip, TransportType } from "@/shared/transport";
+import { areaRelevance } from "@/algorithms/location";
+import { getAreas, getTravelTimes } from "@/server/discovery/queries";
 
 /** Error codes meaning "migration 22 isn't applied to this database yet". */
 export const TRANSPORT_NOT_YET = new Set(["42P01", "42703", "42704", "PGRST202", "PGRST205"]);
@@ -123,4 +125,19 @@ export async function isInspectionAssistant(userId: string): Promise<boolean> {
     return false;
   }
   return !!data;
+}
+
+export type PickupEstimate = { slug: string; name: string; minutes: number | null; estimated: boolean };
+
+/**
+ * Every Abuja area as a pickup point, with the usual drive to the listing's
+ * area: stored travel times where we have them, otherwise an estimate from the
+ * area centres (marked). Used to show "about 24 min" on the ride step.
+ */
+export async function getPickupEstimates(propertyDistrictSlug: string): Promise<PickupEstimate[]> {
+  const [areas, travel] = await Promise.all([getAreas(), getTravelTimes()]);
+  return areas.map((a) => {
+    const to = areaRelevance(a.slug, areas, travel).find((r) => r.slug === propertyDistrictSlug);
+    return { slug: a.slug, name: a.name, minutes: to?.minutes ?? null, estimated: to?.estimated ?? true };
+  });
 }

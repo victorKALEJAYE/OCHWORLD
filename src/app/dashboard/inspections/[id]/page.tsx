@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { CalendarCheck, Car, MapPin, User } from "lucide-react";
+import { CalendarCheck, Car, MapPin, MessageSquare, ShieldCheck, User } from "lucide-react";
 import { rankAssistants, type RankedAssistant } from "@/algorithms/assignment";
 import { AssistantSuggestions } from "@/components/inspections/assistant-suggestions";
+import { BookingSteps } from "@/components/inspections/booking-steps";
 import { CancelButton, HoldCountdown, PayButton, RescheduleControl } from "@/components/inspections/booking-actions";
 import { InspectionStatusBadge, PaymentBadge } from "@/components/inspections/status-badge";
 import { requireOnboardedAccount } from "@/server/auth/account";
@@ -70,8 +71,12 @@ export default async function InspectionPage({ params, searchParams }: Props) {
     booking.type &&
     ((booking.status === "confirmed" && (isAdmin || !insideCutoff)) || (booking.status === "expired" && booking.paymentStatus === "paid"));
 
+  // Step 3 of the booking flow: the customer's own held booking.
+  const stepThree = holdLive && booking.customerId === account.userId;
+
   return (
     <div className="mx-auto max-w-3xl space-y-6">
+      {stepThree && <BookingSteps current={3} />}
       <div className="space-y-2">
         <Link href={isAdmin ? "/dashboard/operations" : "/dashboard/inspections"} className="text-sm font-semibold text-primary-ink hover:underline">
           ← {isAdmin ? "Operations" : "My inspections"}
@@ -101,29 +106,57 @@ export default async function InspectionPage({ params, searchParams }: Props) {
       )}
 
       {holdLive && (
-        <section className="panel space-y-4 p-5 sm:p-6">
-          <div className="flex items-center justify-between gap-4">
-            <div>
-              <h2 className="font-bold">Your time is held</h2>
-              <p className="text-sm text-muted-foreground">
-                {booking.totalPrice === 0 || payLater ? "Confirm" : "Pay"} before the timer ends, or the time is released for others.
-              </p>
+        <section className="grid gap-4 sm:grid-cols-[1fr_17rem]">
+          <div className="panel space-y-4 p-5 sm:p-6">
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-wide text-primary-ink">Lock your viewing time</p>
+                <h2 className="text-lg font-bold">Your time is held</h2>
+                <p className="text-sm text-muted-foreground">
+                  {booking.totalPrice === 0 || payLater ? "Confirm" : "Pay"} before the timer ends, or the time is released for others.
+                </p>
+              </div>
+              <span className="rounded-full bg-primary/20 px-3 py-1 text-primary-ink">
+                <HoldCountdown until={booking.holdExpiresAt!} />
+              </span>
             </div>
-            <HoldCountdown until={booking.holdExpiresAt!} />
+            <PayButton bookingId={booking.id} total={booking.totalPrice} payLater={payLater} />
+            <p className="flex gap-2 text-xs text-muted-foreground">
+              <ShieldCheck className="size-4 shrink-0 text-primary-ink" aria-hidden="true" />
+              {payLater
+                ? `Online payment isn't available yet. Confirm now and the OCHWORLD team will contact you to arrange payment of ${formatNaira(booking.totalPrice)} before the inspection.`
+                : "You pay on Paystack's secure page by card, bank transfer or the other options it offers. OCHWORLD never sees your card details."}
+            </p>
           </div>
-          <PayButton bookingId={booking.id} total={booking.totalPrice} payLater={payLater} />
-          <p className="text-xs text-muted-foreground">
-            {payLater
-              ? `Online payment isn't available yet. Confirm now and the OCHWORLD team will contact you to arrange payment of ${formatNaira(booking.totalPrice)} before the inspection.`
-              : "Payments are handled by Paystack. OCHWORLD never sees your card details."}
-          </p>
+          <div className="space-y-3 rounded-2xl bg-black p-5 text-white shadow-card">
+            <p className="text-sm font-semibold text-brand-gold">
+              {formatInspectionDate(booking.startsAt)} · {formatInspectionTime(booking.startsAt)}
+            </p>
+            <p className="font-display font-extrabold">{booking.property?.title ?? "Inspection"}</p>
+            <dl className="space-y-1.5 border-t border-white/15 pt-3 text-sm">
+              <div className="flex justify-between gap-3">
+                <dt className="text-white/70">{booking.type?.name ?? "Inspection"}</dt>
+                <dd>{booking.inspectionPrice === 0 ? "Free" : formatNaira(booking.inspectionPrice)}</dd>
+              </div>
+              {booking.needsTransport && (
+                <div className="flex justify-between gap-3">
+                  <dt className="text-white/70">Ride{transport ? ` (${transport.categoryName})` : ""}</dt>
+                  <dd>{formatNaira(booking.transportPrice)}</dd>
+                </div>
+              )}
+              <div className="flex justify-between gap-3 border-t border-white/15 pt-2 text-base font-bold">
+                <dt>Total</dt>
+                <dd className="text-brand-gold">{booking.totalPrice === 0 ? "Free" : formatNaira(booking.totalPrice)}</dd>
+              </div>
+            </dl>
+          </div>
         </section>
       )}
       {booking.status === "expired" && booking.paymentStatus !== "paid" && (
         <p className="rounded-md bg-muted px-4 py-3 text-sm">
           This hold ran out before it was {booking.totalPrice === 0 ? "confirmed" : "paid"}, so the time was released.{" "}
           {booking.property && (
-            <Link href={`/properties/${booking.property.slug}#inspection`} className="font-semibold underline">
+            <Link href={`/properties/${booking.property.slug}/inspect`} className="font-semibold underline">
               Choose a time again
             </Link>
           )}
@@ -182,6 +215,13 @@ export default async function InspectionPage({ params, searchParams }: Props) {
             "Requested (pickup details are private)"
           )}
         </Detail>
+        {booking.customerNote && (
+          <div className="sm:col-span-2">
+            <Detail icon={MessageSquare} label={booking.customerId === account.userId ? "Your note for the visit" : "Customer's note"}>
+              {booking.customerNote}
+            </Detail>
+          </div>
+        )}
         <dl className="space-y-1 border-t pt-4 text-sm sm:col-span-2">
           <Price label={booking.type?.name ?? "Inspection"} value={booking.inspectionPrice} />
           {booking.needsTransport && <Price label="Transport" value={booking.transportPrice} />}

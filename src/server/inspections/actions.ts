@@ -80,6 +80,8 @@ const holdSchema = z
       .max(20)
       .regex(/^[+0-9 ()-]+$/, "Use digits only"),
     idempotencyKey: uuid,
+    /** "Special request" for the assistant (migration 27). */
+    note: z.string().trim().max(500, "Keep the note under 500 characters").optional(),
   })
   .refine((v) => !v.needsTransport || (v.pickup && v.pickup.length >= 3), {
     path: ["pickup"],
@@ -112,6 +114,11 @@ export async function holdInspection(input: HoldInput): Promise<{ ok: false; mes
   if (error || !data) {
     if (error && !["slot_unavailable", "transport_unavailable"].includes(error.message)) console.error("holdInspection failed", error);
     return { ok: false, message: inspectionErrorMessage(error) };
+  }
+  if (v.note) {
+    // The hold already succeeded: a failed note never undoes it.
+    const { error: noteError } = await db.rpc("set_inspection_note", { p_booking: data, p_note: v.note });
+    if (noteError) console.error("holdInspection: note not saved", noteError);
   }
   revalidatePath("/dashboard/inspections");
   redirect(`/dashboard/inspections/${data as string}`);
