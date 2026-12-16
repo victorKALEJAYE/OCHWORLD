@@ -4,6 +4,7 @@ import { ArrowLeft } from "lucide-react";
 import { DashboardPageHeader } from "@/components/dashboard/page-header";
 import { ListingForm } from "@/components/listings/listing-form";
 import { requireOnboardedAccount } from "@/server/auth/account";
+import { geocodingConfigured } from "@/server/integrations/geocoding";
 import { activeMembership } from "@/server/auth/permissions";
 import { getDistrictOptions } from "@/server/listings/queries";
 
@@ -32,7 +33,7 @@ export default async function NewListingPage({ searchParams }: Props) {
             : "Step 1 of 2: the details. You'll add photos next, then publish when you're ready."
         }
       />
-      <ListingForm organizationId={membership.id} districts={districts} />
+      <ListingForm organizationId={membership.id} districts={districts} canSuggestPin={geocodingConfigured()} />
     </div>
   );
 }

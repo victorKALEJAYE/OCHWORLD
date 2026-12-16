@@ -167,6 +167,9 @@ export type Database = {
           is_furnished: boolean;
           is_featured: boolean;
           deal_label: string | null;
+          /** Migration 29: the public, approximate point (150-350 m from the exact pin). Written only by the database. */
+          map_lat: number | null;
+          map_lng: number | null;
           features: string[];
           published_at: string | null;
           created_at: string;

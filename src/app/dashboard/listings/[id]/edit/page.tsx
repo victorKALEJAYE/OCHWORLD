@@ -10,6 +10,7 @@ import { PhotoManager } from "@/components/listings/photo-manager";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { requireOnboardedAccount } from "@/server/auth/account";
+import { geocodingConfigured } from "@/server/integrations/geocoding";
 import { setListingAgent, setListingStatus } from "@/server/listings/actions";
 import { canDeleteListings, canManageTeam } from "@/server/auth/permissions";
 import { canWorkOnListing, getDistrictOptions, getEditableListing, getListingAgents, type ListingAgent } from "@/server/listings/queries";
@@ -85,7 +86,7 @@ export default async function EditListingPage({ params, searchParams }: Props) {
 
       <PhotoManager organizationId={listing.organizationId} propertyId={listing.id} photos={listing.photos} />
 
-      <ListingForm organizationId={listing.organizationId} districts={districts} listing={listing} />
+      <ListingForm organizationId={listing.organizationId} districts={districts} listing={listing} canSuggestPin={geocodingConfigured()} />
 
       {managesAgents && (
         <section className="space-y-3 rounded-lg border bg-background p-4 shadow-card sm:p-6" aria-labelledby="listing-agents">

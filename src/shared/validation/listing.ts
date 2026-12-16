@@ -35,6 +35,23 @@ const naira = z.preprocess(
     .max(1_000_000_000_000, "That price looks too high")
 );
 
+/** Abuja and its satellite towns: the bounds SnapMap shows and the database accepts for a pin (migration 29). */
+export const PIN_BOUNDS = { south: 8.5, west: 6.75, north: 9.55, east: 7.9 } as const;
+
+const coordinate = z.preprocess((v) => (v === "" || v == null ? undefined : v), z.coerce.number().finite().optional());
+
+/** The exact pin from the listing form's map: both numbers or neither, inside Abuja. */
+export const listingPinSchema = z
+  .object({ lat: coordinate, lng: coordinate })
+  .refine((p) => (p.lat === undefined) === (p.lng === undefined), { message: "Place the pin again" })
+  .refine(
+    (p) =>
+      p.lat === undefined ||
+      (p.lat >= PIN_BOUNDS.south && p.lat <= PIN_BOUNDS.north && p.lng! >= PIN_BOUNDS.west && p.lng! <= PIN_BOUNDS.east),
+    { message: "The pin must be in Abuja" }
+  )
+  .transform((p) => (p.lat === undefined ? null : { lat: p.lat, lng: p.lng! }));
+
 /** Shared by the listing form and the server action. Mirrors the database checks. */
 export const listingSchema = z
   .object({

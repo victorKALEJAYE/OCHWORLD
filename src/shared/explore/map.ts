@@ -23,6 +23,23 @@ export type MapArea = {
 
 export type MapLandmark = { name: string; kind: string; districtSlug: string };
 
+/**
+ * One published listing on SnapMap (migration 29). `point` is the public,
+ * approximate spot the database made 150-350 m from the agency's pin, never
+ * the exact one.
+ */
+export type MapHome = {
+  slug: string;
+  title: string;
+  /** "₦5,000,000 / year" */
+  price: string;
+  listingType: "sale" | "rent";
+  /** [latitude, longitude], approximate. */
+  point: [number, number];
+  photo?: string;
+  isDeal: boolean;
+};
+
 /** Map units: positions run 0..MAP_SIZE on both axes (before the view zooms). */
 export const MAP_SIZE = 1000;
 

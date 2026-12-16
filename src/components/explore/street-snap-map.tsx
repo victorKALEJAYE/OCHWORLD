@@ -6,8 +6,8 @@ import Image from "next/image";
 import Link from "next/link";
 import type { GeoJSONSource, LngLatBoundsLike, Map as MapLibreMap, Marker } from "maplibre-gl";
 import { ChevronRight, Flame, LocateFixed, MapPin, Minus, Plus, Search } from "lucide-react";
-import { BASE_STYLE_URL, recolourStyle } from "@/components/explore/map-style";
-import { bubbleRadius, landmarkOffset, type MapArea, type MapLandmark, type MapPhase } from "@/shared/explore/map";
+import { loadStreetMap } from "@/components/explore/map-style";
+import { bubbleRadius, landmarkOffset, type MapArea, type MapHome, type MapLandmark, type MapPhase } from "@/shared/explore/map";
 import { propertiesHref } from "@/shared/properties/filters";
 import { cn } from "@/shared/utils";
 
@@ -16,7 +16,8 @@ import { cn } from "@/shared/utils";
  * MapLibre GL JS (open source) drawing OpenFreeMap's free dark style, with our
  * area bubbles, layers, search and the black area strip on top. No key, no
  * account, no cookies, no bill; the visitor's location is never used. Listing
- * pins come later (listings have no coordinates yet). If the map can't start
+ * pins (migration 29) sit at the approximate point the database made, 150-350 m
+ * from the agency's pin, never the exact spot. If the map can't start
  * (no WebGL, host unreachable) `onFail` swaps in the drawn fallback.
  */
 
@@ -77,12 +78,19 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, className: string, te
   return node;
 }
 
-export function StreetSnapMap({ areas, landmarks, onFail }: { areas: MapArea[]; landmarks: MapLandmark[]; onFail: () => void }) {
+type Props = { areas: MapArea[]; landmarks: MapLandmark[]; homes: MapHome[]; onFail: () => void };
+
+/** A map pin with a house, for listings (gold; red for hot deals). */
+const homePinSvg = (fill: string, stroke: string) =>
+  `<svg xmlns="http://www.w3.org/2000/svg" width="30" height="36" viewBox="0 0 30 36" aria-hidden="true"><path d="M15 35s12-10.4 12-20.5A12 12 0 0 0 3 14.5C3 24.6 15 35 15 35z" fill="${fill}" stroke="${stroke}" stroke-width="2"/><path d="M9.5 15.5 15 11l5.5 4.5V21h-11z" fill="#111"/></svg>`;
+
+export function StreetSnapMap({ areas, landmarks, homes, onFail }: Props) {
   const [layer, setLayer] = useState<Layer>("all");
   const [selected, setSelected] = useState<string | undefined>(areas.find((a) => a.listingCount > 0)?.slug);
   const [query, setQuery] = useState("");
   const [ready, setReady] = useState(false);
   const [detail, setDetail] = useState(false);
+  const [homeSlug, setHomeSlug] = useState<string>();
   const container = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
   const markerClass = useRef<typeof Marker | null>(null);
@@ -94,6 +102,11 @@ export function StreetSnapMap({ areas, landmarks, onFail }: { areas: MapArea[]; 
   const startBounds = useMemo(() => boundsOf(areas.filter((a) => a.listingCount > 0)) ?? boundsOf(areas), [areas]);
   const visible = useMemo(() => areas.filter((a) => (layer === "deals" ? a.dealCount > 0 : true)), [areas, layer]);
   const current = selected ? bySlug.get(selected) : undefined;
+  const home = homeSlug ? homes.find((h) => h.slug === homeSlug) : undefined;
+  const shownHomes = useMemo(
+    () => (layer === "all" ? homes : layer === "deals" ? homes.filter((h) => h.isDeal) : []),
+    [homes, layer]
+  );
   const matches = query.trim() ? areas.filter((a) => a.name.toLowerCase().includes(query.trim().toLowerCase())).slice(0, 5) : [];
 
   // Start the map once. The library loads only on this page, in the browser.
@@ -112,20 +125,13 @@ export function StreetSnapMap({ areas, landmarks, onFail }: { areas: MapArea[]; 
 
     // OpenFreeMap's dark style (free, no key, commercial use allowed; checked
     // 16 Dec 2026), repainted in OCHWORLD's warmer, lighter charcoal before it draws.
-    Promise.all([
-      import("maplibre-gl"),
-      fetch(BASE_STYLE_URL).then((r) => {
-        if (!r.ok) throw new Error(`map style ${r.status}`);
-        return r.json();
-      }),
-    ])
-      .then(([ml, baseStyle]) => {
+    loadStreetMap()
+      .then(({ ml, style }) => {
         if (cancelled || !container.current) return;
-        ml.setWorkerUrl(new URL("maplibre-gl/dist/maplibre-gl-worker.mjs", import.meta.url).href);
         markerClass.current = ml.Marker;
         map = new ml.Map({
           container: container.current,
-          style: recolourStyle(baseStyle),
+          style,
           ...(startBounds && isPhone()
             ? { center: centreOf(startBounds), zoom: PHONE_START_ZOOM }
             : { bounds: startBounds ?? undefined, fitBoundsOptions: { padding: 70, maxZoom: 13 } }),
@@ -160,6 +166,10 @@ export function StreetSnapMap({ areas, landmarks, onFail }: { areas: MapArea[]; 
               "circle-blur": 0.35,
               "circle-radius": ["interpolate", ["linear"], ["zoom"], 10, ["*", ["get", "r"], 0.4], 12, ["*", ["get", "r"], 0.85], 14, ["*", ["get", "r"], 1.6], 16, ["*", ["get", "r"], 3]],
             },
+          });
+          // A tap on empty map closes the home card; taps on markers count as map taps too, so skip those.
+          map!.on("click", (e) => {
+            if (!(e.originalEvent.target as HTMLElement | null)?.closest(".maplibregl-marker")) setHomeSlug(undefined);
           });
           setDetail(map!.getZoom() >= DETAIL_ZOOM);
           setReady(true);
@@ -258,6 +268,28 @@ export function StreetSnapMap({ areas, landmarks, onFail }: { areas: MapArea[]; 
       markers.current.push(marker);
     }
 
+    // Listings, once zoomed in far enough for the areas to spread out. Above the areas.
+    if (detail) {
+      for (const h of shownHomes) {
+        const isSel = h.slug === homeSlug;
+        // MapLibre moves the marker with a transform on the outer element, so the pin scales inside it.
+        const holder = el("span", "block");
+        const button = el("button", cn("block origin-bottom transition-transform hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white", isSel && "scale-125"));
+        button.type = "button";
+        button.setAttribute("aria-pressed", String(isSel));
+        button.setAttribute("aria-label", `${h.title}, ${h.price}. Approximate location.`);
+        button.innerHTML = homePinSvg(h.isDeal ? "#e0503c" : "#d4a437", isSel ? "#ffffff" : "#111111");
+        button.addEventListener("click", (e) => {
+          e.stopPropagation();
+          setHomeSlug(h.slug);
+        });
+        holder.append(button);
+        const marker = new MarkerCtor({ element: holder, anchor: "bottom" }).setLngLat([h.point[1], h.point[0]]).addTo(map);
+        marker.getElement().style.zIndex = isSel ? "6" : "5";
+        markers.current.push(marker);
+      }
+    }
+
     if (layer === "landmarks") {
       const groups = new Map<string, MapLandmark[]>();
       for (const l of landmarks) groups.set(l.districtSlug, [...(groups.get(l.districtSlug) ?? []), l]);
@@ -277,10 +309,11 @@ export function StreetSnapMap({ areas, landmarks, onFail }: { areas: MapArea[]; 
     }
     // focusArea only reads the map ref.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready, layer, selected, detail, visible, areas, landmarks, bySlug]);
+  }, [ready, layer, selected, detail, visible, areas, landmarks, bySlug, shownHomes, homeSlug]);
 
   function focusArea(slug: string) {
     setSelected(slug);
+    setHomeSlug(undefined);
     const area = bySlug.get(slug);
     const map = mapRef.current;
     if (area && map) map.flyTo({ center: lngLat(area), zoom: Math.max(map.getZoom(), 13), duration: 900 });
@@ -407,8 +440,31 @@ export function StreetSnapMap({ areas, landmarks, onFail }: { areas: MapArea[]; 
           </button>
         </div>
 
+        {/* Chosen home */}
+        {home && (
+          <div className="absolute bottom-9 left-3 right-16 z-10 sm:left-4 sm:right-auto sm:w-[26rem]">
+            <div className={cn("flex items-center gap-3 rounded-2xl p-2 pr-4 text-sm", panel)}>
+              <span className="relative size-14 shrink-0 overflow-hidden rounded-xl bg-white/10">
+                {home.photo ? (
+                  <Image src={home.photo} alt="" fill sizes="56px" className="object-cover" />
+                ) : (
+                  <MapPin className="absolute inset-0 m-auto size-5 text-brand-gold" aria-hidden="true" />
+                )}
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate font-semibold">{home.title}</span>
+                <span className="block font-bold text-brand-gold">{home.price}</span>
+                <span className="block text-xs text-white/60">Approximate location</span>
+              </span>
+              <Link href={`/properties/${home.slug}`} className="inline-flex shrink-0 items-center font-semibold text-brand-gold hover:underline">
+                View <ChevronRight className="size-4" aria-hidden="true" />
+              </Link>
+            </div>
+          </div>
+        )}
+
         {/* Selected area */}
-        {current && (
+        {current && !home && (
           <div className="absolute bottom-9 left-3 right-16 z-10 sm:bottom-9 sm:left-4 sm:right-auto">
             <div className={cn("flex flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl px-4 py-2.5 text-sm sm:rounded-full", panel)}>
               <span className="flex items-center gap-2 font-semibold">

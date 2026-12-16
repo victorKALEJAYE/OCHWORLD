@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { PROPERTY_TYPE_CATEGORY, listingSchema } from "@/shared/validation/listing";
+import { PROPERTY_TYPE_CATEGORY, listingPinSchema, listingSchema } from "@/shared/validation/listing";
 import { PROPERTY_TYPE_LABELS } from "@/shared/properties/constants";
 
 const valid = {
@@ -52,5 +52,20 @@ describe("listingSchema", () => {
     }
     assert.equal(PROPERTY_TYPE_CATEGORY.land, "land");
     assert.equal(PROPERTY_TYPE_CATEGORY.office, "commercial");
+  });
+});
+
+describe("listing pin (migration 29)", () => {
+  it("treats empty form fields as no pin", () => {
+    assert.equal(listingPinSchema.parse({ lat: "", lng: "" }), null);
+  });
+  it("accepts a pin in Abuja", () => {
+    assert.deepEqual(listingPinSchema.parse({ lat: "9.065", lng: "7.425" }), { lat: 9.065, lng: 7.425 });
+  });
+  it("refuses half a pin", () => {
+    assert.equal(listingPinSchema.safeParse({ lat: "9.065", lng: "" }).success, false);
+  });
+  it("refuses a pin outside Abuja (Lagos)", () => {
+    assert.equal(listingPinSchema.safeParse({ lat: "6.45", lng: "3.39" }).success, false);
   });
 });

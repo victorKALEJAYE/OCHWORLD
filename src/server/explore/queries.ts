@@ -6,7 +6,9 @@ import { districtPhoto } from "@/config/photos";
 import { ATTRACTIONS } from "@/content/explore/attractions";
 import { DISTRICT_PROFILES } from "@/content/explore/districts";
 import { getAreas } from "@/server/discovery/queries";
-import type { MapArea, MapLandmark } from "@/shared/explore/map";
+import type { MapArea, MapHome, MapLandmark } from "@/shared/explore/map";
+import { cardUrlFor } from "@/shared/media";
+import { formatPrice } from "@/shared/format";
 
 export type DistrictRating = { score: number; note?: string; updatedAt: string };
 export type DistrictRatings = Partial<Record<RatingCategory, DistrictRating>>;
@@ -95,13 +97,45 @@ async function getDistrictScores(): Promise<Map<string, number>> {
  * team score, busiest first; plus landmarks placed in their district (we hold
  * no exact landmark points). Only public data.
  */
-export async function getMapData(): Promise<{ areas: MapArea[]; landmarks: MapLandmark[] }> {
+/** Published listings with a pin, at their approximate public point. Empty before migration 29 (logged). */
+async function getMapHomes(supabase: Awaited<ReturnType<typeof createClient>>): Promise<MapHome[]> {
+  const { data, error } = await supabase
+    .from("properties")
+    .select("slug, title, price, listing_type, rent_period, deal_label, map_lat, map_lng, property_images(url, position)")
+    .eq("status", "published")
+    .not("map_lat", "is", null)
+    .order("position", { referencedTable: "property_images" })
+    .limit(1, { referencedTable: "property_images" })
+    .limit(500);
+  if (error) {
+    console.error(new DataLoadError("listing pins", error));
+    return [];
+  }
+  return data.flatMap((p) =>
+    p.map_lat === null || p.map_lng === null
+      ? []
+      : [
+          {
+            slug: p.slug,
+            title: p.title,
+            price: formatPrice(p.price, p.rent_period ?? undefined),
+            listingType: p.listing_type,
+            point: [p.map_lat, p.map_lng] as [number, number],
+            photo: p.property_images[0] ? cardUrlFor(p.property_images[0].url) : undefined,
+            isDeal: p.deal_label !== null,
+          },
+        ]
+  );
+}
+
+export async function getMapData(): Promise<{ areas: MapArea[]; landmarks: MapLandmark[]; homes: MapHome[] }> {
   const supabase = await createClient();
-  const [areas, counts, deals, scores] = await Promise.all([
+  const [areas, counts, deals, scores, homes] = await Promise.all([
     getAreas(),
     supabase.from("district_listing_counts").select("slug, listing_count"),
     supabase.from("properties").select("district:districts(slug)").eq("status", "published").not("deal_label", "is", null),
     getDistrictScores(),
+    getMapHomes(supabase),
   ]);
   if (counts.error) throw new DataLoadError("areas", counts.error);
   if (deals.error) console.error(new DataLoadError("hot deals", deals.error));
@@ -133,7 +167,7 @@ export async function getMapData(): Promise<{ areas: MapArea[]; landmarks: MapLa
     kind: a.kind,
     districtSlug: a.districtSlug!,
   }));
-  return { areas: mapAreas, landmarks };
+  return { areas: mapAreas, landmarks, homes };
 }
 
 export type HomeDistrict = {

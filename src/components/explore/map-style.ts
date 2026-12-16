@@ -61,3 +61,19 @@ export function recolourStyle(style: StyleSpecification): StyleSpecification {
     }),
   };
 }
+
+/**
+ * Loads MapLibre and our recoloured style, in the browser only (SnapMap and
+ * the listing form's pin map). The worker file is emitted by the build.
+ */
+export async function loadStreetMap() {
+  const [ml, base] = await Promise.all([
+    import("maplibre-gl"),
+    fetch(BASE_STYLE_URL).then((r) => {
+      if (!r.ok) throw new Error(`map style ${r.status}`);
+      return r.json() as Promise<StyleSpecification>;
+    }),
+  ]);
+  ml.setWorkerUrl(new URL("maplibre-gl/dist/maplibre-gl-worker.mjs", import.meta.url).href);
+  return { ml, style: recolourStyle(base) };
+}

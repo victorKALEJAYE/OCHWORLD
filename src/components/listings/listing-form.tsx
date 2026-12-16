@@ -6,6 +6,7 @@ import { FormAlert } from "@/components/auth/form-alert";
 import { FormField } from "@/components/auth/form-field";
 import { Button } from "@/components/ui/button";
 import { Input, fieldClasses } from "@/components/ui/input";
+import { LocationPicker } from "@/components/listings/location-picker";
 import { Select } from "@/components/ui/select";
 import { formatNaira } from "@/shared/format";
 import { saveListing, type ListingFormState } from "@/server/listings/actions";
@@ -20,6 +21,8 @@ type ListingFormProps = {
   districts: DistrictOption[];
   /** Omit to create a new listing. */
   listing?: EditableListing;
+  /** The server can suggest a pin from the address (a Google key is set). */
+  canSuggestPin?: boolean;
 };
 
 const GROUPS: { label: string; category: string }[] = [
@@ -35,11 +38,13 @@ const GROUPS: { label: string; category: string }[] = [
  * Submitted through onSubmit (not `action=`) so React doesn't clear the form
  * when the server sends back validation errors.
  */
-export function ListingForm({ organizationId, districts, listing }: ListingFormProps) {
+export function ListingForm({ organizationId, districts, listing, canSuggestPin = false }: ListingFormProps) {
   const [state, formAction, pending] = useActionState<ListingFormState, FormData>(saveListing, { status: "idle" });
   const [listingType, setListingType] = useState(listing?.listingType ?? "sale");
   const [propertyType, setPropertyType] = useState<PropertyType | "">(listing?.propertyType ?? "");
   const [price, setPrice] = useState(listing ? String(listing.price) : "");
+  const [districtId, setDistrictId] = useState(listing ? String(listing.districtId) : "");
+  const [address, setAddress] = useState(listing?.address ?? "");
 
   const errors = state.status === "error" ? (state.fieldErrors ?? {}) : {};
   const isLand = propertyType === "land";
@@ -142,7 +147,8 @@ export function ListingForm({ organizationId, districts, listing }: ListingFormP
             <Select
               id="districtId"
               name="districtId"
-              defaultValue={listing?.districtId ?? ""}
+              value={districtId}
+              onChange={(e) => setDistrictId(e.target.value)}
               aria-invalid={!!errors.districtId}
               required
             >
@@ -157,9 +163,18 @@ export function ListingForm({ organizationId, districts, listing }: ListingFormP
             </Select>
           </FormField>
           <FormField id="address" label="Street or area (optional)" error={errors.address} hint="Shown publicly. Leave out the house number if you prefer.">
-            <Input id="address" name="address" defaultValue={listing?.address} maxLength={200} />
+            <Input id="address" name="address" value={address} onChange={(e) => setAddress(e.target.value)} maxLength={200} />
           </FormField>
         </div>
+        <LocationPicker
+          organizationId={organizationId}
+          districtId={districtId}
+          districtCentre={districts.find((d) => String(d.id) === districtId)?.centre ?? null}
+          address={address}
+          initialPin={listing?.pin}
+          canSuggest={canSuggestPin}
+          error={errors.pin}
+        />
       </Fieldset>
 
       <Fieldset title="Details">

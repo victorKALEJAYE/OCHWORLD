@@ -3,18 +3,18 @@
 import { useState } from "react";
 import { SnapMapDrawing } from "@/components/explore/snap-map-drawing";
 import { StreetSnapMap } from "@/components/explore/street-snap-map";
-import type { MapArea, MapLandmark } from "@/shared/explore/map";
+import type { MapArea, MapHome, MapLandmark } from "@/shared/explore/map";
 
 /**
  * SnapMap: the dark street map (street-snap-map.tsx) first; if it can't start
  * on this device or the free map host is down, our own drawing instead, so
- * the page always works.
+ * the page always works. The drawing has no home pins.
  */
-export function SnapMap({ areas, landmarks }: { areas: MapArea[]; landmarks: MapLandmark[] }) {
+export function SnapMap({ areas, landmarks, homes }: { areas: MapArea[]; landmarks: MapLandmark[]; homes: MapHome[] }) {
   const [streetFailed, setStreetFailed] = useState(false);
   return streetFailed ? (
     <SnapMapDrawing areas={areas} landmarks={landmarks} />
   ) : (
-    <StreetSnapMap areas={areas} landmarks={landmarks} onFail={() => setStreetFailed(true)} />
+    <StreetSnapMap areas={areas} landmarks={landmarks} homes={homes} onFail={() => setStreetFailed(true)} />
   );
 }

@@ -50,6 +50,10 @@ export default function PrivacyPage() {
               verification.
             </li>
             <li>
+              <strong>Where a listed home is:</strong> an agency can place a pin on a map for each listing. Only that agency&apos;s team and the
+              OCHWORLD team see the exact pin. SnapMap shows visitors an approximate spot, 150 to 350 metres away, never the building itself.
+            </li>
+            <li>
               <strong>Payments:</strong> Paystack handles card and bank payments. We receive only the payment reference, the amount and whether
               it succeeded. We never see your card details.
             </li>
@@ -114,6 +118,10 @@ export default function PrivacyPage() {
               <strong>Map pictures:</strong> on SnapMap, your browser loads the street map from OpenFreeMap (map data from OpenStreetMap).
               Like any website, it sees your internet address when it sends the map; it sets no cookies, and its access logs don&apos;t keep
               addresses. SnapMap never asks for or uses your location.
+            </li>
+            <li>
+              <strong>Address suggestions:</strong> when an agent presses &ldquo;Suggest from address&rdquo; on a listing, the listing&apos;s
+              street and area are sent to Google to find the spot on the map. Nothing about visitors is sent.
             </li>
             <li>We share information with authorities only when the law requires it.</li>
           </ul>

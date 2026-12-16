@@ -104,6 +104,8 @@ export type EditableListing = {
   titleDocument?: string;
   completionPercent?: number;
   developmentNote?: string;
+  /** Migration 29: the exact pin the team placed, [latitude, longitude]. Never shown publicly. */
+  pin?: [number, number];
   photos: ListingPhoto[];
 };
 
@@ -125,6 +127,10 @@ export async function getEditableListing(id: string): Promise<EditableListing | 
   if (!data) return null;
 
   const row = data as unknown as EditableRow;
+  // Readable only by people who may manage the listing (RLS). Missing before migration 29: no pin.
+  const location = await untyped(supabase).from("property_locations").select("lat, lng").eq("property_id", id).maybeSingle();
+  if (location.error) console.error(new DataLoadError("this listing's pin", location.error));
+  const point = location.data as { lat: number; lng: number } | null;
   return {
     id: row.id,
     organizationId: row.organization_id,
@@ -147,6 +153,7 @@ export async function getEditableListing(id: string): Promise<EditableListing | 
     titleDocument: row.title_document ?? undefined,
     completionPercent: row.completion_percent ?? undefined,
     developmentNote: row.development_note ?? undefined,
+    pin: point ? [point.lat, point.lng] : undefined,
     photos: row.property_images.map((p) => ({
       id: p.id,
       url: p.url,
@@ -156,13 +163,14 @@ export async function getEditableListing(id: string): Promise<EditableListing | 
   };
 }
 
-export type DistrictOption = { id: number; name: string };
+/** `centre` ([latitude, longitude]) lets the listing form's map open on the chosen district. */
+export type DistrictOption = { id: number; name: string; centre: [number, number] | null };
 
 export async function getDistrictOptions(): Promise<DistrictOption[]> {
   const supabase = await createClient();
-  const { data, error } = await supabase.from("districts").select("id, name").order("name");
+  const { data, error } = await supabase.from("districts").select("id, name, lat, lng").order("name");
   if (error) throw new DataLoadError("districts", error);
-  return data;
+  return data.map((d) => ({ id: d.id, name: d.name, centre: d.lat !== null && d.lng !== null ? [d.lat, d.lng] : null }));
 }
 
 /**

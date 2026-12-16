@@ -6,7 +6,8 @@ import { z } from "zod";
 import type { ListingStatus } from "@/server/listings/queries";
 import { createClient } from "@/server/db/server";
 import { untyped } from "@/server/db/untyped";
-import { LISTING_PHOTO_RULES, PROPERTY_TYPE_CATEGORY, listingSchema } from "@/shared/validation/listing";
+import { LISTING_PHOTO_RULES, PROPERTY_TYPE_CATEGORY, listingPinSchema, listingSchema } from "@/shared/validation/listing";
+import { geocodeAbujaAddress, geocodingConfigured } from "@/server/integrations/geocoding";
 import { photoFilePaths } from "@/shared/media";
 
 /**
@@ -47,6 +48,7 @@ function newSlug(title: string) {
 function refreshPublicPages(slug?: string) {
   revalidatePath("/");
   revalidatePath("/properties");
+  revalidatePath("/areas/map");
   if (slug) revalidatePath(`/properties/${slug}`);
   revalidatePath("/dashboard", "layout");
 }
@@ -63,6 +65,25 @@ function friendlyError(error: { code?: string; message?: string }) {
   if (error.code === "23514") return "Some details don't meet the listing rules. Check the form and try again.";
   if (error.code === "OCH01") return publishLimitMessage(error.message);
   return "Something went wrong saving your changes. Please try again.";
+}
+
+/**
+ * Saves the listing's exact pin (migration 29), or removes it when the form
+ * has none. RLS limits this to people who may manage the listing; the database
+ * then sets the approximate public point. A failure here doesn't lose the
+ * listing, so it is logged and reported, not thrown.
+ */
+async function savePin(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  propertyId: string,
+  pin: { lat: number; lng: number } | null
+): Promise<boolean> {
+  const locations = untyped(supabase).from("property_locations");
+  const { error } = pin
+    ? await locations.upsert({ property_id: propertyId, lat: pin.lat, lng: pin.lng }, { onConflict: "property_id" })
+    : await locations.delete().eq("property_id", propertyId);
+  if (error) console.error("listing pin not saved", error);
+  return !error;
 }
 
 /** Create (no `propertyId`) or update a listing. The submit button's `intent` decides draft vs publish. */
@@ -97,6 +118,10 @@ export async function saveListing(_prev: ListingFormState, formData: FormData): 
       Object.entries(parsed.error.flatten().fieldErrors).map(([k, v]) => [k, v?.[0]])
     );
     return { status: "error", message: "Please check the highlighted fields.", fieldErrors };
+  }
+  const pin = listingPinSchema.safeParse({ lat: formData.get("pinLat"), lng: formData.get("pinLng") });
+  if (!pin.success) {
+    return { status: "error", message: "Please check the highlighted fields.", fieldErrors: { pin: pin.error.issues[0]?.message } };
   }
   if (propertyId !== undefined && !uuid.safeParse(propertyId).success) {
     return { status: "error", message: "This listing can't be found." };
@@ -138,6 +163,7 @@ export async function saveListing(_prev: ListingFormState, formData: FormData): 
       .select("id, slug")
       .single();
     if (error) return { status: "error", message: friendlyError(error) };
+    if (pin.data) await savePin(supabase, data.id, pin.data);
     refreshPublicPages(data.slug);
     // Straight on to photos.
     redirect(`/dashboard/listings/${data.id}/edit?created=1`);
@@ -153,11 +179,53 @@ export async function saveListing(_prev: ListingFormState, formData: FormData): 
   if (error) return { status: "error", message: friendlyError(error) };
   if (!data) return { status: "error", message: "You can't edit this listing." };
 
+  const pinSaved = await savePin(supabase, propertyId, pin.data);
   refreshPublicPages(data.slug);
-  return {
-    status: "saved",
-    message: intent === "publish" ? "Published. The listing is now live." : "Changes saved.",
-  };
+  const saved = intent === "publish" ? "Published. The listing is now live." : "Changes saved.";
+  return { status: "saved", message: pinSaved ? saved : `${saved} The map pin couldn't be saved; please try again.` };
+}
+
+export type PinSuggestion = { ok: true; lat: number; lng: number; rough: boolean } | { ok: false; message: string };
+
+/**
+ * Suggests a pin from the listing's address with Google (only when the key is
+ * set). Signed-in members of the organization only, so the key can't be used
+ * by anyone else. The agent still checks and drags the pin before saving.
+ */
+export async function suggestListingPin(input: { organizationId: string; districtId: string; address: string }): Promise<PinSuggestion> {
+  if (!geocodingConfigured()) return { ok: false, message: "Address suggestions aren't switched on yet. Drag the pin instead." };
+  const parsed = z
+    .object({ organizationId: uuid, districtId: z.coerce.number().int().positive().optional(), address: z.string().trim().max(200) })
+    .safeParse({ ...input, districtId: input.districtId || undefined });
+  if (!parsed.success) return { ok: false, message: "Choose a district or type the street first." };
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { ok: false, message: "Please sign in again." };
+  const { data: member } = await supabase
+    .from("organization_members")
+    .select("user_id")
+    .eq("organization_id", parsed.data.organizationId)
+    .eq("user_id", user.id)
+    .maybeSingle();
+  if (!member) return { ok: false, message: "You can't place pins for this organization." };
+
+  const district = parsed.data.districtId
+    ? (await supabase.from("districts").select("name").eq("id", parsed.data.districtId).maybeSingle()).data?.name
+    : undefined;
+  const parts = [parsed.data.address, district, "Abuja", "Nigeria"].filter(Boolean);
+  if (parts.length <= 2) return { ok: false, message: "Choose a district or type the street first." };
+
+  try {
+    const point = await geocodeAbujaAddress(parts.join(", "));
+    if (!point) return { ok: false, message: "Google couldn't find that address in Abuja. Drag the pin to the home instead." };
+    return { ok: true, ...point };
+  } catch (error) {
+    console.error("suggestListingPin failed", error);
+    return { ok: false, message: "The suggestion didn't work just now. Drag the pin to the home instead." };
+  }
 }
 
 const STATUSES = ["draft", "published", "archived"] as const;
