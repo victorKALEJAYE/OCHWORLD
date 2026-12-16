@@ -6,6 +6,7 @@ import Image from "next/image";
 import Link from "next/link";
 import type { GeoJSONSource, LngLatBoundsLike, Map as MapLibreMap, Marker } from "maplibre-gl";
 import { ChevronRight, Flame, LocateFixed, MapPin, Minus, Plus, Search } from "lucide-react";
+import { BASE_STYLE_URL, recolourStyle } from "@/components/explore/map-style";
 import { bubbleRadius, landmarkOffset, type MapArea, type MapLandmark, type MapPhase } from "@/shared/explore/map";
 import { propertiesHref } from "@/shared/properties/filters";
 import { cn } from "@/shared/utils";
@@ -19,8 +20,6 @@ import { cn } from "@/shared/utils";
  * (no WebGL, host unreachable) `onFail` swaps in the drawn fallback.
  */
 
-/** OpenFreeMap's dark style: free, no key, commercial use allowed (checked 16 Dec 2026). */
-const STYLE_URL = "https://tiles.openfreemap.org/styles/dark";
 /** Abuja and its satellite towns, with room around them (west, south, east, north). */
 const MAX_BOUNDS: LngLatBoundsLike = [6.75, 8.5, 7.9, 9.55];
 const LOAD_TIMEOUT_MS = 15000;
@@ -111,14 +110,22 @@ export function StreetSnapMap({ areas, landmarks, onFail }: { areas: MapArea[]; 
     };
     const timer = window.setTimeout(() => fail("timed out"), LOAD_TIMEOUT_MS);
 
-    import("maplibre-gl")
-      .then((ml) => {
+    // OpenFreeMap's dark style (free, no key, commercial use allowed; checked
+    // 16 Dec 2026), repainted in OCHWORLD's warmer, lighter charcoal before it draws.
+    Promise.all([
+      import("maplibre-gl"),
+      fetch(BASE_STYLE_URL).then((r) => {
+        if (!r.ok) throw new Error(`map style ${r.status}`);
+        return r.json();
+      }),
+    ])
+      .then(([ml, baseStyle]) => {
         if (cancelled || !container.current) return;
         ml.setWorkerUrl(new URL("maplibre-gl/dist/maplibre-gl-worker.mjs", import.meta.url).href);
         markerClass.current = ml.Marker;
         map = new ml.Map({
           container: container.current,
-          style: STYLE_URL,
+          style: recolourStyle(baseStyle),
           ...(startBounds && isPhone()
             ? { center: centreOf(startBounds), zoom: PHONE_START_ZOOM }
             : { bounds: startBounds ?? undefined, fitBoundsOptions: { padding: 70, maxZoom: 13 } }),
@@ -313,8 +320,9 @@ export function StreetSnapMap({ areas, landmarks, onFail }: { areas: MapArea[]; 
   const panel = "border border-white/10 bg-black/80 text-white shadow-lg shadow-black/40 backdrop-blur-md";
 
   return (
-    <div className="space-y-3 rounded-3xl bg-black p-2 text-white shadow-card sm:p-3">
-      <div className="relative h-[68dvh] min-h-[420px] overflow-hidden rounded-[1.25rem] bg-[#0c0c0c] sm:h-[72dvh] [&_.maplibregl-ctrl-attrib]:!bg-black/70 [&_.maplibregl-ctrl-attrib]:text-[0.65rem] [&_.maplibregl-ctrl-attrib]:text-white/70 [&_.maplibregl-ctrl-attrib_a]:!text-white/80">
+    <div className="space-y-4">
+      {/* Edge to edge on phones, a plain rounded map from tablets up: no frame around it. */}
+      <div className="relative -mx-4 h-[70dvh] min-h-[420px] overflow-hidden bg-[#26231f] text-white sm:mx-0 sm:h-[72dvh] sm:rounded-3xl sm:shadow-card [&_.maplibregl-ctrl-attrib]:!bg-black/70 [&_.maplibregl-ctrl-attrib]:text-[0.65rem] [&_.maplibregl-ctrl-attrib]:text-white/70 [&_.maplibregl-ctrl-attrib_a]:!text-white/80">
         {/* Full size, not absolute: MapLibre's stylesheet makes its container position: relative. */}
         <div ref={container} className="size-full" role="region" aria-label={MAP_LABEL} />
         {!ready && (
@@ -433,33 +441,33 @@ export function StreetSnapMap({ areas, landmarks, onFail }: { areas: MapArea[]; 
       </div>
 
       {layer === "cadastral" && (
-        <ul className="flex flex-wrap gap-2 px-1 text-xs" aria-label="Master-plan phases">
+        <ul className="flex flex-wrap gap-2 text-xs" aria-label="Master-plan phases">
           {(Object.keys(PHASE_COLOURS) as MapPhase[]).map((p) => (
-            <li key={p} className="flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-2.5 py-1">
+            <li key={p} className="flex items-center gap-1.5 rounded-full border bg-card px-2.5 py-1">
               <span className="size-3 rounded-full" style={{ background: PHASE_COLOURS[p] }} aria-hidden="true" />
               {p}
             </li>
           ))}
-          <li className="px-1 py-1 text-white/60">
+          <li className="px-1 py-1 text-muted-foreground">
             Phases follow the Abuja Master Plan.{" "}
-            <Link href="/areas/master-plan#structure" className="font-semibold text-brand-gold underline">
+            <Link href="/areas/master-plan#structure" className="font-semibold text-primary-ink underline">
               How Abuja is planned
             </Link>
           </li>
         </ul>
       )}
       {layer === "landmarks" && (
-        <p className="px-1 text-xs text-white/60">
+        <p className="text-xs text-muted-foreground">
           Landmarks are shown beside their district, not at their exact spot.{" "}
-          <Link href="/areas/attractions" className="font-semibold text-brand-gold underline">
+          <Link href="/areas/attractions" className="font-semibold text-primary-ink underline">
             All attractions
           </Link>
         </p>
       )}
-      {layer === "deals" && visible.length === 0 && <p className="px-1 text-sm text-white/70">No hot deals right now. Check back soon.</p>}
+      {layer === "deals" && visible.length === 0 && <p className="text-sm text-muted-foreground">No hot deals right now. Check back soon.</p>}
 
       {/* Area cards (also the accessible list of everything on the map) */}
-      <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+      <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {cards.map((c) => (
           <li key={c.key}>
             <button
@@ -469,20 +477,20 @@ export function StreetSnapMap({ areas, landmarks, onFail }: { areas: MapArea[]; 
                 container.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
               }}
               className={cn(
-                "flex w-full items-center gap-3 rounded-2xl border border-white/10 bg-white/5 p-3 text-left transition-colors hover:border-brand-gold",
-                c.active && "border-brand-gold bg-white/10"
+                "flex w-full items-center gap-3 rounded-2xl border bg-card p-3 text-left shadow-sm transition-colors hover:border-primary",
+                c.active && "border-black"
               )}
             >
-              <span className="relative size-12 shrink-0 overflow-hidden rounded-full bg-white/10">
+              <span className="relative size-12 shrink-0 overflow-hidden rounded-full bg-muted">
                 {c.photo ? (
                   <Image src={c.photo} alt="" fill sizes="48px" className="object-cover" />
                 ) : (
-                  <MapPin className="absolute inset-0 m-auto size-5 text-brand-gold" aria-hidden="true" />
+                  <MapPin className="absolute inset-0 m-auto size-5 text-primary-ink" aria-hidden="true" />
                 )}
               </span>
               <span className="min-w-0">
                 <span className="block truncate font-bold">{c.title}</span>
-                <span className="block truncate text-sm text-white/60">{c.detail}</span>
+                <span className="block truncate text-sm text-muted-foreground">{c.detail}</span>
               </span>
             </button>
           </li>
