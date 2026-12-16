@@ -45,8 +45,8 @@ export default async function PropertiesPage({ searchParams }: Props) {
 
   return (
     <>
-      <main className="mx-auto max-w-content space-y-8 px-4 py-10 sm:px-6">
-        <div className="space-y-2">
+      <main className="mx-auto max-w-content space-y-4 px-4 py-5 sm:space-y-6 sm:px-6 sm:py-8">
+        <div className="space-y-1">
           <h1 className="text-3xl font-bold sm:text-4xl">{describeSearch(filters, districts)}</h1>
           {typedArea && (
             <p className="text-sm text-muted-foreground">

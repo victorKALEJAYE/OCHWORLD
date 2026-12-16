@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { SlidersHorizontal } from "lucide-react";
-import { ListingTypeToggle } from "@/components/search/listing-type-toggle";
 import { PriceOptions } from "@/components/search/price-options";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -22,10 +21,10 @@ export function FilterBar({ filters, districts }: { filters: PropertyFilters; di
       {filters.q && <input type="hidden" name="q" value={filters.q} />}
       {filters.owner && <input type="hidden" name="owner" value={filters.owner} />}
       {filters.period && <input type="hidden" name="period" value={filters.period} />}
+      {/* Owner, 16 Dec 2026: no All/Buy/Rent switch here; the Buy, Rent and Shortlet tabs choose, and the filters keep it. */}
+      {filters.listing && <input type="hidden" name="listing" value={filters.listing} />}
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <ListingTypeToggle includeAll defaultValue={filters.listing} />
-
+      <div className="flex flex-wrap items-center gap-3">
         <div className="flex items-center gap-2">
           <Label htmlFor="f-sort" className="sr-only">
             Sort
@@ -47,7 +46,7 @@ export function FilterBar({ filters, districts }: { filters: PropertyFilters; di
       </div>
 
       <input type="checkbox" id="filters-toggle" className="peer sr-only" />
-      <div className="mt-4 hidden gap-4 rounded-lg border bg-surface p-4 peer-checked:grid sm:grid-cols-2 lg:grid lg:grid-cols-[repeat(6,minmax(0,1fr))_auto] lg:items-end">
+      <div className="mt-3 hidden gap-4 rounded-lg border bg-surface p-4 peer-checked:grid sm:grid-cols-2 lg:grid lg:grid-cols-[repeat(6,minmax(0,1fr))_auto] lg:items-end">
         <FilterField id="f-district" label="Location">
           <Select id="f-district" name="district" defaultValue={filters.district ?? ""}>
             <option value="">All of Abuja</option>

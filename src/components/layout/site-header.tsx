@@ -1,11 +1,12 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { Bell, Heart, Home, ShieldCheck, UserRound } from "lucide-react";
+import { Bell, Home, ShieldCheck, UserRound } from "lucide-react";
 import { Logo } from "@/components/brand/logo";
 import { AccountMenu } from "@/components/layout/account-menu";
 import { HeaderSearch } from "@/components/search/header-search";
 import { CategoryNav, CategoryNavFallback } from "@/components/layout/category-nav";
-import { siteConfig } from "@/config/site";
+import { MobileNav } from "@/components/layout/mobile-nav";
+import { mainNav, siteConfig } from "@/config/site";
 import { getHeaderAccount, type HeaderAccount } from "@/server/auth/account";
 import { scheduleEmailDelivery } from "@/server/notifications/delivery";
 import { getUnreadCount } from "@/server/notifications/queries";
@@ -45,7 +46,6 @@ export function SiteHeaderView({
 }: SiteHeaderProps & { account: HeaderAccount | null; unread?: number }) {
   const isMember = Boolean(account?.organizations.length);
   const listHref = isMember ? `/dashboard/listings/new?org=${account!.organizations[0].id}` : "/list-property";
-  const savedHref = account ? "/dashboard#favourites" : "/sign-in?next=%2Fdashboard";
 
   return (
     // Sticky on laptops only: on phones the three rows would take too much of the screen.
@@ -56,12 +56,8 @@ export function SiteHeaderView({
         <Logo
           variant="badge"
           className="lg:shrink-0"
-          subtitle={
-            <>
-              <span className="lg:hidden">Abuja Property Hub</span>
-              <span className="hidden lg:inline">{siteConfig.tagline}</span>
-            </>
-          }
+          // Phones: the name only (owner, 16 Dec 2026). Laptops keep the tagline.
+          subtitle={<span className="hidden lg:inline">{siteConfig.tagline}</span>}
         />
 
         <HeaderSearch className="hidden flex-1 lg:flex" id="header-q" />
@@ -82,7 +78,9 @@ export function SiteHeaderView({
             </Link>
           )}
           {account ? (
-            <AccountMenu account={account} />
+            <div className="hidden lg:block">
+              <AccountMenu account={account} />
+            </div>
           ) : (
             <Link
               href="/sign-in"
@@ -92,29 +90,16 @@ export function SiteHeaderView({
             </Link>
           )}
           <Link
-            href={savedHref}
-            aria-label="Saved properties"
-            className="grid size-10 place-items-center rounded-full border bg-card transition-colors hover:border-primary lg:hidden"
-          >
-            <Heart className="size-5 text-primary-ink" aria-hidden="true" />
-          </Link>
-          {!account && (
-            <Link
-              href="/sign-in"
-              aria-label="Sign in"
-              className="grid size-10 place-items-center rounded-full border bg-card transition-colors hover:border-primary lg:hidden"
-            >
-              <UserRound className="size-5" aria-hidden="true" />
-            </Link>
-          )}
-          <Link
             href={listHref}
-            className="inline-flex h-9 items-center gap-2 rounded-full bg-black px-4 text-sm font-semibold text-white transition-colors hover:bg-black/85 lg:h-11 lg:rounded-xl lg:px-5 lg:text-base"
+            className="hidden h-11 items-center gap-2 rounded-xl bg-black px-5 text-base font-semibold text-white transition-colors hover:bg-black/85 lg:inline-flex"
           >
-            <Home className="hidden size-5 text-brand-gold lg:block" aria-hidden="true" />
-            <span className="lg:hidden">List</span>
-            <span className="hidden lg:inline">{isMember ? "Add Listing" : "List Property"}</span>
+            <Home className="size-5 text-brand-gold" aria-hidden="true" />
+            {isMember ? "Add Listing" : "List Property"}
           </Link>
+          {/* Phones: everything else lives in the ☰ menu. */}
+          <Suspense fallback={null}>
+            <MobileNav className="lg:hidden" items={mainNav} account={account} listHref={listHref} />
+          </Suspense>
         </div>
       </div>
 

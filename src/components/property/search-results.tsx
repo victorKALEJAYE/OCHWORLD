@@ -96,7 +96,7 @@ export function SearchResultsView({
 
   const first = (result.page - 1) * PAGE_SIZE;
   return (
-    <div className="space-y-8">
+    <div className="space-y-4 sm:space-y-6">
       <p className="text-sm text-muted-foreground" aria-live="polite">
         {result.pageCount > 1
           ? `Showing ${first + 1}–${first + result.items.length} of ${pluralize(result.total, "property", "properties")}`
