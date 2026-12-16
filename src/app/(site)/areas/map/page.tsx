@@ -10,7 +10,7 @@ export const metadata: Metadata = {
   description: "Every Abuja area on one map: how many homes are listed, hot deals, landmarks, master-plan phases and the OCHWORLD team's ratings.",
 };
 
-/** SnapMap (owner's 15 Dec 2026 design). */
+/** SnapMap (owner's 15 Dec 2026 design; a dark street map since Phase 19). */
 export default async function SnapMapPage() {
   const data = await getMapData().catch((error) => {
     console.error(error);
@@ -33,8 +33,8 @@ export default async function SnapMapPage() {
         <h1 className="sr-only sm:hidden">SnapMap</h1>
         {data && data.areas.length > 0 ? <SnapMap areas={data.areas} landmarks={data.landmarks} /> : <ErrorState />}
         <p className="text-xs text-muted-foreground">
-          Areas are placed at their approximate centre. Bubbles grow with the number of homes listed; stars are the OCHWORLD team&apos;s ratings
-          out of 5. SnapMap doesn&apos;t use your location.
+          Areas are placed at their approximate centre; homes aren&apos;t pinned individually yet. Bubbles grow with the number of homes listed;
+          stars are the OCHWORLD team&apos;s ratings out of 5. SnapMap doesn&apos;t use your location.
         </p>
       </main>
     </>

@@ -7,7 +7,7 @@ export const metadata: Metadata = {
   description: "What OCHWORLD collects, why, who sees it and how long we keep it.",
 };
 
-const UPDATED = "14 December 2026";
+const UPDATED = "16 December 2026";
 
 /**
  * Plain-language privacy notice. Every statement here must match what the
@@ -109,6 +109,11 @@ export default function PrivacyPage() {
             <li>
               <strong>Services we use:</strong> Supabase (database, files and sign-in, stored in Ireland), Vercel (runs the website, in
               Ireland), Paystack (payments) and Resend (sends our emails). They handle data only to provide their service to us.
+            </li>
+            <li>
+              <strong>Map pictures:</strong> on SnapMap, your browser loads the street map from OpenFreeMap (map data from OpenStreetMap).
+              Like any website, it sees your internet address when it sends the map; it sets no cookies, and its access logs don&apos;t keep
+              addresses. SnapMap never asks for or uses your location.
             </li>
             <li>We share information with authorities only when the law requires it.</li>
           </ul>
