@@ -204,7 +204,7 @@ export function ListingForm({ organizationId, districts, listing, canSuggestPin 
             id="titleDocument"
             label="Title document (optional)"
             error={errors.titleDocument}
-            hint="Shown as stated by you. Buyers are told OCHWORLD hasn't checked it."
+            hint="Shown as stated by you. Buyers are told the documents are available for inspection."
           >
             <Select id="titleDocument" name="titleDocument" defaultValue={listing?.titleDocument ?? ""}>
               <option value="">Not stated</option>

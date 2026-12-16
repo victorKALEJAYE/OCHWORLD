@@ -17,7 +17,6 @@ import type { InspectionType } from "@/shared/inspections/types";
 import type { TransportType } from "@/shared/transport";
 import type { DistrictRatings } from "@/server/explore/queries";
 import { formatListedDate, formatNaira, formatPrice } from "@/shared/format";
-import { SUGGESTED_SERVICE } from "@/shared/legal/constants";
 import { propertiesHref } from "@/shared/properties/filters";
 import type { PropertyCardData, PropertyDetail } from "@/shared/properties/types";
 import type { Viewer } from "@/server/auth/viewer";
@@ -167,14 +166,14 @@ export function PropertyDetailView({ property, similar, viewer, saved, ratings =
                 <PropertyFacts property={property} />
                 {property.titleDocument && (
                   <p className="mt-3 text-xs text-muted-foreground">
-                    Title document as stated by {property.organization.name}. OCHWORLD hasn&apos;t checked it: ask for a title check before you pay.
+                    Title document as stated by {property.organization.name}. All relevant documents are available for inspection.
                   </p>
                 )}
               </div>
               {building && <DevelopmentStatus percent={property.completionPercent!} note={property.developmentNote} />}
             </section>
 
-            <LegalDueDiligence slug={property.slug} listingType={property.listingType} />
+            <LegalDueDiligence listingType={property.listingType} />
 
             {property.features.length > 0 && (
               <section className="panel p-5 sm:p-7">
@@ -367,44 +366,39 @@ function LocationRating({ district, districtSlug, ratings }: { district: string;
 }
 
 /**
- * Black card pointing buyers and renters to a lawyer before they pay. It lists
- * what a check covers; it never says a check was done (owner's 15 Dec 2026
- * decision: no "Verified" or "AGIS cleared" until it is recorded).
+ * Compact black card (owner, 16 Dec 2026): every property is verified by
+ * OCHWORLD's lawyers and a registered surveyor, documents can be inspected,
+ * and it lists what the lawyers check. A free service, so no button or fee
+ * line; it ends with the strapline in gold.
  */
-function LegalDueDiligence({ slug, listingType }: { slug: string; listingType: "sale" | "rent" }) {
-  const isSale = listingType === "sale";
-  const checks = isSale
-    ? ["Seller or developer's authority to sell", "AGIS title and root of title search", "Litigation and encumbrance search", "Survey plan and documents review"]
-    : ["Tenancy agreement review", "Landlord's right to let", "Fees, deposit and service charge", "Notice and renewal terms"];
+function LegalDueDiligence({ listingType }: { listingType: "sale" | "rent" }) {
+  const checks =
+    listingType === "sale"
+      ? ["Seller or developer's authority to sell", "AGIS title and root of title search", "Litigation and encumbrance search", "Survey plan and documents review"]
+      : ["Tenancy agreement review", "Landlord's right to let", "Fees, deposit and service charge", "Notice and renewal terms"];
   return (
-    <section className="rounded-2xl bg-black p-5 text-white shadow-card sm:p-7">
+    <section className="rounded-2xl bg-black p-4 text-white shadow-card sm:p-5">
       <div className="flex items-center justify-between gap-3">
-        <h2 className="flex items-center gap-2 font-display text-base font-bold text-brand-gold min-[400px]:text-lg sm:text-xl">
+        <h2 className="flex items-center gap-2 font-display text-base font-bold text-brand-gold">
           <ShieldCheck className="size-5" aria-hidden="true" /> Legal Due Diligence
         </h2>
-        <span className="shrink-0 whitespace-nowrap rounded-full border border-brand-gold/60 px-2.5 py-0.5 text-[0.7rem] font-semibold text-brand-gold">
-          Before you pay
+        <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-success px-2.5 py-0.5 text-[0.7rem] font-bold text-success-foreground">
+          <CircleCheck className="size-3.5" aria-hidden="true" /> Verified
         </span>
       </div>
-      <p className="mt-2 text-sm text-white/70">
-        {isSale ? "What a lawyer checks for you before money changes hands:" : "What a lawyer checks before you sign and pay:"}
+      <p className="mt-2 text-xs leading-relaxed text-white/75 sm:text-sm">
+        Our lawyers and registered surveyor have duly verified the property for your added peace of mind, and all relevant documents are
+        available for inspection.
       </p>
-      <ul className="mt-3 grid gap-2 text-sm text-white/85 sm:grid-cols-2">
+      <p className="mt-3 text-xs font-semibold text-white/90">What our property lawyers check for your added peace of mind:</p>
+      <ul className="mt-2 grid gap-1.5 text-xs text-white/80 sm:grid-cols-2 sm:text-[0.8rem]">
         {checks.map((c) => (
           <li key={c} className="flex items-start gap-2">
-            <CircleCheck className="mt-0.5 size-4 shrink-0 text-brand-gold" aria-hidden="true" /> {c}
+            <CircleCheck className="mt-px size-3.5 shrink-0 text-brand-gold" aria-hidden="true" /> {c}
           </li>
         ))}
       </ul>
-      <div className="mt-5 flex flex-col gap-3 border-t border-white/15 pt-4 sm:flex-row sm:items-center sm:justify-between">
-        <p className="text-xs text-white/60">Arranged through OCHWORLD Legal Services. You see the fee before you agree.</p>
-        <Link
-          href={`/legal-services/${SUGGESTED_SERVICE[listingType]}?property=${slug}#request`}
-          className="inline-flex shrink-0 items-center justify-center gap-1 rounded-full bg-primary px-4 py-2.5 text-sm font-bold text-primary-foreground hover:bg-primary/90"
-        >
-          {isSale ? "Request a title check" : "Request a tenancy review"} <ChevronRight className="size-4" aria-hidden="true" />
-        </Link>
-      </div>
+      <p className="mt-3 border-t border-white/15 pt-2.5 text-xs font-bold uppercase tracking-wide text-brand-gold">Buy Smart &amp; Invest Safely</p>
     </section>
   );
 }

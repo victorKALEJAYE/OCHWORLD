@@ -19,7 +19,7 @@ const columns = [
       { label: "Maitama & Asokoro", href: "/areas/maitama" },
       { label: "Wuse II & Jabi", href: "/areas/wuse-ii" },
       { label: "Gwarinpa & Kubwa", href: "/areas/gwarinpa" },
-      { label: "All districts", href: "/areas#districts" },
+      { label: "All districts", href: "/areas/districts" },
     ],
   },
   {

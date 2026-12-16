@@ -4,8 +4,8 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import type { GeoJSONSource, LngLatBoundsLike, Map as MapLibreMap, Marker } from "maplibre-gl";
-import { ChevronRight, Flame, LocateFixed, MapPin, Minus, Plus, Search } from "lucide-react";
+import type { FilterSpecification, GeoJSONSource, LngLatBoundsLike, Map as MapLibreMap, Marker } from "maplibre-gl";
+import { ChevronRight, Coffee, Flame, Heart, LocateFixed, MapPin, Minus, Plus, Search, Trees, UtensilsCrossed } from "lucide-react";
 import { loadStreetMap } from "@/components/explore/map-style";
 import { bubbleRadius, landmarkOffset, type MapArea, type MapHome, type MapLandmark, type MapPhase } from "@/shared/explore/map";
 import { propertiesHref } from "@/shared/properties/filters";
@@ -31,14 +31,40 @@ const DETAIL_ZOOM = 12.5;
 const PHONE_START_ZOOM = 11.3;
 const isPhone = () => window.innerWidth < 640;
 
-type Layer = "all" | "deals" | "landmarks" | "cadastral";
+/** The owner's tabs (16 Dec 2026). Hot deals show as red pins on "All Zones". */
+type Layer = "fct" | "all" | "rating" | "landmarks" | "cadastral" | "parks" | "saved" | "restaurants" | "cafes";
 
 const LAYERS: { value: Layer; label: string }[] = [
+  { value: "fct", label: "The FCT" },
   { value: "all", label: "All Zones" },
-  { value: "deals", label: "Hot Deals" },
+  { value: "rating", label: "District Rating" },
   { value: "landmarks", label: "Landmarks" },
-  { value: "cadastral", label: "Cadastral" },
+  { value: "cadastral", label: "Cadastrals" },
+  { value: "parks", label: "Parks" },
+  { value: "saved", label: "Saved" },
+  { value: "restaurants", label: "Restaurants" },
+  { value: "cafes", label: "Café" },
 ];
+
+/**
+ * Places from the street map's own data (OpenStreetMap, in OpenFreeMap's
+ * "poi" tiles from zoom 11): no extra service, key or cost. Volunteers keep
+ * it up to date, so the page says it may be incomplete.
+ */
+type PlaceLayer = "parks" | "restaurants" | "cafes";
+const PLACES: Record<PlaceLayer, { classes: string[]; colour: string; noun: string; icon: typeof Coffee }> = {
+  parks: { classes: ["park"], colour: "#5fb36a", noun: "Park", icon: Trees },
+  restaurants: { classes: ["restaurant", "fast_food"], colour: "#e8833a", noun: "Restaurant", icon: UtensilsCrossed },
+  cafes: { classes: ["cafe"], colour: "#c9a46a", noun: "Café", icon: Coffee },
+};
+const isPlaceLayer = (l: Layer): l is PlaceLayer => l in PLACES;
+/** Place tabs open at this zoom: the tiles carry every place from 14, and closer in shows too few. */
+const PLACE_ZOOM = 14;
+type Place = { key: string; name: string; noun: string; at: [number, number] };
+
+/** Rating halo: green for well rated, gold for middling, orange below 3, grey before rating. */
+const ratingColour = (score: number | null) =>
+  score === null ? "rgba(170, 170, 170, 0.18)" : score >= 4 ? "rgba(84, 170, 110, 0.5)" : score >= 3 ? "rgba(212, 164, 55, 0.48)" : "rgba(225, 110, 60, 0.48)";
 
 /** Halo colours per master-plan phase (plain colours: the map can't read CSS variables). */
 const PHASE_COLOURS: Record<MapPhase, string> = {
@@ -51,7 +77,6 @@ const PHASE_COLOURS: Record<MapPhase, string> = {
 };
 const GOLD_HALO = "rgba(212, 164, 55, 0.38)";
 const QUIET_HALO = "rgba(170, 170, 170, 0.12)";
-const DEAL_HALO = "rgba(225, 60, 50, 0.4)";
 
 /** lucide "landmark" icon, as markup for the landmark markers. */
 const LANDMARK_SVG =
@@ -78,19 +103,30 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, className: string, te
   return node;
 }
 
-type Props = { areas: MapArea[]; landmarks: MapLandmark[]; homes: MapHome[]; onFail: () => void };
+/** A place from the street map's tiles, named in English where it has one. */
+function toPlace(props: Record<string, unknown>, lng: number, lat: number, noun?: string): Place {
+  const kind = String(props.class ?? "");
+  const label = noun ?? (kind === "cafe" ? "Café" : kind === "park" ? "Park" : "Restaurant");
+  const name = String(props["name:en"] ?? props.name ?? "") || `Unnamed ${label.toLowerCase()}`;
+  return { key: `${name}@${lng.toFixed(5)},${lat.toFixed(5)}`, name, noun: label, at: [lat, lng] };
+}
+
+/** `saved`: slugs of the visitor's saved homes, or null when signed out. */
+type Props = { areas: MapArea[]; landmarks: MapLandmark[]; homes: MapHome[]; saved: string[] | null; onFail: () => void };
 
 /** A map pin with a house, for listings (gold; red for hot deals). */
 const homePinSvg = (fill: string, stroke: string) =>
   `<svg xmlns="http://www.w3.org/2000/svg" width="30" height="36" viewBox="0 0 30 36" aria-hidden="true"><path d="M15 35s12-10.4 12-20.5A12 12 0 0 0 3 14.5C3 24.6 15 35 15 35z" fill="${fill}" stroke="${stroke}" stroke-width="2"/><path d="M9.5 15.5 15 11l5.5 4.5V21h-11z" fill="#111"/></svg>`;
 
-export function StreetSnapMap({ areas, landmarks, homes, onFail }: Props) {
+export function StreetSnapMap({ areas, landmarks, homes, saved, onFail }: Props) {
   const [layer, setLayer] = useState<Layer>("all");
   const [selected, setSelected] = useState<string | undefined>(areas.find((a) => a.listingCount > 0)?.slug);
   const [query, setQuery] = useState("");
   const [ready, setReady] = useState(false);
   const [detail, setDetail] = useState(false);
   const [homeSlug, setHomeSlug] = useState<string>();
+  const [place, setPlace] = useState<Place>();
+  const [places, setPlaces] = useState<Place[]>([]);
   const container = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
   const markerClass = useRef<typeof Marker | null>(null);
@@ -100,13 +136,14 @@ export function StreetSnapMap({ areas, landmarks, homes, onFail }: Props) {
 
   const bySlug = useMemo(() => new Map(areas.map((a) => [a.slug, a])), [areas]);
   const startBounds = useMemo(() => boundsOf(areas.filter((a) => a.listingCount > 0)) ?? boundsOf(areas), [areas]);
-  const visible = useMemo(() => areas.filter((a) => (layer === "deals" ? a.dealCount > 0 : true)), [areas, layer]);
+  const fctBounds = useMemo(() => boundsOf(areas), [areas]);
+  const visible = areas;
+  const savedSet = useMemo(() => new Set(saved ?? []), [saved]);
+  const savedHomes = useMemo(() => homes.filter((h) => savedSet.has(h.slug)), [homes, savedSet]);
   const current = selected ? bySlug.get(selected) : undefined;
   const home = homeSlug ? homes.find((h) => h.slug === homeSlug) : undefined;
-  const shownHomes = useMemo(
-    () => (layer === "all" ? homes : layer === "deals" ? homes.filter((h) => h.isDeal) : []),
-    [homes, layer]
-  );
+  const shownHomes = useMemo(() => (layer === "all" ? homes : layer === "saved" ? savedHomes : []), [homes, layer, savedHomes]);
+  const placeLayer = isPlaceLayer(layer);
   const matches = query.trim() ? areas.filter((a) => a.name.toLowerCase().includes(query.trim().toLowerCase())).slice(0, 5) : [];
 
   // Start the map once. The library loads only on this page, in the browser.
@@ -167,9 +204,58 @@ export function StreetSnapMap({ areas, landmarks, homes, onFail }: Props) {
               "circle-radius": ["interpolate", ["linear"], ["zoom"], 10, ["*", ["get", "r"], 0.4], 12, ["*", ["get", "r"], 0.85], 14, ["*", ["get", "r"], 1.6], 16, ["*", ["get", "r"], 3]],
             },
           });
-          // A tap on empty map closes the home card; taps on markers count as map taps too, so skip those.
+          // Parks, restaurants and cafés from the street map's own tiles, hidden until their tab.
+          if (map!.getSource("openmaptiles")) {
+            map!.addLayer({
+              id: "place-park-area",
+              type: "fill",
+              source: "openmaptiles",
+              "source-layer": "landuse",
+              filter: ["==", ["get", "class"], "park"],
+              layout: { visibility: "none" },
+              paint: { "fill-color": "rgba(95, 179, 106, 0.35)", "fill-outline-color": "rgba(95, 179, 106, 0.8)" },
+            });
+            map!.addLayer({
+              id: "place-dots",
+              type: "circle",
+              source: "openmaptiles",
+              "source-layer": "poi",
+              filter: ["in", ["get", "class"], ["literal", []]],
+              layout: { visibility: "none" },
+              paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 11, 4, 14, 6.5, 16, 9], "circle-color": "#e8833a", "circle-stroke-color": "#111", "circle-stroke-width": 1.5 },
+            });
+            map!.addLayer({
+              id: "place-names",
+              type: "symbol",
+              source: "openmaptiles",
+              "source-layer": "poi",
+              minzoom: 14,
+              filter: ["in", ["get", "class"], ["literal", []]],
+              layout: {
+                visibility: "none",
+                "text-field": ["coalesce", ["get", "name:en"], ["get", "name"]],
+                "text-font": ["Noto Sans Regular"],
+                "text-size": 12,
+                "text-offset": [0, 1.1],
+                "text-anchor": "top",
+                "text-optional": true,
+              },
+              paint: { "text-color": "#f3ede2", "text-halo-color": "rgba(20, 18, 15, 0.9)", "text-halo-width": 1.4 },
+            });
+            map!.on("click", "place-dots", (e) => {
+              const f = e.features?.[0];
+              if (!f || f.geometry.type !== "Point") return;
+              const [lng, lat] = f.geometry.coordinates;
+              setPlace(toPlace(f.properties as Record<string, unknown>, lng, lat));
+            });
+            map!.on("mouseenter", "place-dots", () => (map!.getCanvas().style.cursor = "pointer"));
+            map!.on("mouseleave", "place-dots", () => (map!.getCanvas().style.cursor = ""));
+          }
+          // A tap on empty map closes the cards; taps on markers count as map taps too, so skip those.
           map!.on("click", (e) => {
-            if (!(e.originalEvent.target as HTMLElement | null)?.closest(".maplibregl-marker")) setHomeSlug(undefined);
+            if ((e.originalEvent.target as HTMLElement | null)?.closest(".maplibregl-marker")) return;
+            setHomeSlug(undefined);
+            if (!map!.queryRenderedFeatures(e.point, { layers: map!.getLayer("place-dots") ? ["place-dots"] : [] }).length) setPlace(undefined);
           });
           setDetail(map!.getZoom() >= DETAIL_ZOOM);
           setReady(true);
@@ -196,19 +282,19 @@ export function StreetSnapMap({ areas, landmarks, homes, onFail }: Props) {
     if (!ready || !map || !MarkerCtor) return;
 
     const maxCount = Math.max(0, ...areas.map((a) => a.listingCount));
-    const maxDeals = Math.max(1, ...areas.map((a) => a.dealCount));
     (map.getSource("areas") as GeoJSONSource | undefined)?.setData({
       type: "FeatureCollection",
-      features: visible.map((a) => ({
+      // No halos on the place and saved tabs: the places and pins matter there.
+      features: (placeLayer || layer === "saved" ? [] : visible).map((a) => ({
         type: "Feature",
         geometry: { type: "Point", coordinates: lngLat(a) },
         properties: {
-          r: layer === "deals" ? bubbleRadius(a.dealCount, maxDeals) : bubbleRadius(a.listingCount, maxCount),
+          r: layer === "rating" ? 34 : bubbleRadius(a.listingCount, maxCount),
           colour:
             layer === "cadastral"
               ? PHASE_COLOURS[a.phase ?? "Satellite town"]
-              : layer === "deals"
-                ? DEAL_HALO
+              : layer === "rating"
+                ? ratingColour(a.score)
                 : a.listingCount > 0
                   ? GOLD_HALO
                   : QUIET_HALO,
@@ -221,7 +307,8 @@ export function StreetSnapMap({ areas, landmarks, homes, onFail }: Props) {
 
     for (const a of visible) {
       const isSel = a.slug === selected;
-      const prominent = a.listingCount > 0 || isSel || detail;
+      // Every area is named on The FCT and District Rating; on the place and saved tabs only the chosen one.
+      const prominent = placeLayer || layer === "saved" ? isSel : a.listingCount > 0 || isSel || detail || layer === "fct" || layer === "rating";
       const button = el("button", "group relative block focus-visible:outline-none");
       button.type = "button";
       button.setAttribute("aria-pressed", String(isSel));
@@ -244,7 +331,9 @@ export function StreetSnapMap({ areas, landmarks, homes, onFail }: Props) {
           ring.append(el("span", "size-2.5 rounded-full bg-brand-gold"));
         }
         const extra =
-          layer === "deals" ? ` · ${plural(a.dealCount, "deal")}` : a.score !== null ? ` · ${a.score.toFixed(1)} ★` : a.listingCount > 0 ? ` · ${a.listingCount}` : "";
+          layer === "rating"
+            ? a.score !== null ? ` · ${a.score.toFixed(1)} ★` : " · not rated"
+            : a.score !== null ? ` · ${a.score.toFixed(1)} ★` : a.listingCount > 0 ? ` · ${a.listingCount}` : "";
         const label = el(
           "span",
           cn(
@@ -268,8 +357,8 @@ export function StreetSnapMap({ areas, landmarks, homes, onFail }: Props) {
       markers.current.push(marker);
     }
 
-    // Listings, once zoomed in far enough for the areas to spread out. Above the areas.
-    if (detail) {
+    // Listings, once zoomed in far enough for the areas to spread out (saved homes at any zoom). Above the areas.
+    if (detail || layer === "saved") {
       for (const h of shownHomes) {
         const isSel = h.slug === homeSlug;
         // MapLibre moves the marker with a transform on the outer element, so the pin scales inside it.
@@ -309,7 +398,67 @@ export function StreetSnapMap({ areas, landmarks, homes, onFail }: Props) {
     }
     // focusArea only reads the map ref.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready, layer, selected, detail, visible, areas, landmarks, bySlug, shownHomes, homeSlug]);
+  }, [ready, layer, selected, detail, visible, areas, landmarks, bySlug, shownHomes, homeSlug, placeLayer]);
+
+  // Places: show the chosen kind, and move close enough in to see them.
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!ready || !map || !map.getLayer("place-dots")) return;
+    const show = placeLayer ? "visible" : "none";
+    const filter = ["in", ["get", "class"], ["literal", placeLayer ? PLACES[layer].classes : []]] as unknown as FilterSpecification;
+    map.setFilter("place-dots", filter);
+    map.setFilter("place-names", filter);
+    map.setPaintProperty("place-dots", "circle-color", placeLayer ? PLACES[layer].colour : "#e8833a");
+    map.setLayoutProperty("place-dots", "visibility", show);
+    map.setLayoutProperty("place-names", "visibility", show);
+    map.setLayoutProperty("place-park-area", "visibility", layer === "parks" ? "visible" : "none");
+    setPlace(undefined);
+    setPlaces([]);
+    if (!placeLayer) return;
+
+    // The list under the map: places in view, refreshed as the map moves.
+    const kind = layer;
+    const refresh = () => {
+      const seen = new Set<string>();
+      const list: Place[] = [];
+      for (const f of map.queryRenderedFeatures({ layers: ["place-dots"] })) {
+        if (f.geometry.type !== "Point") continue;
+        const p = toPlace(f.properties as Record<string, unknown>, f.geometry.coordinates[0], f.geometry.coordinates[1], PLACES[kind].noun);
+        if (seen.has(p.name)) continue;
+        seen.add(p.name);
+        list.push(p);
+        if (list.length >= 12) break;
+      }
+      setPlaces(list);
+    };
+    map.on("idle", refresh);
+    // Open on the city's busy middle (or the chosen area), wide enough to see a spread of places.
+    const area = selected ? bySlug.get(selected) : undefined;
+    const zoom = map.getZoom();
+    if (zoom < PLACE_ZOOM || zoom > PLACE_ZOOM + 1.5) {
+      map.flyTo({ center: area ? lngLat(area) : map.getCenter(), zoom: PLACE_ZOOM, duration: 800 });
+    }
+    return () => {
+      map.off("idle", refresh);
+    };
+    // Runs when the tab changes, not on every selection.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, layer]);
+
+  // The FCT zooms out to the whole territory; Saved fits the saved homes.
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!ready || !map) return;
+    if (layer === "fct" && fctBounds) map.fitBounds(fctBounds, { padding: 50, duration: 800 });
+    if (layer === "saved" && savedHomes.length > 0) {
+      const lats = savedHomes.map((h) => h.point[0]);
+      const lngs = savedHomes.map((h) => h.point[1]);
+      const pad = 0.01;
+      map.fitBounds([Math.min(...lngs) - pad, Math.min(...lats) - pad, Math.max(...lngs) + pad, Math.max(...lats) + pad], { padding: 70, maxZoom: 14.5, duration: 800 });
+    }
+    // Only when the tab changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, layer]);
 
   function focusArea(slug: string) {
     setSelected(slug);
@@ -327,7 +476,31 @@ export function StreetSnapMap({ areas, landmarks, homes, onFail }: Props) {
   }
 
   const cards =
-    layer === "landmarks"
+    placeLayer
+      ? places.map((p) => ({
+          key: p.key,
+          title: p.name,
+          detail: p.noun,
+          photo: undefined as string | undefined,
+          onClick: () => {
+            setPlace(p);
+            mapRef.current?.flyTo({ center: [p.at[1], p.at[0]], zoom: Math.max(mapRef.current.getZoom(), 15.5), duration: 800 });
+          },
+          active: p.key === place?.key,
+        }))
+      : layer === "saved"
+        ? savedHomes.map((h) => ({
+            key: h.slug,
+            title: h.title,
+            detail: h.price,
+            photo: h.photo,
+            onClick: () => {
+              setHomeSlug(h.slug);
+              mapRef.current?.flyTo({ center: [h.point[1], h.point[0]], zoom: Math.max(mapRef.current.getZoom(), 14.5), duration: 800 });
+            },
+            active: h.slug === homeSlug,
+          }))
+        : layer === "landmarks"
       ? landmarks.map((l) => ({
           key: l.name,
           title: l.name,
@@ -336,12 +509,12 @@ export function StreetSnapMap({ areas, landmarks, homes, onFail }: Props) {
           onClick: () => focusArea(l.districtSlug),
           active: false,
         }))
-      : visible.slice(0, 12).map((a) => ({
+      : (layer === "rating" ? [...visible].sort((x, y) => (y.score ?? -1) - (x.score ?? -1)) : visible).slice(0, 12).map((a) => ({
           key: a.slug,
           title: a.name,
           detail:
-            layer === "deals"
-              ? `${plural(a.dealCount, "hot deal")} · ${plural(a.listingCount, "listing")}`
+            layer === "rating"
+              ? a.score !== null ? `${a.score.toFixed(1)} ★ · ${plural(a.listingCount, "listing")}` : `Not rated yet · ${plural(a.listingCount, "listing")}`
               : layer === "cadastral"
                 ? `${a.phase ?? "Phase not recorded"} · ${plural(a.listingCount, "listing")}`
                 : `${plural(a.listingCount, "listing")}${a.score !== null ? ` · ${a.score.toFixed(1)} ★` : ""}`,
@@ -408,8 +581,8 @@ export function StreetSnapMap({ areas, landmarks, homes, onFail }: Props) {
         </div>
 
         {/* Layers */}
-        <div className="absolute left-3 right-3 top-[4.25rem] z-10 overflow-x-auto [scrollbar-width:none] sm:left-4 sm:right-4 sm:top-[4.5rem] lg:left-auto lg:top-4 lg:text-right [&::-webkit-scrollbar]:hidden">
-          <div role="group" aria-label="Map layers" className={cn("inline-flex gap-1 rounded-full p-1", panel)}>
+        <div className="absolute left-3 right-3 top-[4.25rem] z-10 overflow-x-auto [scrollbar-width:none] sm:left-4 sm:right-4 sm:top-[4.5rem] [&::-webkit-scrollbar]:hidden">
+          <div role="group" aria-label="Map tabs" className={cn("inline-flex gap-1 rounded-full p-1", panel)}>
             {LAYERS.map((l) => (
               <button
                 key={l.value}
@@ -463,8 +636,41 @@ export function StreetSnapMap({ areas, landmarks, homes, onFail }: Props) {
           </div>
         )}
 
+        {/* Chosen place (parks, restaurants, cafés) */}
+        {place && placeLayer && (
+          <div className="absolute bottom-9 left-3 right-16 z-10 sm:left-4 sm:right-auto sm:w-[26rem]">
+            <div className={cn("flex items-center gap-3 rounded-2xl p-3 pr-4 text-sm", panel)}>
+              {(() => {
+                const Icon = PLACES[layer].icon;
+                return (
+                  <span className="grid size-10 shrink-0 place-items-center rounded-full bg-white/10" style={{ color: PLACES[layer].colour }}>
+                    <Icon className="size-5" aria-hidden="true" />
+                  </span>
+                );
+              })()}
+              <span className="min-w-0 flex-1">
+                <span className="block truncate font-semibold">{place.name}</span>
+                <span className="block text-xs text-white/60">{place.noun} · from OpenStreetMap</span>
+              </span>
+            </div>
+          </div>
+        )}
+
+        {/* Saved, signed out */}
+        {layer === "saved" && saved === null && (
+          <div className="absolute inset-x-3 bottom-9 z-10 sm:left-4 sm:right-auto sm:w-[26rem]">
+            <div className={cn("flex items-center gap-3 rounded-2xl p-3 pr-4 text-sm", panel)}>
+              <Heart className="size-5 shrink-0 text-brand-gold" aria-hidden="true" />
+              <span className="flex-1">Sign in to see the homes you&apos;ve saved on the map.</span>
+              <Link href="/sign-in?next=%2Fareas" className="shrink-0 font-semibold text-brand-gold hover:underline">
+                Sign in
+              </Link>
+            </div>
+          </div>
+        )}
+
         {/* Selected area */}
-        {current && !home && (
+        {current && !home && !placeLayer && layer !== "saved" && (
           <div className="absolute bottom-9 left-3 right-16 z-10 sm:bottom-9 sm:left-4 sm:right-auto">
             <div className={cn("flex flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl px-4 py-2.5 text-sm sm:rounded-full", panel)}>
               <span className="flex items-center gap-2 font-semibold">
@@ -520,7 +726,41 @@ export function StreetSnapMap({ areas, landmarks, homes, onFail }: Props) {
           </Link>
         </p>
       )}
-      {layer === "deals" && visible.length === 0 && <p className="text-sm text-muted-foreground">No hot deals right now. Check back soon.</p>}
+      {layer === "rating" && (
+        <ul className="flex flex-wrap gap-2 text-xs" aria-label="Rating colours">
+          {[
+            { label: "4 ★ and up", score: 4.5 },
+            { label: "3 to 4 ★", score: 3.5 },
+            { label: "Below 3 ★", score: 2 },
+            { label: "Not rated yet", score: null },
+          ].map((r) => (
+            <li key={r.label} className="flex items-center gap-1.5 rounded-full border bg-card px-2.5 py-1">
+              <span className="size-3 rounded-full" style={{ background: ratingColour(r.score) }} aria-hidden="true" />
+              {r.label}
+            </li>
+          ))}
+          <li className="px-1 py-1 text-muted-foreground">Ratings are the OCHWORLD team&apos;s, out of 5.</li>
+        </ul>
+      )}
+      {placeLayer && (
+        <p className="text-xs text-muted-foreground">
+          {PLACES[layer].noun === "Café" ? "Cafés" : `${PLACES[layer].noun}s`} come from OpenStreetMap, which volunteers keep up to date, so some
+          may be missing or out of date. Zoom in to see names; the list shows what&apos;s in view.
+        </p>
+      )}
+      {placeLayer && places.length === 0 && ready && <p className="text-sm text-muted-foreground">Nothing found in this part of the map. Try moving or zooming out a little.</p>}
+      {layer === "saved" && saved !== null && (
+        <p className="text-sm text-muted-foreground">
+          {savedHomes.length === 0
+            ? "None of your saved homes has a map point yet. "
+            : saved.length > savedHomes.length
+              ? `${plural(saved.length - savedHomes.length, "saved home")} ${saved.length - savedHomes.length === 1 ? "has" : "have"} no map point yet. `
+              : "Pins show roughly where each home is, never the exact building. "}
+          <Link href="/dashboard#favourites" className="font-semibold text-primary-ink underline">
+            All your saved homes
+          </Link>
+        </p>
+      )}
 
       {/* Area cards (also the accessible list of everything on the map) */}
       <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">

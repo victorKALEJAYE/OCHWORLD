@@ -34,7 +34,7 @@ export function DistrictRatingsStrip({ districts }: { districts: HomeDistrict[] 
               District Rating
             </h2>
           </div>
-          <Link href="/areas/map" className="inline-flex shrink-0 items-center gap-0.5 text-xs font-semibold text-primary-ink hover:underline sm:text-sm">
+          <Link href="/areas" className="inline-flex shrink-0 items-center gap-0.5 text-xs font-semibold text-primary-ink hover:underline sm:text-sm">
             <span className="sm:hidden">SnapMap</span>
             <span className="hidden sm:inline">Open interactive SnapMap</span>
             <ChevronRight className="size-4" aria-hidden="true" />

@@ -48,7 +48,7 @@ function newSlug(title: string) {
 function refreshPublicPages(slug?: string) {
   revalidatePath("/");
   revalidatePath("/properties");
-  revalidatePath("/areas/map");
+  revalidatePath("/areas");
   if (slug) revalidatePath(`/properties/${slug}`);
   revalidatePath("/dashboard", "layout");
 }

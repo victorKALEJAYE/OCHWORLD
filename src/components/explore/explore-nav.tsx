@@ -2,10 +2,10 @@ import Link from "next/link";
 import { cn } from "@/shared/utils";
 
 const ITEMS = [
-  { href: "/areas", label: "Overview", key: "overview" },
+  { href: "/areas", label: "Map", key: "map" },
   { href: "/areas/master-plan", label: "Abuja Master Plan", key: "master-plan" },
   { href: "/areas/attractions", label: "Attractions", key: "attractions" },
-  { href: "/areas#districts", label: "Districts", key: "districts" },
+  { href: "/areas/districts", label: "Districts", key: "districts" },
 ] as const;
 
 export type ExploreSection = (typeof ITEMS)[number]["key"];

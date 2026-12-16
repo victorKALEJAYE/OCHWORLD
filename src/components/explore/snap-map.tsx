@@ -10,11 +10,11 @@ import type { MapArea, MapHome, MapLandmark } from "@/shared/explore/map";
  * on this device or the free map host is down, our own drawing instead, so
  * the page always works. The drawing has no home pins.
  */
-export function SnapMap({ areas, landmarks, homes }: { areas: MapArea[]; landmarks: MapLandmark[]; homes: MapHome[] }) {
+export function SnapMap({ areas, landmarks, homes, saved }: { areas: MapArea[]; landmarks: MapLandmark[]; homes: MapHome[]; saved: string[] | null }) {
   const [streetFailed, setStreetFailed] = useState(false);
   return streetFailed ? (
     <SnapMapDrawing areas={areas} landmarks={landmarks} />
   ) : (
-    <StreetSnapMap areas={areas} landmarks={landmarks} homes={homes} onFail={() => setStreetFailed(true)} />
+    <StreetSnapMap areas={areas} landmarks={landmarks} homes={homes} saved={saved} onFail={() => setStreetFailed(true)} />
   );
 }

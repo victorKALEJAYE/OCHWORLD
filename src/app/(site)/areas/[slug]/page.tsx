@@ -70,7 +70,7 @@ export default async function DistrictPage({ params }: Props) {
                 Explore Abuja
               </Link>
               <ChevronRight className="size-4" aria-hidden="true" />
-              <Link href="/areas#districts" className="hover:text-white">
+              <Link href="/areas/districts" className="hover:text-white">
                 Districts
               </Link>
             </nav>

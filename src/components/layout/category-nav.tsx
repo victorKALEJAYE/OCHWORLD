@@ -9,8 +9,8 @@ import { cn } from "@/shared/utils";
 
 /** Icon and section for each `mainNav` item, in the same order (also used by the phone menu). */
 export const NAV_META: { section: NavSection; icon: typeof House }[] = [
-  { section: "buy", icon: House },
   { section: "rent", icon: KeyRound },
+  { section: "buy", icon: House },
   { section: "shortlet", icon: BedDouble },
   { section: "commercial", icon: Store },
   { section: "legal", icon: Gavel },

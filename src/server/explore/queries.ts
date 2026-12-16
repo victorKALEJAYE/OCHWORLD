@@ -2,6 +2,7 @@ import { cache } from "react";
 import { DataLoadError } from "@/server/db/errors";
 import { overallScore, type RatingCategory } from "@/shared/explore/constants";
 import { createClient } from "@/server/db/server";
+import { getViewer } from "@/server/auth/viewer";
 import { districtPhoto } from "@/config/photos";
 import { ATTRACTIONS } from "@/content/explore/attractions";
 import { DISTRICT_PROFILES } from "@/content/explore/districts";
@@ -220,4 +221,20 @@ export async function getHomeDistricts(limit = 4): Promise<HomeDistrict[]> {
     console.error(error);
     return [];
   }
+}
+
+/**
+ * Slugs of the signed-in visitor's saved homes, for SnapMap's "Saved" tab;
+ * null when signed out. RLS limits it to the visitor's own rows and to
+ * listings still published. Failure is logged and shows an empty tab.
+ */
+export async function getSavedHomeSlugs(): Promise<string[] | null> {
+  if (!(await getViewer())) return null;
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("saved_properties").select("property:properties(slug)").limit(500);
+  if (error) {
+    console.error(new DataLoadError("saved homes for the map", error));
+    return [];
+  }
+  return data.flatMap((row) => (row.property ? [row.property.slug] : []));
 }

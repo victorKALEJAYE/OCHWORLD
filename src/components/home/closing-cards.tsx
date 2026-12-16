@@ -12,7 +12,7 @@ export function ClosingCards() {
   const photo = districtPhoto("asokoro") ?? explorePhoto;
   return (
     <section className="mx-auto mt-8 grid max-w-content gap-4 px-4 sm:mt-12 sm:px-6 lg:grid-cols-[1.6fr_1fr] lg:gap-5">
-      <Link href="/areas/map" className="group relative isolate flex min-h-[200px] flex-col justify-end overflow-hidden rounded-3xl bg-black p-5 text-white shadow-card sm:min-h-[260px] sm:p-7">
+      <Link href="/areas" className="group relative isolate flex min-h-[200px] flex-col justify-end overflow-hidden rounded-3xl bg-black p-5 text-white shadow-card sm:min-h-[260px] sm:p-7">
         {photo && (
           <Image src={photo} alt="" fill sizes="(min-width: 1024px) 60vw, 100vw" className="-z-10 object-cover transition-transform duration-700 group-hover:scale-[1.03] motion-reduce:transition-none" />
         )}

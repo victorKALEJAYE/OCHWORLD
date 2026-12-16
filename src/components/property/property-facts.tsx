@@ -27,7 +27,7 @@ export function PropertyFacts({ property }: { property: PropertyDetail }) {
       label: "Land size",
       value: `${property.landSizeSqm.toLocaleString()} m²`,
     },
-    // As stated by the agency; the page says OCHWORLD hasn't checked it.
+    // As stated by the agency; the page says the documents are available for inspection.
     property.titleDocument !== undefined && { icon: FileText, label: "Title (stated)", value: TITLE_FACT[property.titleDocument] },
     property.category !== "land" && {
       icon: Sofa,

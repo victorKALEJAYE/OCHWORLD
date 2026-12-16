@@ -23,8 +23,8 @@ export type NavItem = { label: string; href: string };
  * (components/layout/category-nav.tsx) and the phone dropdown menu.
  */
 export const mainNav: NavItem[] = [
-  { label: "Buy Property", href: "/properties?listing=sale" },
   { label: "Rent a Home", href: "/properties?listing=rent" },
+  { label: "Buy Property", href: "/properties?listing=sale" },
   { label: "Book an Apartment", href: "/properties?listing=rent&period=day" },
   { label: "Commercial Space", href: "/properties?category=commercial" },
   { label: "Legal", href: "/legal-services" },
