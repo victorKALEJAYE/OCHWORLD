@@ -135,3 +135,55 @@ export async function getMapData(): Promise<{ areas: MapArea[]; landmarks: MapLa
   }));
   return { areas: mapAreas, landmarks };
 }
+
+export type HomeDistrict = {
+  slug: string;
+  name: string;
+  phase?: string;
+  summary?: string;
+  listingCount: number;
+  score: number | null;
+  photo?: string;
+  ratings: DistrictRatings;
+};
+
+/**
+ * Homepage "District Rating" panel: the best-rated districts with their scores,
+ * or, before the team rates any, the busiest ones. Never throws.
+ */
+export async function getHomeDistricts(limit = 4): Promise<HomeDistrict[]> {
+  try {
+    const supabase = await createClient();
+    const [rated, counts] = await Promise.all([
+      getTopRatedDistricts(limit),
+      supabase.from("district_listing_counts").select("id, slug, name, listing_count"),
+    ]);
+    if (counts.error) throw new DataLoadError("districts", counts.error);
+    const bySlug = new Map(counts.data.map((d) => [d.slug, d]));
+    const picks =
+      rated.length > 0
+        ? rated.map((r) => ({ slug: r.slug, score: r.score as number | null }))
+        : [...counts.data]
+            .sort((a, b) => b.listing_count - a.listing_count || a.name.localeCompare(b.name))
+            .slice(0, limit)
+            .map((d) => ({ slug: d.slug, score: null }));
+    return await Promise.all(
+      picks.map(async ({ slug, score }) => {
+        const row = bySlug.get(slug);
+        return {
+          slug,
+          name: row?.name ?? slug,
+          phase: DISTRICT_PROFILES[slug]?.phase,
+          summary: DISTRICT_PROFILES[slug]?.summary,
+          listingCount: row?.listing_count ?? 0,
+          score,
+          photo: districtPhoto(slug),
+          ratings: row && score !== null ? await getDistrictRatings(row.id) : {},
+        };
+      })
+    );
+  } catch (error) {
+    console.error(error);
+    return [];
+  }
+}
