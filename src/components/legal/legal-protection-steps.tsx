@@ -5,7 +5,7 @@ import { cn } from "@/shared/utils";
 
 /**
  * "How OCHWORLD Protects Your Investment" from the owner's 15 Dec 2026 design:
- * three numbered cards (check the title, put the deal in writing, defend it).
+ * three numbered cards, 01 to 03 (owner, 16 Dec 2026: numbers only, no "Step").
  * Each links to its service's request form; a card is left out if that
  * service isn't published. No turnaround or accreditation claims.
  */
@@ -14,9 +14,9 @@ export const PROTECTION_SLUGS = ["property-due-diligence", "documentation", "pro
 const STEPS: Record<(typeof PROTECTION_SLUGS)[number], { icon: typeof Gavel; title: string; text: string; cta: string; style: string }> = {
   "property-due-diligence": {
     icon: FileCheck2,
-    title: "AGIS Title & Root Search",
-    text: "Registry search at AGIS, checks on the C of O or R of O and the survey plan, the seller's right to sell, and a written report in plain English.",
-    cta: "Request AGIS Search",
+    title: "Property Due Diligence Check",
+    text: "Title search at AGIS, verification of the survey plan and approved building plan, confirmation of the seller’s authority to sell, physical property inspection, and a written due diligence report.",
+    cta: "Request this Service",
     style: "bg-primary text-primary-foreground hover:bg-primary/90",
   },
   documentation: {
@@ -28,8 +28,8 @@ const STEPS: Record<(typeof PROTECTION_SLUGS)[number], { icon: typeof Gavel; tit
   },
   "property-litigation": {
     icon: Gavel,
-    title: "Litigation & Tenancy Shield",
-    text: "Double allocations, boundary disputes and trespass, recovery of possession from tenants, and mediation before court.",
+    title: "Legal Consultation & Litigation",
+    text: "Speak with a property lawyer about your situation and get professional legal representation in property-related matters, including double allocations, boundary disputes, trespass, recovery of possession, mediation, and other property disputes.",
     cta: "Speak to Counsel",
     style: "border bg-card text-foreground hover:bg-muted",
   },
@@ -61,7 +61,7 @@ export function LegalProtectionSteps({ services }: { services: LegalServiceSumma
                   <Icon className="size-5" aria-hidden="true" />
                 </span>
                 <span className="min-w-0 md:hidden">
-                  <span className="block font-mono text-xs font-bold tracking-widest text-primary-ink">STEP {number}</span>
+                  <span className="block font-mono text-xs font-bold tracking-widest text-primary-ink">{number}</span>
                   <span className="block text-lg font-bold">{title}</span>
                 </span>
                 <span className="hidden font-mono text-lg font-bold text-primary-ink md:block" aria-hidden="true">

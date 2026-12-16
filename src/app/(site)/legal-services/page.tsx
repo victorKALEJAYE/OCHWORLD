@@ -77,12 +77,11 @@ export default async function LegalServicesPage({ searchParams }: Props) {
             </span>
           </div>
           <h1 className="mt-4 max-w-3xl font-display text-[1.7rem] font-extrabold leading-[1.1] sm:text-5xl">
-            <span className="sm:hidden">Title Certainty for Every Abuja Deal</span>
-            <span className="hidden sm:inline">Justice, Title Certainty &amp; Property Protection</span>
+            Legal Support for Every Step of Your Property Journey
           </h1>
           <p className="mt-3 max-w-2xl text-sm text-white/85 sm:mt-5 sm:text-lg">
-            Before a single naira changes hands, independent Abuja property lawyers check the title at AGIS, look for disputes and
-            charges, and draft your Deed of Assignment.
+            From property verification and due diligence to legal documentation, contract review, conveyancing and dispute resolution,
+            we provide professional guidance to help you make informed decisions and protect your property interests.
           </p>
           <dl className="mt-6 hidden max-w-3xl grid-cols-3 gap-4 sm:grid">
             {HERO_FACTS.map((f) => (
@@ -93,13 +92,9 @@ export default async function LegalServicesPage({ searchParams }: Props) {
               </div>
             ))}
           </dl>
-          <div className="mt-6 flex flex-wrap gap-3">
-            <Link
-              href="/legal-services/legal-consultation#request"
-              className="inline-flex items-center justify-center rounded-full bg-primary px-6 py-3 font-bold text-primary-foreground hover:bg-primary/90"
-            >
-              Book Legal Consultation
-            </Link>
+          <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3">
+            {/* Owner, 16 Dec 2026: a gold line in place of the "Book Legal Consultation" button. */}
+            <p className="font-display text-lg font-bold text-brand-gold sm:text-xl">Helping you Buy Smart &amp; Invest Safely</p>
             <Link
               href="#shield"
               className="hidden items-center justify-center rounded-full border border-white/40 px-6 py-3 font-bold hover:bg-white/10 sm:inline-flex"

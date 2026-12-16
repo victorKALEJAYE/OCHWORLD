@@ -132,18 +132,34 @@ export function SiteHeaderView({
 }
 
 /** Black strip across the very top: the strapline only (owner, 11 Dec). */
+/** The owner's wording for the moving strip (16 Dec 2026), shown in capitals. */
+const TOP_MESSAGE = "All properties are duly verified to help you buy smart and invest safely";
+
+/**
+ * Black strip above the header: the message scrolls right to left on every
+ * screen size and pauses under the pointer. Two identical halves make the loop
+ * seamless (the marquee animation moves by half). With reduced motion it
+ * stands still. Screen readers hear the message once.
+ */
 function TopBar() {
+  const half = (hidden: boolean) => (
+    <span aria-hidden={hidden || undefined} className="flex shrink-0">
+      {[0, 1, 2].map((i) => (
+        <span key={i} aria-hidden={i > 0 || undefined} className="flex shrink-0 items-center gap-3 pr-16">
+          <ShieldCheck className="size-4 shrink-0" aria-hidden="true" />
+          {TOP_MESSAGE}
+        </span>
+      ))}
+    </span>
+  );
   return (
-    <div className="bg-black text-white">
-      <div className="mx-auto flex h-9 max-w-content items-center justify-center gap-4 px-4 text-xs font-semibold sm:px-6 lg:text-sm">
-        <p className="flex items-center gap-2 truncate tracking-wide lg:tracking-normal">
-          <ShieldCheck className="hidden size-4 text-brand-gold lg:block" aria-hidden="true" />
-          <span className="hidden font-normal text-white/90 lg:inline">
-            {siteConfig.name} · {siteConfig.strapline} —{" "}
-          </span>
-          <span className="text-brand-gold lg:hidden">{siteConfig.name} · </span>
-          <span className="uppercase text-brand-gold">{siteConfig.tagline}</span>
+    <div className="overflow-hidden bg-black text-brand-gold">
+      <div className="flex h-9 items-center text-xs font-semibold uppercase tracking-wide lg:text-sm">
+        <p className="flex w-max animate-marquee [--marquee-duration:45s] hover:[animation-play-state:paused] motion-reduce:hidden">
+          {half(false)}
+          {half(true)}
         </p>
+        <p className="hidden w-full truncate px-4 text-center motion-reduce:block">{TOP_MESSAGE}</p>
       </div>
     </div>
   );
