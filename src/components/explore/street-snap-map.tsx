@@ -324,7 +324,7 @@ export function StreetSnapMap({ areas, landmarks, onFail }: { areas: MapArea[]; 
         )}
 
         {/* Search */}
-        <div className="absolute left-3 right-3 top-3 z-10 sm:left-4 sm:right-auto sm:top-4 sm:w-[24rem]">
+        <div className="absolute left-3 right-3 top-3 z-10 sm:left-4 sm:right-4 sm:top-4 lg:right-auto lg:w-[24rem]">
           <form
             role="search"
             onSubmit={(e) => {
@@ -367,7 +367,7 @@ export function StreetSnapMap({ areas, landmarks, onFail }: { areas: MapArea[]; 
         </div>
 
         {/* Layers */}
-        <div className="absolute left-3 right-3 top-[4.25rem] z-10 overflow-x-auto [scrollbar-width:none] sm:left-auto sm:right-4 sm:top-4 [&::-webkit-scrollbar]:hidden">
+        <div className="absolute left-3 right-3 top-[4.25rem] z-10 overflow-x-auto [scrollbar-width:none] sm:left-4 sm:right-4 sm:top-[4.5rem] lg:left-auto lg:top-4 lg:text-right [&::-webkit-scrollbar]:hidden">
           <div role="group" aria-label="Map layers" className={cn("inline-flex gap-1 rounded-full p-1", panel)}>
             {LAYERS.map((l) => (
               <button

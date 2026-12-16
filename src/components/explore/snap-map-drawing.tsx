@@ -260,7 +260,7 @@ export function SnapMapDrawing({ areas, landmarks }: { areas: MapArea[]; landmar
           })}
 
         {/* Search */}
-        <div className="absolute left-3 right-3 top-3 z-50 sm:left-5 sm:right-auto sm:top-5 sm:w-[24rem]">
+        <div className="absolute left-3 right-3 top-3 z-50 sm:left-5 sm:right-5 sm:top-5 lg:right-auto lg:w-[24rem]">
           <form
             role="search"
             onSubmit={(e) => {
@@ -305,7 +305,7 @@ export function SnapMapDrawing({ areas, landmarks }: { areas: MapArea[]; landmar
 
         {/* Layers */}
         <div
-          className="absolute left-3 right-3 top-[4.25rem] z-40 overflow-x-auto [scrollbar-width:none] sm:left-auto sm:right-5 sm:top-5 [&::-webkit-scrollbar]:hidden"
+          className="absolute left-3 right-3 top-[4.25rem] z-40 overflow-x-auto [scrollbar-width:none] sm:left-5 sm:right-5 sm:top-[4.75rem] lg:left-auto lg:top-5 lg:text-right [&::-webkit-scrollbar]:hidden"
           onPointerDown={(e) => e.stopPropagation()}
         >
           <div role="group" aria-label="Map layers" className="inline-flex gap-1 rounded-full border bg-card p-1 shadow-card">
