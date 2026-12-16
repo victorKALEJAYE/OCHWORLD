@@ -17,7 +17,8 @@ const ITEMS = [
 
 /**
  * Phone and tablet bottom bar from the owner's mockups: Home, Buy, Rent,
- * Shortlet, Explore (SnapMap, added 15 Dec 2026), Legal. The current section is gold. Laptops use the menu row
+ * Shortlet, Explore (SnapMap, added 15 Dec 2026), Legal. Since the 15 Dec
+ * designs it is a dark pill floating just above the screen edge. The current section is gold. Laptops use the menu row
  * under the header instead. Hidden on property pages on phones, where the
  * contact bar takes the bottom of the screen.
  */
@@ -30,11 +31,11 @@ export function AppNav() {
     <nav
       aria-label="App"
       className={cn(
-        "fixed inset-x-0 bottom-0 z-40 glass border-t pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_16px_rgba(0,0,0,0.06)] lg:hidden",
+        "fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-40 lg:hidden",
         onPropertyPage && "hidden"
       )}
     >
-      <ul className="mx-auto flex h-16 max-w-md items-stretch justify-around">
+      <ul className="mx-auto flex h-16 max-w-md items-stretch justify-around rounded-full border border-white/10 bg-black/90 px-1.5 shadow-elevated backdrop-blur-md supports-[backdrop-filter]:bg-black/80">
         {ITEMS.map(({ section, href, label, icon: Icon }) => {
           const current = active === section;
           return (
@@ -44,7 +45,7 @@ export function AppNav() {
                 aria-current={current ? "page" : undefined}
                 className={cn(
                   "flex h-full flex-col items-center justify-center gap-1 text-[0.68rem] font-semibold transition-colors min-[400px]:text-[0.72rem]",
-                  current ? "text-primary" : "text-foreground/80 hover:text-foreground"
+                  current ? "text-brand-gold" : "text-white/75 hover:text-white"
                 )}
               >
                 <Icon className="size-5" aria-hidden="true" />
