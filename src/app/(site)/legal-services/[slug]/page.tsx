@@ -6,7 +6,6 @@ import { CheckCircle2, ChevronRight, HelpCircle } from "lucide-react";
 import { LegalHowItWorks } from "@/components/legal/legal-how-it-works";
 import { LegalRequestForm } from "@/components/legal/legal-request-form";
 import { LegalServiceCard } from "@/components/legal/legal-service-card";
-import { Button } from "@/components/ui/button";
 import { getViewer } from "@/server/auth/viewer";
 import { LegalIcon } from "@/components/legal/legal-icon";
 import { getLegalService, getLegalServices } from "@/server/legal/queries";
@@ -41,36 +40,37 @@ export default async function LegalServicePage({ params, searchParams }: Props) 
   return (
     <>
       <main>
-        <section className="border-b bg-surface">
-          <div className="mx-auto max-w-content px-4 py-12 sm:px-6 sm:py-16">
-            <nav aria-label="Breadcrumb" className="flex items-center gap-1 text-sm text-muted-foreground">
-              <Link href="/legal-services" className="hover:text-foreground">
-                Legal services
-              </Link>
-              <ChevronRight className="size-4" aria-hidden="true" />
-              <span className="text-foreground">{service.title}</span>
-            </nav>
-            <div className="mt-8 grid items-center gap-10 lg:grid-cols-[1fr_minmax(0,440px)]">
-            <div className="flex flex-col gap-6 sm:flex-row sm:items-start">
-              <span className="grid size-16 shrink-0 place-items-center rounded-xl bg-foreground text-primary">
-                <LegalIcon name={service.icon} className="size-8" />
+        {/* Dark hero card, as on the legal services page (15 Dec 2026 design) */}
+        <div className="mx-auto max-w-content px-4 pt-4 sm:px-6 sm:pt-6">
+          <nav aria-label="Breadcrumb" className="mb-3 flex items-center gap-1 text-sm text-muted-foreground">
+            <Link href="/legal-services" className="hover:text-foreground">
+              Legal services
+            </Link>
+            <ChevronRight className="size-4" aria-hidden="true" />
+            <span className="text-foreground">{service.title}</span>
+          </nav>
+          <section className="relative isolate grid items-center gap-8 overflow-hidden rounded-3xl bg-black p-6 text-white shadow-card sm:p-10 lg:grid-cols-[1fr_minmax(0,400px)]">
+            <span aria-hidden="true" className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_85%_30%,hsl(var(--primary)/0.25),transparent_60%)]" />
+            <div>
+              <span className="grid size-14 place-items-center rounded-full bg-primary text-primary-foreground">
+                <LegalIcon name={service.icon} className="size-7" />
               </span>
-              <div>
-                <h1 className="font-display text-3xl font-bold sm:text-5xl">{service.title}</h1>
-                <p className="mt-4 max-w-2xl text-lg text-muted-foreground">{service.summary}</p>
-                <Button asChild className="mt-6">
-                  <Link href="#request">Request {service.title.toLowerCase()}</Link>
-                </Button>
-              </div>
+              <h1 className="mt-4 font-display text-3xl font-extrabold leading-tight sm:text-5xl">{service.title}</h1>
+              <p className="mt-3 max-w-2xl text-white/85 sm:text-lg">{service.summary}</p>
+              <Link
+                href="#request"
+                className="mt-6 inline-flex items-center justify-center rounded-full bg-primary px-6 py-3 font-bold text-primary-foreground hover:bg-primary/90"
+              >
+                Request {service.title.toLowerCase()}
+              </Link>
             </div>
             {service.imageUrl && (
-              <div className="relative hidden aspect-[4/3] overflow-hidden rounded-xl border bg-muted shadow-card lg:block">
-                <Image src={service.imageUrl} alt="" fill priority sizes="440px" className="object-cover" />
+              <div className="relative hidden aspect-[4/3] overflow-hidden rounded-2xl border border-white/10 bg-white/5 lg:block">
+                <Image src={service.imageUrl} alt="" fill priority sizes="400px" className="object-cover" />
               </div>
             )}
-            </div>
-          </div>
-        </section>
+          </section>
+        </div>
 
         <div className="mx-auto grid max-w-content gap-12 px-4 py-14 sm:px-6 lg:grid-cols-[1fr_minmax(0,460px)]">
           <div className="space-y-12">

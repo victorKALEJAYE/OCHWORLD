@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { CircleCheck } from "lucide-react";
+import { CircleCheck, Scale } from "lucide-react";
 import { MobilePageBar } from "@/components/layout/mobile-page-bar";
 import { LegalHowItWorks } from "@/components/legal/legal-how-it-works";
 import { LegalIcon } from "@/components/legal/legal-icon";
+import { LegalProtectionSteps, PROTECTION_SLUGS } from "@/components/legal/legal-protection-steps";
 import { LegalRequestForm } from "@/components/legal/legal-request-form";
 import { getViewer } from "@/server/auth/viewer";
 import { getLegalServices, type LegalServiceSummary } from "@/server/legal/queries";
@@ -39,10 +40,18 @@ const BUTTON_STYLES = [
   "bg-primary text-primary-foreground hover:bg-primary/90",
 ];
 
+/** True facts for the hero's three boxes (the design's "48 hrs / 100% / ₦0" aren't recorded promises). */
+const HERO_FACTS = [
+  { value: "Free", label: "To ask for help" },
+  { value: "Quote first", label: "Before any work starts" },
+  { value: "Plain English", label: "Findings and documents" },
+];
+
 /**
- * Legal services (owner's 10 Dec 2026 mockup): black hero card, a card per
- * service with what it covers and its own button, property services
- * underneath, then how it works and a general request form.
+ * Legal services (owner's 15 Dec 2026 design): dark hero with three facts,
+ * the three numbered protection cards, the other legal services, property
+ * services, then how it works and a general request form. Claims stay true:
+ * independent property lawyers, no turnaround, accreditation or fee promises.
  */
 export default async function LegalServicesPage({ searchParams }: Props) {
   const { property: slug, service } = await searchParams;
@@ -58,27 +67,52 @@ export default async function LegalServicesPage({ searchParams }: Props) {
     <>
       <MobilePageBar title="Legal Services" subtitle="Property protection" />
       <main className="mx-auto max-w-content px-4 pb-12 pt-4 sm:px-6 sm:pt-6">
-        <section className="flex flex-col gap-5 rounded-2xl bg-black p-6 text-white shadow-card sm:p-10 lg:flex-row lg:items-center lg:justify-between">
-          <div className="max-w-3xl">
+        <section className="relative isolate overflow-hidden rounded-3xl bg-black p-6 text-white shadow-card sm:p-10 lg:p-14">
+          <span aria-hidden="true" className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_85%_30%,hsl(var(--primary)/0.28),transparent_60%)]" />
+          <Scale aria-hidden="true" className="absolute -right-10 top-1/2 -z-10 size-[22rem] -translate-y-1/2 text-brand-gold/10 sm:size-[30rem] lg:right-10" strokeWidth={0.75} />
+          <div className="flex flex-wrap gap-2">
             <span className="pill">OCHWORLD Legal</span>
-            <h1 className="mt-3 font-display text-[1.6rem] font-extrabold leading-[1.12] sm:text-5xl">
-              <span className="sm:hidden">Property Due Diligence & Legal Protection</span>
-              <span className="hidden sm:inline">Legal Services & Property Due Diligence</span>
-            </h1>
-            <p className="mt-3 text-sm text-white/85 sm:text-base">
-              AGIS title searches, deeds, tenancy compliance and litigation support for property in Abuja, handled by independent
-              property lawyers.
-            </p>
+            <span className="hidden items-center rounded-full border border-brand-gold/60 px-3 py-0.5 text-xs font-semibold text-brand-gold sm:inline-flex">
+              AGIS &amp; FCDA matters
+            </span>
           </div>
-          <Link
-            href="/legal-services/legal-consultation#request"
-            className="hidden shrink-0 items-center justify-center rounded-full bg-primary px-6 py-3 font-bold text-primary-foreground hover:bg-primary/90 lg:inline-flex"
-          >
-            Book Legal Consultation
-          </Link>
+          <h1 className="mt-4 max-w-3xl font-display text-[1.7rem] font-extrabold leading-[1.1] sm:text-5xl">
+            <span className="sm:hidden">Title Certainty for Every Abuja Deal</span>
+            <span className="hidden sm:inline">Justice, Title Certainty &amp; Property Protection</span>
+          </h1>
+          <p className="mt-3 max-w-2xl text-sm text-white/85 sm:mt-5 sm:text-lg">
+            Before a single naira changes hands, independent Abuja property lawyers check the title at AGIS, look for disputes and
+            charges, and draft your Deed of Assignment.
+          </p>
+          <dl className="mt-6 hidden max-w-3xl grid-cols-3 gap-4 sm:grid">
+            {HERO_FACTS.map((f) => (
+              <div key={f.value} className="rounded-2xl border border-brand-gold/40 px-4 py-3">
+                <dt className="sr-only">{f.label}</dt>
+                <dd className="font-display text-xl font-bold text-brand-gold">{f.value}</dd>
+                <dd className="text-sm text-white/75">{f.label}</dd>
+              </div>
+            ))}
+          </dl>
+          <div className="mt-6 flex flex-wrap gap-3">
+            <Link
+              href="/legal-services/legal-consultation#request"
+              className="inline-flex items-center justify-center rounded-full bg-primary px-6 py-3 font-bold text-primary-foreground hover:bg-primary/90"
+            >
+              Book Legal Consultation
+            </Link>
+            <Link
+              href="#shield"
+              className="hidden items-center justify-center rounded-full border border-white/40 px-6 py-3 font-bold hover:bg-white/10 sm:inline-flex"
+            >
+              See the 3-step protection
+            </Link>
+          </div>
         </section>
 
-        <ServiceList services={legal} label="Legal services" />
+        <LegalProtectionSteps services={legal} />
+
+        <h2 className="mt-10 text-xl font-bold sm:mt-12 sm:text-2xl">More legal help</h2>
+        <ServiceList services={legal.filter((l) => !(PROTECTION_SLUGS as readonly string[]).includes(l.slug))} label="More legal services" />
 
         {propertyServices.length > 0 && (
           <section className="mt-10" aria-labelledby="property-services">
