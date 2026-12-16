@@ -85,7 +85,7 @@ Every change is written to `inspection_booking_events`, which the customer and a
 | `supabase/tests/rls_inspections.test.sql` | 41 checks: holds, double booking, travel gaps, expiry, payments, reschedule, cancel, permissions |
 | `src/lib/inspections/` | Queries, actions (customer + admin), date formatting in Abuja time |
 | `src/lib/payments/paystack.ts`, `src/app/api/paystack/webhook`, `src/app/inspections/payment/callback` | Paystack |
-| `src/components/inspections/` | Booking panel, slot picker, booking actions, operations controls and settings forms |
+| `src/frontend/components/inspections/` | Booking panel, slot picker, booking actions, operations controls and settings forms |
 | `src/app/dashboard/inspections`, `src/app/dashboard/operations` | Customer and operations pages |
 | `scripts/payment-token.mjs` | Payment server token |
 

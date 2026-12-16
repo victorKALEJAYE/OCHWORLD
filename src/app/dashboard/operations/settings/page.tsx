@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { DashboardPageHeader } from "@/components/dashboard/page-header";
-import { ErrorState } from "@/components/feedback/error-state";
+import { DashboardPageHeader } from "@/frontend/components/dashboard/page-header";
+import { ErrorState } from "@/frontend/components/feedback/error-state";
 import {
   AssistantForm,
   ClosureForm,
@@ -12,8 +12,8 @@ import {
   TimeOffForm,
   TypeForm,
   VehicleForm,
-} from "@/components/inspections/ops-settings-forms";
-import { requireOnboardedAccount } from "@/server/auth/account";
+} from "@/frontend/components/inspections/ops-settings-forms";
+import { requireOnboardedAccount } from "@/backend/auth/account";
 import { formatInspectionDate, formatInspectionDay, formatInspectionTime } from "@/shared/inspections/format";
 import {
   getAssistants,
@@ -24,7 +24,7 @@ import {
   getOperatingHours,
   getTimeOff,
   getVehicles,
-} from "@/server/inspections/queries";
+} from "@/backend/inspections/queries";
 
 export const metadata: Metadata = { title: "Inspection settings" };
 

@@ -1,7 +1,7 @@
 import { Suspense } from "react";
-import { AppNav } from "@/components/layout/app-nav";
-import { SiteFooter } from "@/components/layout/site-footer";
-import { SiteHeader } from "@/components/layout/site-header";
+import { AppNav } from "@/frontend/components/layout/app-nav";
+import { SiteFooter } from "@/frontend/components/layout/site-footer";
+import { SiteHeader } from "@/frontend/components/layout/site-header";
 
 /**
  * Public marketplace pages share one header (with the laptop menu row),

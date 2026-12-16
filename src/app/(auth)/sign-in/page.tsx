@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { AuthShell } from "@/components/auth/auth-shell";
-import { SignInForm } from "@/components/auth/sign-in-form";
+import { AuthShell } from "@/frontend/components/auth/auth-shell";
+import { SignInForm } from "@/frontend/components/auth/sign-in-form";
 import { safeNextPath } from "@/shared/validation/auth";
 
 export const metadata: Metadata = { title: "Sign in" };

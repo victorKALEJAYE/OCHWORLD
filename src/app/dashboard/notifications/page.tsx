@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
 import { Bell } from "lucide-react";
-import { DashboardPageHeader } from "@/components/dashboard/page-header";
-import { EmptyState } from "@/components/feedback/empty-state";
-import { ErrorState } from "@/components/feedback/error-state";
-import { NotificationList } from "@/components/notifications/notification-list";
-import { Button } from "@/components/ui/button";
-import { requireOnboardedAccount } from "@/server/auth/account";
-import { markAllNotificationsRead } from "@/server/notifications/actions";
-import { deliveryConfigured } from "@/server/notifications/delivery";
-import { getMyNotifications, getOutboxSummary } from "@/server/notifications/queries";
+import { DashboardPageHeader } from "@/frontend/components/dashboard/page-header";
+import { EmptyState } from "@/frontend/components/feedback/empty-state";
+import { ErrorState } from "@/frontend/components/feedback/error-state";
+import { NotificationList } from "@/frontend/components/notifications/notification-list";
+import { Button } from "@/frontend/components/ui/button";
+import { requireOnboardedAccount } from "@/backend/auth/account";
+import { markAllNotificationsRead } from "@/backend/notifications/actions";
+import { deliveryConfigured } from "@/backend/notifications/delivery";
+import { getMyNotifications, getOutboxSummary } from "@/backend/notifications/queries";
 import type { AppNotification, OutboxSummary } from "@/shared/notifications";
 
 export const metadata: Metadata = { title: "Notifications" };

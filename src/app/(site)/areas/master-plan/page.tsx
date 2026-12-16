@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ExploreNav, SourceList } from "@/components/explore/explore-nav";
-import { MASTER_PLAN_NOTE, MASTER_PLAN_SECTIONS } from "@/content/explore/master-plan";
+import { ExploreNav, SourceList } from "@/frontend/components/explore/explore-nav";
+import { MASTER_PLAN_NOTE, MASTER_PLAN_SECTIONS } from "@/shared/content/explore/master-plan";
 
 export const metadata: Metadata = {
   title: "Abuja Master Plan",
@@ -9,7 +9,7 @@ export const metadata: Metadata = {
     "Why Abuja was planned, the structure of the FCT, the city's phases and districts, land use, and how development approvals work.",
 };
 
-/** Long-form guide; content lives in src/content/explore/master-plan.ts. */
+/** Long-form guide; content lives in src/shared/content/explore/master-plan.ts. */
 export default function MasterPlanPage() {
   return (
     <>

@@ -1,24 +1,24 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Megaphone } from "lucide-react";
-import { CampaignRequestForm } from "@/components/ads/ad-forms";
-import { CampaignList } from "@/components/ads/campaign-list";
-import { FormAlert } from "@/components/auth/form-alert";
-import { DashboardSection } from "@/components/dashboard/dashboard-sections";
-import { DashboardPageHeader } from "@/components/dashboard/page-header";
-import { EmptyState } from "@/components/feedback/empty-state";
-import { ErrorState } from "@/components/feedback/error-state";
-import { Button } from "@/components/ui/button";
-import { requireOnboardedAccount } from "@/server/auth/account";
-import { activeMembership, canManageTeam } from "@/server/auth/permissions";
-import { cancelCampaign, payForCampaign } from "@/server/ads/actions";
+import { CampaignRequestForm } from "@/frontend/components/ads/ad-forms";
+import { CampaignList } from "@/frontend/components/ads/campaign-list";
+import { FormAlert } from "@/frontend/components/auth/form-alert";
+import { DashboardSection } from "@/frontend/components/dashboard/dashboard-sections";
+import { DashboardPageHeader } from "@/frontend/components/dashboard/page-header";
+import { EmptyState } from "@/frontend/components/feedback/empty-state";
+import { ErrorState } from "@/frontend/components/feedback/error-state";
+import { Button } from "@/frontend/components/ui/button";
+import { requireOnboardedAccount } from "@/backend/auth/account";
+import { activeMembership, canManageTeam } from "@/backend/auth/permissions";
+import { cancelCampaign, payForCampaign } from "@/backend/ads/actions";
 import {
   getAdPackages,
   getAdPlacements,
   getOrganizationCampaigns,
   getPromotableListings,
   isOrganizationVerified,
-} from "@/server/ads/queries";
+} from "@/backend/ads/queries";
 import type { AdCampaign, AdPackage, AdPlacement } from "@/shared/ads";
 
 export const metadata: Metadata = { title: "Ads" };

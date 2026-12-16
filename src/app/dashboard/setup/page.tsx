@@ -1,20 +1,20 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { FileText, ShieldCheck, Trash2, Users } from "lucide-react";
-import { FormAlert } from "@/components/auth/form-alert";
-import { DashboardSection } from "@/components/dashboard/dashboard-sections";
-import { DashboardPageHeader } from "@/components/dashboard/page-header";
-import { ErrorState } from "@/components/feedback/error-state";
-import { DocumentUpload } from "@/components/onboarding/document-upload";
-import { ProfileForm } from "@/components/onboarding/profile-form";
-import { SetupProgress, setupSteps, VerificationBadge } from "@/components/onboarding/setup-progress";
-import { SubmitVerification } from "@/components/onboarding/submit-verification";
-import { Button, buttonVariants } from "@/components/ui/button";
-import { requireOnboardedAccount } from "@/server/auth/account";
-import { activeMembership } from "@/server/auth/permissions";
+import { FormAlert } from "@/frontend/components/auth/form-alert";
+import { DashboardSection } from "@/frontend/components/dashboard/dashboard-sections";
+import { DashboardPageHeader } from "@/frontend/components/dashboard/page-header";
+import { ErrorState } from "@/frontend/components/feedback/error-state";
+import { DocumentUpload } from "@/frontend/components/onboarding/document-upload";
+import { ProfileForm } from "@/frontend/components/onboarding/profile-form";
+import { SetupProgress, setupSteps, VerificationBadge } from "@/frontend/components/onboarding/setup-progress";
+import { SubmitVerification } from "@/frontend/components/onboarding/submit-verification";
+import { Button, buttonVariants } from "@/frontend/components/ui/button";
+import { requireOnboardedAccount } from "@/backend/auth/account";
+import { activeMembership } from "@/backend/auth/permissions";
 import { formatDate } from "@/shared/format";
-import { removeVerificationDocument } from "@/server/onboarding/actions";
-import { getDraftDocuments, getMyOnboarding, getOnboardingSettings } from "@/server/onboarding/queries";
+import { removeVerificationDocument } from "@/backend/onboarding/actions";
+import { getDraftDocuments, getMyOnboarding, getOnboardingSettings } from "@/backend/onboarding/queries";
 import {
   DOCUMENT_LABELS,
   requiredDocuments,

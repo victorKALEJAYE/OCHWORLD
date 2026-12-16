@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Inbox } from "lucide-react";
-import { EnquiryList } from "@/components/dashboard/dashboard-sections";
-import { DashboardPageHeader } from "@/components/dashboard/page-header";
-import { EmptyState } from "@/components/feedback/empty-state";
-import { ErrorState } from "@/components/feedback/error-state";
-import { requireOnboardedAccount } from "@/server/auth/account";
-import { activeMembership } from "@/server/auth/permissions";
-import { getOrganizationEnquiries, type EnquirySummary } from "@/server/enquiries/queries";
+import { EnquiryList } from "@/frontend/components/dashboard/dashboard-sections";
+import { DashboardPageHeader } from "@/frontend/components/dashboard/page-header";
+import { EmptyState } from "@/frontend/components/feedback/empty-state";
+import { ErrorState } from "@/frontend/components/feedback/error-state";
+import { requireOnboardedAccount } from "@/backend/auth/account";
+import { activeMembership } from "@/backend/auth/permissions";
+import { getOrganizationEnquiries, type EnquirySummary } from "@/backend/enquiries/queries";
 import { cn } from "@/shared/utils";
 
 export const metadata: Metadata = { title: "Enquiries" };

@@ -1,6 +1,6 @@
 import Link from "next/link";
-import { BrandPanel } from "@/components/auth/brand-panel";
-import { Logo } from "@/components/brand/logo";
+import { BrandPanel } from "@/frontend/components/auth/brand-panel";
+import { Logo } from "@/frontend/components/brand/logo";
 
 /**
  * Sign-in, sign-up, onboarding and invitation pages. Same look as the rest of

@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { paymentsConfigured, recordVerifiedPayment, verifyTransaction } from "@/server/integrations/paystack";
-import { scheduleEmailDelivery } from "@/server/notifications/delivery";
+import { paymentsConfigured, recordVerifiedPayment, verifyTransaction } from "@/backend/integrations/paystack";
+import { scheduleEmailDelivery } from "@/backend/notifications/delivery";
 
 /**
  * Where Paystack sends the customer after paying (?reference=…). We verify

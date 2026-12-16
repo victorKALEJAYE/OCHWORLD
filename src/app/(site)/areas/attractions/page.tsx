@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { MapPin } from "lucide-react";
-import { ExploreNav, SourceList } from "@/components/explore/explore-nav";
-import { Badge } from "@/components/ui/badge";
-import { ATTRACTIONS } from "@/content/explore/attractions";
+import { ExploreNav, SourceList } from "@/frontend/components/explore/explore-nav";
+import { Badge } from "@/frontend/components/ui/badge";
+import { ATTRACTIONS } from "@/shared/content/explore/attractions";
 
 export const metadata: Metadata = {
   title: "Attractions in Abuja",

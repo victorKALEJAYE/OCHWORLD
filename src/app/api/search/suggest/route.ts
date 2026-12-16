@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { suggestAreas } from "@/algorithms/search-intent";
-import { getAreaDictionary, suggestListings } from "@/server/search/queries";
+import { getAreaDictionary, suggestListings } from "@/backend/search/queries";
 
 /**
  * GET /api/search/suggest?q=… → { areas, listings } for the search box.

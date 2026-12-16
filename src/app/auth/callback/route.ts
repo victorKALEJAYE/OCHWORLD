@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { createClient } from "@/server/db/server";
+import { createClient } from "@/backend/db/server";
 import { safeNextPath } from "@/shared/validation/auth";
 
 /**

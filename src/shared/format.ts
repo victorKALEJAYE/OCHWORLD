@@ -1,4 +1,4 @@
-import { siteConfig } from "@/config/site";
+import { siteConfig } from "@/shared/config/site";
 import type { RentPeriod } from "@/shared/properties/types";
 
 const nairaFormatter = new Intl.NumberFormat(siteConfig.locale, {

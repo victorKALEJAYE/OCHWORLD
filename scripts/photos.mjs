@@ -91,8 +91,8 @@ async function sitePhotos() {
     console.log(`  ✔ ${slug} (${photo.id})`);
   }
 
-  writeFileSync("src/config/photos.generated.json", JSON.stringify(manifest, null, 2) + "\n");
-  console.log(`\n✔ Saved to public/images and src/config/photos.generated.json.`);
+  writeFileSync("src/shared/config/photos.generated.json", JSON.stringify(manifest, null, 2) + "\n");
+  console.log(`\n✔ Saved to public/images and src/shared/config/photos.generated.json.`);
   console.log("  Check them with `npm run dev`, then commit and push.");
 }
 
@@ -196,7 +196,7 @@ async function samplePhotos() {
 // Your own hero photo / video
 // ---------------------------------------------------------------------------
 
-const MANIFEST = "src/config/photos.generated.json";
+const MANIFEST = "src/shared/config/photos.generated.json";
 
 function readManifest() {
   try {

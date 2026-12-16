@@ -7,17 +7,17 @@ import {
   OrganizationPanel,
   SavedHomesPanel,
   SentEnquiriesPanel,
-} from "@/components/dashboard/dashboard-sections";
-import { ErrorState } from "@/components/feedback/error-state";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { requireOnboardedAccount } from "@/server/auth/account";
-import { OrganizationInspections } from "@/components/inspections/organization-inspections";
-import { getOrganizationStats, getSavedProperties } from "@/server/dashboard/queries";
-import { getOrganizationInspections } from "@/server/inspections/queries";
-import { getOrganizationEnquiries, getSentEnquiries } from "@/server/enquiries/queries";
-import { getMyLegalRequests } from "@/server/legal/queries";
-import { getMyOnboarding } from "@/server/onboarding/queries";
+} from "@/frontend/components/dashboard/dashboard-sections";
+import { ErrorState } from "@/frontend/components/feedback/error-state";
+import { Badge } from "@/frontend/components/ui/badge";
+import { Button } from "@/frontend/components/ui/button";
+import { requireOnboardedAccount } from "@/backend/auth/account";
+import { OrganizationInspections } from "@/frontend/components/inspections/organization-inspections";
+import { getOrganizationStats, getSavedProperties } from "@/backend/dashboard/queries";
+import { getOrganizationInspections } from "@/backend/inspections/queries";
+import { getOrganizationEnquiries, getSentEnquiries } from "@/backend/enquiries/queries";
+import { getMyLegalRequests } from "@/backend/legal/queries";
+import { getMyOnboarding } from "@/backend/onboarding/queries";
 import { verificationState, type OrgOnboarding } from "@/shared/onboarding/types";
 
 export const metadata: Metadata = { title: "Dashboard" };

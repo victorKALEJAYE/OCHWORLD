@@ -1,17 +1,17 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Megaphone } from "lucide-react";
-import { CampaignReviewForm, PackageForm } from "@/components/ads/ad-forms";
-import { CampaignList } from "@/components/ads/campaign-list";
-import { DashboardSection } from "@/components/dashboard/dashboard-sections";
-import { DashboardPageHeader } from "@/components/dashboard/page-header";
-import { EmptyState } from "@/components/feedback/empty-state";
-import { ErrorState } from "@/components/feedback/error-state";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { requireOnboardedAccount } from "@/server/auth/account";
-import { deletePackage, setCampaignPaused, setPlacementActive } from "@/server/ads/admin-actions";
-import { getAdPackages, getAdPlacements, getCampaignsForReview } from "@/server/ads/queries";
+import { CampaignReviewForm, PackageForm } from "@/frontend/components/ads/ad-forms";
+import { CampaignList } from "@/frontend/components/ads/campaign-list";
+import { DashboardSection } from "@/frontend/components/dashboard/dashboard-sections";
+import { DashboardPageHeader } from "@/frontend/components/dashboard/page-header";
+import { EmptyState } from "@/frontend/components/feedback/empty-state";
+import { ErrorState } from "@/frontend/components/feedback/error-state";
+import { Badge } from "@/frontend/components/ui/badge";
+import { Button } from "@/frontend/components/ui/button";
+import { requireOnboardedAccount } from "@/backend/auth/account";
+import { deletePackage, setCampaignPaused, setPlacementActive } from "@/backend/ads/admin-actions";
+import { getAdPackages, getAdPlacements, getCampaignsForReview } from "@/backend/ads/queries";
 import type { AdCampaign, AdPackage, AdPlacement } from "@/shared/ads";
 import { formatNaira } from "@/shared/format";
 

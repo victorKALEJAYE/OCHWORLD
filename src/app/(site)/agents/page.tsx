@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { Users } from "lucide-react";
-import { EmptyState } from "@/components/feedback/empty-state";
-import { ErrorState } from "@/components/feedback/error-state";
-import { OrganizationList } from "@/components/directory/organization-list";
-import { getOrganizations } from "@/server/properties/queries";
+import { EmptyState } from "@/frontend/components/feedback/empty-state";
+import { ErrorState } from "@/frontend/components/feedback/error-state";
+import { OrganizationList } from "@/frontend/components/directory/organization-list";
+import { getOrganizations } from "@/backend/properties/queries";
 import type { OrganizationSummary } from "@/shared/properties/types";
 
 export const metadata: Metadata = {

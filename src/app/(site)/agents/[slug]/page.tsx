@@ -2,12 +2,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowUpRight, Building2, Phone } from "lucide-react";
-import { EmptyState } from "@/components/feedback/empty-state";
-import { ErrorState } from "@/components/feedback/error-state";
-import { PropertyGrid } from "@/components/property/property-grid";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { getFavouriteIds, getOrganizationProfile, getOrganizationProperties } from "@/server/properties/queries";
+import { EmptyState } from "@/frontend/components/feedback/empty-state";
+import { ErrorState } from "@/frontend/components/feedback/error-state";
+import { PropertyGrid } from "@/frontend/components/property/property-grid";
+import { Badge } from "@/frontend/components/ui/badge";
+import { Button } from "@/frontend/components/ui/button";
+import { getFavouriteIds, getOrganizationProfile, getOrganizationProperties } from "@/backend/properties/queries";
 import { ORGANIZATION_TYPE_LABELS } from "@/shared/properties/constants";
 import type { OrganizationProfile, PropertyCardData } from "@/shared/properties/types";
 

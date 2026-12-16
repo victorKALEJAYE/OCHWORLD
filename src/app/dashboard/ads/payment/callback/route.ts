@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { paymentsConfigured, recordVerifiedAdPayment, verifyTransaction } from "@/server/integrations/paystack";
-import { scheduleEmailDelivery } from "@/server/notifications/delivery";
+import { paymentsConfigured, recordVerifiedAdPayment, verifyTransaction } from "@/backend/integrations/paystack";
+import { scheduleEmailDelivery } from "@/backend/notifications/delivery";
 
 /**
  * Where Paystack sends an organization after paying for an ad (?reference=…).

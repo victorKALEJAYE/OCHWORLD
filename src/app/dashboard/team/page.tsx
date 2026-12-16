@@ -1,15 +1,15 @@
 import type { Metadata } from "next";
-import { FormAlert } from "@/components/auth/form-alert";
-import { DashboardSection } from "@/components/dashboard/dashboard-sections";
-import { InviteForm, InviteLink } from "@/components/dashboard/invite-form";
-import { DashboardPageHeader } from "@/components/dashboard/page-header";
-import { ErrorState } from "@/components/feedback/error-state";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { requireOnboardedAccount } from "@/server/auth/account";
-import { activeMembership, canManageTeam } from "@/server/auth/permissions";
-import { cancelInvitation, removeMember, setAgentRestriction } from "@/server/team/actions";
-import { getAgentRestriction, getPendingInvitations, getTeam, type PendingInvitation, type TeamMember } from "@/server/team/queries";
+import { FormAlert } from "@/frontend/components/auth/form-alert";
+import { DashboardSection } from "@/frontend/components/dashboard/dashboard-sections";
+import { InviteForm, InviteLink } from "@/frontend/components/dashboard/invite-form";
+import { DashboardPageHeader } from "@/frontend/components/dashboard/page-header";
+import { ErrorState } from "@/frontend/components/feedback/error-state";
+import { Badge } from "@/frontend/components/ui/badge";
+import { Button } from "@/frontend/components/ui/button";
+import { requireOnboardedAccount } from "@/backend/auth/account";
+import { activeMembership, canManageTeam } from "@/backend/auth/permissions";
+import { cancelInvitation, removeMember, setAgentRestriction } from "@/backend/team/actions";
+import { getAgentRestriction, getPendingInvitations, getTeam, type PendingInvitation, type TeamMember } from "@/backend/team/queries";
 
 export const metadata: Metadata = { title: "Team" };
 

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { OnboardingForm } from "@/components/auth/onboarding-form";
-import { requireAccount } from "@/server/auth/account";
+import { OnboardingForm } from "@/frontend/components/auth/onboarding-form";
+import { requireAccount } from "@/backend/auth/account";
 import { ONBOARDING_ACCOUNT_TYPES, type OnboardingAccountType } from "@/shared/validation/onboarding";
 
 export const metadata: Metadata = { title: "Set up your account" };

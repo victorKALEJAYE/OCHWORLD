@@ -5,8 +5,8 @@ import {
   recordVerifiedAdPayment,
   recordVerifiedPayment,
   verifyTransaction,
-} from "@/server/integrations/paystack";
-import { scheduleEmailDelivery } from "@/server/notifications/delivery";
+} from "@/backend/integrations/paystack";
+import { scheduleEmailDelivery } from "@/backend/notifications/delivery";
 
 /**
  * Paystack webhook (set in Paystack → Settings → API Keys & Webhooks:

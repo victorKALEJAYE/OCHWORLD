@@ -2,12 +2,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CalendarCheck } from "lucide-react";
-import { DashboardPageHeader } from "@/components/dashboard/page-header";
-import { EmptyState } from "@/components/feedback/empty-state";
-import { ErrorState } from "@/components/feedback/error-state";
-import { InspectionStatusBadge } from "@/components/inspections/status-badge";
-import { requireOnboardedAccount } from "@/server/auth/account";
-import { getBookingsInMyAreas, getMyAssignments } from "@/server/inspections/queries";
+import { DashboardPageHeader } from "@/frontend/components/dashboard/page-header";
+import { EmptyState } from "@/frontend/components/feedback/empty-state";
+import { ErrorState } from "@/frontend/components/feedback/error-state";
+import { InspectionStatusBadge } from "@/frontend/components/inspections/status-badge";
+import { requireOnboardedAccount } from "@/backend/auth/account";
+import { getBookingsInMyAreas, getMyAssignments } from "@/backend/inspections/queries";
 import { formatInspectionDay, formatInspectionTime } from "@/shared/inspections/format";
 import type { InspectionBooking } from "@/shared/inspections/types";
 

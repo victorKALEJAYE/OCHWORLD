@@ -1,16 +1,16 @@
 import { Suspense } from "react";
-import { AreaBar } from "@/components/home/area-bar";
-import { FeaturedProperties, FeaturedPropertiesSkeleton } from "@/components/home/featured-properties";
-import { HomesForRent, HomesForRentSkeleton } from "@/components/home/homes-for-rent";
-import { BudgetHomes, PRICE_PACKAGES } from "@/components/home/budget-homes";
-import { ClosingCards } from "@/components/home/closing-cards";
-import { DistrictRatingsStrip } from "@/components/home/district-ratings";
-import { HomeHero } from "@/components/home/home-hero";
-import { HotDeals } from "@/components/home/hot-deals";
-import { OfferBanners } from "@/components/home/offer-banners";
-import { PremiumPartners } from "@/components/home/premium-partners";
-import { getHomeDistricts } from "@/server/explore/queries";
-import { countListingsUpTo, getFavouriteIds, getHotDeals, getPremiumPartners, searchProperties } from "@/server/properties/queries";
+import { AreaBar } from "@/frontend/components/home/area-bar";
+import { FeaturedProperties, FeaturedPropertiesSkeleton } from "@/frontend/components/home/featured-properties";
+import { HomesForRent, HomesForRentSkeleton } from "@/frontend/components/home/homes-for-rent";
+import { BudgetHomes, PRICE_PACKAGES } from "@/frontend/components/home/budget-homes";
+import { ClosingCards } from "@/frontend/components/home/closing-cards";
+import { DistrictRatingsStrip } from "@/frontend/components/home/district-ratings";
+import { HomeHero } from "@/frontend/components/home/home-hero";
+import { HotDeals } from "@/frontend/components/home/hot-deals";
+import { OfferBanners } from "@/frontend/components/home/offer-banners";
+import { PremiumPartners } from "@/frontend/components/home/premium-partners";
+import { getHomeDistricts } from "@/backend/explore/queries";
+import { countListingsUpTo, getFavouriteIds, getHotDeals, getPremiumPartners, searchProperties } from "@/backend/properties/queries";
 import type { PropertyCardData } from "@/shared/properties/types";
 
 /**

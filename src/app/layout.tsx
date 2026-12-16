@@ -1,8 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, Montserrat } from "next/font/google";
 import "./globals.css";
-import { InitialLoader } from "@/components/brand/initial-loader";
-import { siteConfig } from "@/config/site";
+import { InitialLoader } from "@/frontend/components/brand/initial-loader";
+import { siteConfig } from "@/shared/config/site";
 import { INITIAL_LOADER_SEEN_KEY } from "@/shared/initial-loader";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });

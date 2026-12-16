@@ -1,15 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CalendarCheck } from "lucide-react";
-import { DashboardPageHeader } from "@/components/dashboard/page-header";
-import { EmptyState } from "@/components/feedback/empty-state";
-import { ErrorState } from "@/components/feedback/error-state";
-import { InspectionStatusBadge, PaymentBadge } from "@/components/inspections/status-badge";
-import { buttonVariants } from "@/components/ui/button";
-import { requireOnboardedAccount } from "@/server/auth/account";
+import { DashboardPageHeader } from "@/frontend/components/dashboard/page-header";
+import { EmptyState } from "@/frontend/components/feedback/empty-state";
+import { ErrorState } from "@/frontend/components/feedback/error-state";
+import { InspectionStatusBadge, PaymentBadge } from "@/frontend/components/inspections/status-badge";
+import { buttonVariants } from "@/frontend/components/ui/button";
+import { requireOnboardedAccount } from "@/backend/auth/account";
 import { formatNaira } from "@/shared/format";
 import { formatInspectionWindow } from "@/shared/inspections/format";
-import { getMyInspections } from "@/server/inspections/queries";
+import { getMyInspections } from "@/backend/inspections/queries";
 import type { InspectionBooking } from "@/shared/inspections/types";
 
 export const metadata: Metadata = { title: "My inspections" };

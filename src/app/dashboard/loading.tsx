@@ -1,4 +1,4 @@
-import { Skeleton } from "@/components/ui/skeleton";
+import { Skeleton } from "@/frontend/components/ui/skeleton";
 
 /** Dashboard placeholder: keeps the header and tabs, shapes the content while it loads. */
 export default function DashboardLoading() {

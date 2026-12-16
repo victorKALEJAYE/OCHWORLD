@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
-import { ErrorState } from "@/components/feedback/error-state";
-import { SnapMap } from "@/components/explore/snap-map";
-import { MobilePageBar } from "@/components/layout/mobile-page-bar";
-import { getMapData, getSavedHomeSlugs } from "@/server/explore/queries";
+import { ErrorState } from "@/frontend/components/feedback/error-state";
+import { SnapMap } from "@/frontend/components/explore/snap-map";
+import { MobilePageBar } from "@/frontend/components/layout/mobile-page-bar";
+import { getMapData, getSavedHomeSlugs } from "@/backend/explore/queries";
 
 export const metadata: Metadata = {
   title: "Explore Abuja: SnapMap",

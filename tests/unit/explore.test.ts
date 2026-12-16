@@ -1,9 +1,9 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { RATING_CATEGORIES, overallScore } from "@/shared/explore/constants";
-import { DISTRICT_PROFILES } from "@/content/explore/districts";
-import { ATTRACTIONS } from "@/content/explore/attractions";
-import { MASTER_PLAN_SECTIONS } from "@/content/explore/master-plan";
+import { DISTRICT_PROFILES } from "@/shared/content/explore/districts";
+import { ATTRACTIONS } from "@/shared/content/explore/attractions";
+import { MASTER_PLAN_SECTIONS } from "@/shared/content/explore/master-plan";
 
 describe("overallScore", () => {
   it("is null until something is rated", () => {

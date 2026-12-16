@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
-import { DashboardPageHeader } from "@/components/dashboard/page-header";
-import { ListingForm } from "@/components/listings/listing-form";
-import { requireOnboardedAccount } from "@/server/auth/account";
-import { geocodingConfigured } from "@/server/integrations/geocoding";
-import { activeMembership } from "@/server/auth/permissions";
-import { getDistrictOptions } from "@/server/listings/queries";
+import { DashboardPageHeader } from "@/frontend/components/dashboard/page-header";
+import { ListingForm } from "@/frontend/components/listings/listing-form";
+import { requireOnboardedAccount } from "@/backend/auth/account";
+import { geocodingConfigured } from "@/backend/integrations/geocoding";
+import { activeMembership } from "@/backend/auth/permissions";
+import { getDistrictOptions } from "@/backend/listings/queries";
 
 export const metadata: Metadata = { title: "Add a listing" };
 

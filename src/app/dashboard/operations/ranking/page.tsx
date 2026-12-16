@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { SlidersHorizontal } from "lucide-react";
-import { DashboardPageHeader } from "@/components/dashboard/page-header";
-import { EmptyState } from "@/components/feedback/empty-state";
-import { ErrorState } from "@/components/feedback/error-state";
-import { RankingSettingsFormView } from "@/components/ranking/ranking-settings-form";
-import { requireOnboardedAccount } from "@/server/auth/account";
-import { getRankingSettingsForTeam } from "@/server/discovery/queries";
+import { DashboardPageHeader } from "@/frontend/components/dashboard/page-header";
+import { EmptyState } from "@/frontend/components/feedback/empty-state";
+import { ErrorState } from "@/frontend/components/feedback/error-state";
+import { RankingSettingsFormView } from "@/frontend/components/ranking/ranking-settings-form";
+import { requireOnboardedAccount } from "@/backend/auth/account";
+import { getRankingSettingsForTeam } from "@/backend/discovery/queries";
 import type { RankingSettingsView } from "@/shared/ranking/settings";
 
 export const metadata: Metadata = { title: "Ranking settings" };

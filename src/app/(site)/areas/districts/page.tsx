@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Map as MapIcon, Stamp, TreePine } from "lucide-react";
-import { ExploreNav } from "@/components/explore/explore-nav";
-import { ErrorState } from "@/components/feedback/error-state";
-import { DistrictGrid } from "@/components/directory/district-grid";
-import { DistrictFeatureCard } from "@/components/explore/district-feature-card";
-import { getDistrict, getDistrictRatings, getTopRatedDistricts, type DistrictRatings } from "@/server/explore/queries";
-import { getDistricts } from "@/server/properties/queries";
+import { ExploreNav } from "@/frontend/components/explore/explore-nav";
+import { ErrorState } from "@/frontend/components/feedback/error-state";
+import { DistrictGrid } from "@/frontend/components/directory/district-grid";
+import { DistrictFeatureCard } from "@/frontend/components/explore/district-feature-card";
+import { getDistrict, getDistrictRatings, getTopRatedDistricts, type DistrictRatings } from "@/backend/explore/queries";
+import { getDistricts } from "@/backend/properties/queries";
 import type { DistrictSummary } from "@/shared/properties/types";
-import { MobilePageBar } from "@/components/layout/mobile-page-bar";
+import { MobilePageBar } from "@/frontend/components/layout/mobile-page-bar";
 
 export const metadata: Metadata = {
   title: "Abuja districts & guides",

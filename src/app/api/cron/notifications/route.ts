@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { deliverPendingEmails, deliveryConfigured } from "@/server/notifications/delivery";
+import { deliverPendingEmails, deliveryConfigured } from "@/backend/notifications/delivery";
 
 /**
  * Vercel Cron (vercel.json, once a day: the Hobby plan's limit) sends any

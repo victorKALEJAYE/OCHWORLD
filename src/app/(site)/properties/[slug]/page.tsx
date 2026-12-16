@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { PropertyDetailView } from "@/components/property/property-detail-view";
-import { PropertyViewTracker } from "@/components/property/property-view-tracker";
-import { getViewer } from "@/server/auth/viewer";
-import { getDistrict, getDistrictRatings, type DistrictRatings } from "@/server/explore/queries";
+import { PropertyDetailView } from "@/frontend/components/property/property-detail-view";
+import { PropertyViewTracker } from "@/frontend/components/property/property-view-tracker";
+import { getViewer } from "@/backend/auth/viewer";
+import { getDistrict, getDistrictRatings, type DistrictRatings } from "@/backend/explore/queries";
 import { formatPrice } from "@/shared/format";
-import { getInspectionSettings, getInspectionTypes } from "@/server/inspections/queries";
-import { getTransportTypes } from "@/server/transport/queries";
-import { getFavouriteIds, getPropertyBySlug, getSimilarProperties, isPropertySaved } from "@/server/properties/queries";
+import { getInspectionSettings, getInspectionTypes } from "@/backend/inspections/queries";
+import { getTransportTypes } from "@/backend/transport/queries";
+import { getFavouriteIds, getPropertyBySlug, getSimilarProperties, isPropertySaved } from "@/backend/properties/queries";
 
 type Props = { params: Promise<{ slug: string }> };
 

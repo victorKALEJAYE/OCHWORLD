@@ -1,7 +1,7 @@
-import { DashboardNav, type DashboardNavItem } from "@/components/dashboard/dashboard-nav";
-import { SiteHeader } from "@/components/layout/site-header";
-import { requireOnboardedAccount } from "@/server/auth/account";
-import { isInspectionAssistant } from "@/server/transport/queries";
+import { DashboardNav, type DashboardNavItem } from "@/frontend/components/dashboard/dashboard-nav";
+import { SiteHeader } from "@/frontend/components/layout/site-header";
+import { requireOnboardedAccount } from "@/backend/auth/account";
+import { isInspectionAssistant } from "@/backend/transport/queries";
 
 /**
  * The dashboard is part of the site: same header (with the account menu),

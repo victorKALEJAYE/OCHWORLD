@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CircleCheck, Scale } from "lucide-react";
-import { MobilePageBar } from "@/components/layout/mobile-page-bar";
-import { LegalHowItWorks } from "@/components/legal/legal-how-it-works";
-import { LegalIcon } from "@/components/legal/legal-icon";
-import { LegalProtectionSteps, PROTECTION_SLUGS } from "@/components/legal/legal-protection-steps";
-import { LegalRequestForm } from "@/components/legal/legal-request-form";
-import { getViewer } from "@/server/auth/viewer";
-import { getLegalServices, type LegalServiceSummary } from "@/server/legal/queries";
-import { getPropertyBySlug } from "@/server/properties/queries";
+import { MobilePageBar } from "@/frontend/components/layout/mobile-page-bar";
+import { LegalHowItWorks } from "@/frontend/components/legal/legal-how-it-works";
+import { LegalIcon } from "@/frontend/components/legal/legal-icon";
+import { LegalProtectionSteps, PROTECTION_SLUGS } from "@/frontend/components/legal/legal-protection-steps";
+import { LegalRequestForm } from "@/frontend/components/legal/legal-request-form";
+import { getViewer } from "@/backend/auth/viewer";
+import { getLegalServices, type LegalServiceSummary } from "@/backend/legal/queries";
+import { getPropertyBySlug } from "@/backend/properties/queries";
 import { cn } from "@/shared/utils";
 
 export const metadata: Metadata = {

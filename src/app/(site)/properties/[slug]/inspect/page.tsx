@@ -2,13 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, CalendarCheck } from "lucide-react";
-import { BookingSteps } from "@/components/inspections/booking-steps";
-import { InspectionWizard } from "@/components/inspections/inspection-wizard";
-import { buttonVariants } from "@/components/ui/button";
-import { getViewer } from "@/server/auth/viewer";
-import { getInspectionSettings, getInspectionTypes } from "@/server/inspections/queries";
-import { getPropertyBySlug } from "@/server/properties/queries";
-import { getPickupEstimates, getTransportTypes, type PickupEstimate } from "@/server/transport/queries";
+import { BookingSteps } from "@/frontend/components/inspections/booking-steps";
+import { InspectionWizard } from "@/frontend/components/inspections/inspection-wizard";
+import { buttonVariants } from "@/frontend/components/ui/button";
+import { getViewer } from "@/backend/auth/viewer";
+import { getInspectionSettings, getInspectionTypes } from "@/backend/inspections/queries";
+import { getPropertyBySlug } from "@/backend/properties/queries";
+import { getPickupEstimates, getTransportTypes, type PickupEstimate } from "@/backend/transport/queries";
 
 type Props = { params: Promise<{ slug: string }> };
 

@@ -2,9 +2,9 @@
 
 import { useEffect } from "react";
 import Link from "next/link";
-import { Logo } from "@/components/brand/logo";
-import { ErrorState } from "@/components/feedback/error-state";
-import { Button } from "@/components/ui/button";
+import { Logo } from "@/frontend/components/brand/logo";
+import { ErrorState } from "@/frontend/components/feedback/error-state";
+import { Button } from "@/frontend/components/ui/button";
 
 /**
  * Catches unexpected errors in any page and offers a retry instead of a blank

@@ -53,7 +53,7 @@ chevron on light pages.
 
 ### Homepage pattern (Jumia-style, 29 Nov 2026)
 
-- The homepage canvas is light grey (`bg-muted`); every section sits on its own white card (`rounded-xl bg-card shadow-card`) made by `HomeSection` in `components/home/section-frame.tsx` (each homepage section has its own file in `components/home/`).
+- The homepage canvas is light grey (`bg-muted`); every section sits on its own white card (`rounded-xl bg-card shadow-card`) made by `HomeSection` in `frontend/components/home/section-frame.tsx` (each homepage section has its own file in `frontend/components/home/`).
 - Section titles have a short gold bar on the left and a "See all ›" link on the right.
 - Three colours carry the page: white cards, gold for the brand and deals (the Hot deals header strip, packages, category tiles at 10% gold), black for strong banners.
 - Order: compact hero card, Your dream home, offer banners, price packages, categories, hot deals, district ratings, legal & property support, popular areas, landmarks, premium partners, list a property.
@@ -98,18 +98,18 @@ and `success`.
 
 | Component | File | Notes |
 |---|---|---|
-| Button | `components/ui/button.tsx` | `primary` (gold, one per view), `secondary`, `outline`, `ghost`, `destructive`, `link` |
-| Input, Select | `components/ui/input.tsx`, `select.tsx` | Select is a styled native `<select>` (accessible, works without JS, uses the phone's picker) |
-| Checkbox, Label, Separator | `components/ui/*` | Radix primitives |
-| Badge | `components/ui/badge.tsx` | `solid` for listing type, `brand` for Featured |
-| Card | `components/ui/card.tsx` | `CardTitle` is `h3` by default; pass `as="h1"` for page-level cards |
-| Site header | `components/layout/site-header.tsx` | Rendered once in the `(site)` and dashboard layouts; guests see Sign in, signed-in users the initials avatar + account menu (`account-menu.tsx`) |
-| Property card | `components/property/property-card.tsx` | Takes a `PropertyCardData` view-model; save button passed in as a slot |
-| Skeletons | `components/ui/skeleton.tsx`, `property/property-card-skeleton.tsx` | Same footprint as the real card |
-| Empty / error states | `components/feedback/*` | Always offer a next step; 404 and error pages keep a header |
-| Legal service card | `components/legal/legal-service-card.tsx` | Gold icon tile, black icon; carousel in `legal-services-carousel.tsx` |
-| Location rating | `components/explore/district-ratings.tsx` | 1–5 bars per category, "Not yet rated" when empty |
-| Sliding row | `components/legal/legal-services-carousel.tsx` | Legal services on the homepage, like an app banner slider: one step every 4.5 s, next item peeking, position dots (current = pill), loops; swipe on phones; holds while hovered and for 8 s after a swipe or dot tap; no movement for reduced motion |
+| Button | `frontend/components/ui/button.tsx` | `primary` (gold, one per view), `secondary`, `outline`, `ghost`, `destructive`, `link` |
+| Input, Select | `frontend/components/ui/input.tsx`, `select.tsx` | Select is a styled native `<select>` (accessible, works without JS, uses the phone's picker) |
+| Checkbox, Label, Separator | `frontend/components/ui/*` | Radix primitives |
+| Badge | `frontend/components/ui/badge.tsx` | `solid` for listing type, `brand` for Featured |
+| Card | `frontend/components/ui/card.tsx` | `CardTitle` is `h3` by default; pass `as="h1"` for page-level cards |
+| Site header | `frontend/components/layout/site-header.tsx` | Rendered once in the `(site)` and dashboard layouts; guests see Sign in, signed-in users the initials avatar + account menu (`account-menu.tsx`) |
+| Property card | `frontend/components/property/property-card.tsx` | Takes a `PropertyCardData` view-model; save button passed in as a slot |
+| Skeletons | `frontend/components/ui/skeleton.tsx`, `property/property-card-skeleton.tsx` | Same footprint as the real card |
+| Empty / error states | `frontend/components/feedback/*` | Always offer a next step; 404 and error pages keep a header |
+| Legal service card | `frontend/components/legal/legal-service-card.tsx` | Gold icon tile, black icon; carousel in `legal-services-carousel.tsx` |
+| Location rating | `frontend/components/explore/district-ratings.tsx` | 1–5 bars per category, "Not yet rated" when empty |
+| Sliding row | `frontend/components/legal/legal-services-carousel.tsx` | Legal services on the homepage, like an app banner slider: one step every 4.5 s, next item peeking, position dots (current = pill), loops; swipe on phones; holds while hovered and for 8 s after a swipe or dot tap; no movement for reduced motion |
 
 ## 6. Loading strategy
 

@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
-import { PropertyGridSkeleton } from "@/components/property/property-card-skeleton";
-import { SearchResults } from "@/components/property/search-results";
-import { FilterBar } from "@/components/search/filter-bar";
+import { PropertyGridSkeleton } from "@/frontend/components/property/property-card-skeleton";
+import { SearchResults } from "@/frontend/components/property/search-results";
+import { FilterBar } from "@/frontend/components/search/filter-bar";
 import { describeSearch } from "@/shared/properties/describe";
 import { parsePropertyFilters, propertiesHref } from "@/shared/properties/filters";
-import { getDistricts } from "@/server/properties/queries";
-import { understandSearch } from "@/server/search/service";
+import { getDistricts } from "@/backend/properties/queries";
+import { understandSearch } from "@/backend/search/service";
 import type { DistrictSummary } from "@/shared/properties/types";
 
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };

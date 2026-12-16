@@ -8,7 +8,7 @@ import {
   retryDelay,
   startUploadSchema,
 } from "@/shared/media";
-import { runQueue } from "@/client/media";
+import { runQueue } from "@/frontend/client/media";
 
 test("fitWithin shrinks the longest edge and never enlarges", () => {
   assert.deepEqual(fitWithin(4032, 3024, PHOTO_SIZES.gallery), { width: 1600, height: 1200 });

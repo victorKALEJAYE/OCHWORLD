@@ -2,6 +2,11 @@
  * Module boundaries (docs/plans/2026-12-architecture-proposal.md §2, AGENTS.md).
  * Reads every import in src/ and fails when a layer reaches somewhere it must
  * not. Don't weaken a rule to make a change pass: move the code instead.
+ *
+ * Layout since 16 Dec 2026 (owner: frontend / algorithms / backend / supabase):
+ * app/ (routes), frontend/components/, frontend/client/ (browser services),
+ * algorithms/, backend/ (server-only), shared/ (incl. shared/config and
+ * shared/content). Database code is in supabase/ at the top.
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -32,8 +37,13 @@ const files = walk(ROOT).map((path) => {
   return { file, imports, isClient: /^\s*["']use client["']/.test(source) };
 });
 
-const layer = (file: string) => file.split("/")[0];
-const target = (spec: string) => (spec.startsWith("@/") ? spec.slice(2).split("/")[0] : null);
+/** "frontend/components/x.tsx" -> "components", "backend/x.ts" -> "backend", "shared/config/x.ts" -> "shared". */
+function layerOf(path: string) {
+  const [top, sub] = path.split("/");
+  return top === "frontend" ? sub : top;
+}
+const layer = (file: string) => layerOf(file);
+const target = (spec: string) => (spec.startsWith("@/") ? layerOf(spec.slice(2)) : null);
 
 function violations(check: (f: (typeof files)[number], i: Import) => string | null) {
   const found: string[] = [];
@@ -45,16 +55,24 @@ function violations(check: (f: (typeof files)[number], i: Import) => string | nu
 }
 
 test("the old src/lib folder is gone", () => {
-  assert.deepEqual(violations((_, i) => (i.spec.startsWith("@/lib/") ? "lib/ was split into server/, shared/ and client/" : null)), []);
+  assert.deepEqual(violations((_, i) => (i.spec.startsWith("@/lib/") ? "lib/ was split into backend/, shared/ and frontend/client/" : null)), []);
 });
 
-test("shared/ is usable on both sides: it imports only shared, config and content", () => {
-  const allowed = new Set(["shared", "config", "content"]);
+test("nothing imports the pre-restructure folders", () => {
+  const old = /^@\/(components|client|server|config|content)(\/|$)/;
+  assert.deepEqual(
+    violations((_, i) => (old.test(i.spec) ? "moved: components and client to frontend/, server to backend/, config and content to shared/" : null)),
+    []
+  );
+});
+
+test("shared/ is usable on both sides: it imports only shared (config and content live inside it)", () => {
+  const allowed = new Set(["shared"]);
   assert.deepEqual(
     violations((f, i) => {
       if (layer(f.file) !== "shared") return null;
       const t = target(i.spec);
-      return t && !allowed.has(t) ? "shared code must not depend on app, components, server, client or algorithms" : null;
+      return t && !allowed.has(t) ? "shared code must not depend on app, frontend, backend or algorithms" : null;
     }),
     []
   );
@@ -67,7 +85,7 @@ test("algorithms/ are pure: no framework, database or app imports", () => {
       if (/^(react|next|@supabase)(\/|$)/.test(i.spec)) return "algorithms take data in and return results; no framework or database";
       const t = target(i.spec);
       if (!t || t === "shared") return t === "shared" && !i.typeOnly ? "algorithms may only import shared *types*" : null;
-      if (t !== "algorithms") return "algorithms must not import app, components, server or client";
+      if (t !== "algorithms") return "algorithms must not import app, frontend or backend";
       const [, own] = f.file.split("/");
       const [, , other, rest] = i.spec.split("/");
       return other !== own && rest !== undefined && rest !== "index" ? "use the other module's index.ts only" : null;
@@ -76,45 +94,45 @@ test("algorithms/ are pure: no framework, database or app imports", () => {
   );
 });
 
-test("server/ never imports UI or browser code", () => {
+test("backend/ never imports UI or browser code", () => {
   assert.deepEqual(
     violations((f, i) => {
-      if (layer(f.file) !== "server") return null;
+      if (layer(f.file) !== "backend") return null;
       const t = target(i.spec);
-      return t === "app" || t === "components" || t === "client" ? "server code must not depend on UI or the browser client" : null;
+      return t === "app" || t === "components" || t === "client" ? "backend code must not depend on UI or the browser client" : null;
     }),
     []
   );
 });
 
-test("client/ (browser services) never imports server code or UI", () => {
+test("frontend/client/ (browser services) never imports backend code or UI", () => {
   assert.deepEqual(
     violations((f, i) => {
       if (layer(f.file) !== "client") return null;
       const t = target(i.spec);
-      if (t === "server" && i.typeOnly) return null;
-      return t === "app" || t === "components" || t === "server" ? "browser services stay independent of server code and UI" : null;
+      if (t === "backend" && i.typeOnly) return null;
+      return t === "app" || t === "components" || t === "backend" ? "browser services stay independent of backend code and UI" : null;
     }),
     []
   );
 });
 
-test("components/ never import routes or database clients", () => {
+test("frontend/components/ never import routes or database clients", () => {
   assert.deepEqual(
     violations((f, i) => {
       if (layer(f.file) !== "components") return null;
       if (target(i.spec) === "app") return "components must not depend on routes";
-      if (i.spec.startsWith("@/server/db/") && !i.typeOnly) return "components must not create database clients; use a server/<domain> function";
+      if (i.spec.startsWith("@/backend/db/") && !i.typeOnly) return "components must not create database clients; use a backend/<domain> function";
       return null;
     }),
     []
   );
 });
 
-test("client components reach the server only through server actions", () => {
+test("client components reach the backend only through server actions", () => {
   assert.deepEqual(
     violations((f, i) => {
-      if (!f.isClient || target(i.spec) !== "server" || i.typeOnly) return null;
+      if (!f.isClient || target(i.spec) !== "backend" || i.typeOnly) return null;
       return /\/(actions|admin-actions)$/.test(i.spec) ? null : "client components may import server actions or types only";
     }),
     []

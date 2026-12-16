@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { createClient } from "@/server/db/server";
+import { createClient } from "@/backend/db/server";
 
 /** POST-only so a stray link or prefetch can't sign someone out. */
 export async function POST(request: NextRequest) {

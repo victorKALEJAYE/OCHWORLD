@@ -1,4 +1,4 @@
-import { Skeleton } from "@/components/ui/skeleton";
+import { Skeleton } from "@/frontend/components/ui/skeleton";
 
 /** Layout-shaped placeholder while a property loads. */
 export default function PropertyLoading() {

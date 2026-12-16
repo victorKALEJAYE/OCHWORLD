@@ -2,15 +2,15 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ExternalLink, FileText } from "lucide-react";
-import { DashboardSection } from "@/components/dashboard/dashboard-sections";
-import { ErrorState } from "@/components/feedback/error-state";
-import { OnboardingSettingsForm, ReviewDecision } from "@/components/onboarding/review-forms";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { requireOnboardedAccount } from "@/server/auth/account";
+import { DashboardSection } from "@/frontend/components/dashboard/dashboard-sections";
+import { ErrorState } from "@/frontend/components/feedback/error-state";
+import { OnboardingSettingsForm, ReviewDecision } from "@/frontend/components/onboarding/review-forms";
+import { Badge } from "@/frontend/components/ui/badge";
+import { Button } from "@/frontend/components/ui/button";
+import { requireOnboardedAccount } from "@/backend/auth/account";
 import { formatDate } from "@/shared/format";
-import { setPublishLimitExempt } from "@/server/onboarding/actions";
-import { getOnboardingSettings, getRequestDocuments, getReviewQueue, signedDocumentUrls } from "@/server/onboarding/queries";
+import { setPublishLimitExempt } from "@/backend/onboarding/actions";
+import { getOnboardingSettings, getRequestDocuments, getReviewQueue, signedDocumentUrls } from "@/backend/onboarding/queries";
 import {
   DOCUMENT_LABELS,
   RELATIONSHIP_LABELS,

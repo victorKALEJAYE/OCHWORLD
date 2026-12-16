@@ -57,7 +57,7 @@ Short decision records. Change one only with a reason written here.
 Every request reaches Postgres as the signed-in user (or anonymous), never with
 an admin key, so Row Level Security (RLS) policies decide what each person can
 read or write. A bug in a page or a forged request cannot reach another
-tenant's data. The app's own role checks (`server/auth/permissions.ts`) only
+tenant's data. The app's own role checks (`backend/auth/permissions.ts`) only
 decide what to *show*. The secret key is used only by local admin scripts
 (`scripts/`), never by the website.
 
@@ -132,7 +132,7 @@ length, organization trust, 30-day views, enquiries and saves as counts).
 `algorithms/ranking` scores them: location, quality, freshness and engagement,
 times a trust multiplier, with weights from `ranking_settings`.
 `algorithms/discovery` then spreads results across agencies and areas and fills
-rows without repeats. `server/discovery/service.ts` runs these steps; pages only render
+rows without repeats. `backend/discovery/service.ts` runs these steps; pages only render
 the result. Location raises nearby homes but never hides others. The visitor's
 area is a slug in the `ow_area` cookie; "use my location" picks the nearest
 area in the browser, so coordinates never reach the server. No advertising data
@@ -148,7 +148,7 @@ both. `/properties` defaults to "Best match", ranked by the same engine (no
 seen-penalty). `search_events` records only searches that led to a click,
 save or enquiry: filters, position and ranking version, with no user or text.
 
-**D14. Uploads go through upload intents.** `server/media.startUpload` asks
+**D14. Uploads go through upload intents.** `backend/media.startUpload` asks
 Postgres (`begin_media_upload`) to check permission, type, size and limits; it
 names the files and records an intent in `media_uploads`. The server signs
 upload URLs for exactly those paths and the browser sends the files straight
@@ -170,7 +170,7 @@ listing (`create_ad_campaign`), the team approves or rejects with a reason,
 and the organization pays with Paystack (`begin_ad_payment`, then
 `record_ad_payment` with the server token, from the callback or the webhook).
 Payment starts the campaign for its days. `sponsored_candidates()` lists live
-campaigns; `server/ads` scores their listings with the same organic ranking as
+campaigns; `backend/ads` scores their listings with the same organic ranking as
 the page (ads never change organic scores) and `algorithms/sponsored` picks
 which fill the slots. Views (half the card on screen for a second), clicks and
 enquiries within 7 days of a click are counted once per random daily visitor
@@ -192,7 +192,7 @@ outbox.** Triggers on bookings, trips, ads, verification and enquiries write
 same transaction, `notification_outbox` emails. The words are chosen per
 recipient in SQL, so a listing's organization never gets customer contact
 details, and emails carry a short summary and a link only. The website sends
-due emails with Resend (`server/integrations/email.ts`), proving itself with
+due emails with Resend (`backend/integrations/email.ts`), proving itself with
 the server token through `claim_notification_emails` /
 `finish_notification_email` (leases, retries after 1, 5, 30 min, 2 h, 12 h,
 then gives up). Sending happens straight after page views and actions
@@ -248,14 +248,14 @@ tests/unit/               app unit tests (Node test runner)
 **Dependency direction:** `app → components → server → shared`, with
 `algorithms` pure and `shared` importing nothing but `config`/`content`. Client
 components may import `shared`, server actions and *types* (`import type`), but
-never call `server/*/queries.ts` functions (those need the server's cookies).
+never call `backend/*/queries.ts` functions (those need the server's cookies).
 `tests/unit/architecture.test.ts` checks these rules.
 
 ## 5. Conventions
 
-- **Reads** go in `server/<domain>/queries.ts`, are server-only, throw
+- **Reads** go in `backend/<domain>/queries.ts`, are server-only, throw
   `DataLoadError` on failure, and return view-models, not raw rows.
-- **Writes** go in `server/<domain>/actions.ts` with `"use server"`. They validate
+- **Writes** go in `backend/<domain>/actions.ts` with `"use server"`. They validate
   with zod, return a typed result (`{ ok: false, message }` or a form state),
   log the technical error with `console.error`, and show a friendly message.
 - **Pages** catch load errors and render `ErrorState`; empty lists render

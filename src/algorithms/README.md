@@ -8,7 +8,7 @@ Modules are added in the phase that needs them (search intent and location in Ph
 
 | File | Contents |
 |---|---|
-| `index.ts` | The public interface: input/output types and functions. Other modules and `server/` import **only** this file. |
+| `index.ts` | The public interface: input/output types and functions. Other modules and `backend/` import **only** this file. |
 | `config.ts` | Default weights, limits and thresholds. Values an admin may tune are overridden from a settings table by the caller, not read here. |
 | `*.ts` | Implementation. |
 | `README.md` | Responsibility, inputs, outputs, business rules, and how it is evaluated. |
@@ -16,8 +16,8 @@ Modules are added in the phase that needs them (search intent and location in Ph
 
 ## Rules (checked by `tests/unit/architecture.test.ts`)
 
-- No React, Next.js or Supabase imports, and nothing from `app/`, `components/`, `server/` or `client/`. Only *types* from `shared/`.
-- No I/O. The caller (`server/<domain>/service.ts`) fetches data, passes it in and stores or renders the result.
+- No React, Next.js or Supabase imports, and nothing from `app/`, `frontend/components/`, `backend/` or `frontend/client/`. Only *types* from `shared/`.
+- No I/O. The caller (`backend/<domain>/service.ts`) fetches data, passes it in and stores or renders the result.
 - Same input, same output. Randomness takes an explicit seed.
 - Return reasons alongside scores, so results can be explained and debugged.
 - Booking correctness is **not** decided here (ADR-0004). Availability and assignment modules explain and recommend on top of the database functions.

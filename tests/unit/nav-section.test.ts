@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { navSection } from "@/components/layout/nav-section";
+import { navSection } from "@/frontend/components/layout/nav-section";
 
 const at = (url: string) => {
   const u = new URL(url, "https://ochworld.test");

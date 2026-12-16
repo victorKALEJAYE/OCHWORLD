@@ -1,15 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Building2, Plus } from "lucide-react";
-import { FormAlert } from "@/components/auth/form-alert";
-import { DashboardPageHeader } from "@/components/dashboard/page-header";
-import { EmptyState } from "@/components/feedback/empty-state";
-import { ErrorState } from "@/components/feedback/error-state";
-import { LISTING_STATUS_LABELS, ManagedListingList } from "@/components/listings/managed-listing-list";
-import { Button } from "@/components/ui/button";
-import { requireOnboardedAccount } from "@/server/auth/account";
-import { activeMembership, canDeleteListings } from "@/server/auth/permissions";
-import { getManagedListings, type ListingStatus, type ManagedListing } from "@/server/listings/queries";
+import { FormAlert } from "@/frontend/components/auth/form-alert";
+import { DashboardPageHeader } from "@/frontend/components/dashboard/page-header";
+import { EmptyState } from "@/frontend/components/feedback/empty-state";
+import { ErrorState } from "@/frontend/components/feedback/error-state";
+import { LISTING_STATUS_LABELS, ManagedListingList } from "@/frontend/components/listings/managed-listing-list";
+import { Button } from "@/frontend/components/ui/button";
+import { requireOnboardedAccount } from "@/backend/auth/account";
+import { activeMembership, canDeleteListings } from "@/backend/auth/permissions";
+import { getManagedListings, type ListingStatus, type ManagedListing } from "@/backend/listings/queries";
 import { cn } from "@/shared/utils";
 
 export const metadata: Metadata = { title: "Your listings" };

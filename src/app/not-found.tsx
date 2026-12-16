@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { SearchX } from "lucide-react";
-import { EmptyState } from "@/components/feedback/empty-state";
-import { SiteHeader } from "@/components/layout/site-header";
-import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/frontend/components/feedback/empty-state";
+import { SiteHeader } from "@/frontend/components/layout/site-header";
+import { Button } from "@/frontend/components/ui/button";
 
 /** Any unknown address, a listing that was removed, or an unknown district/service. */
 export default function NotFound() {

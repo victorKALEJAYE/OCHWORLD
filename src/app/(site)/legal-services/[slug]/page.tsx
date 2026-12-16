@@ -3,13 +3,13 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CheckCircle2, ChevronRight, HelpCircle } from "lucide-react";
-import { LegalHowItWorks } from "@/components/legal/legal-how-it-works";
-import { LegalRequestForm } from "@/components/legal/legal-request-form";
-import { LegalServiceCard } from "@/components/legal/legal-service-card";
-import { getViewer } from "@/server/auth/viewer";
-import { LegalIcon } from "@/components/legal/legal-icon";
-import { getLegalService, getLegalServices } from "@/server/legal/queries";
-import { getPropertyBySlug } from "@/server/properties/queries";
+import { LegalHowItWorks } from "@/frontend/components/legal/legal-how-it-works";
+import { LegalRequestForm } from "@/frontend/components/legal/legal-request-form";
+import { LegalServiceCard } from "@/frontend/components/legal/legal-service-card";
+import { getViewer } from "@/backend/auth/viewer";
+import { LegalIcon } from "@/frontend/components/legal/legal-icon";
+import { getLegalService, getLegalServices } from "@/backend/legal/queries";
+import { getPropertyBySlug } from "@/backend/properties/queries";
 
 type Props = {
   params: Promise<{ slug: string }>;

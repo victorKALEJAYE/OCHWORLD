@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Users } from "lucide-react";
-import { FormAlert } from "@/components/auth/form-alert";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
-import { getAccount } from "@/server/auth/account";
-import { acceptInvitation } from "@/server/team/actions";
-import { createClient } from "@/server/db/server";
+import { FormAlert } from "@/frontend/components/auth/form-alert";
+import { Button } from "@/frontend/components/ui/button";
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/frontend/components/ui/card";
+import { getAccount } from "@/backend/auth/account";
+import { acceptInvitation } from "@/backend/team/actions";
+import { createClient } from "@/backend/db/server";
 
 export const metadata: Metadata = { title: "Team invitation", robots: { index: false } };
 
