@@ -112,3 +112,17 @@ Owner's choices (14 Dec 2026): a flat price per vehicle type (Car, up to 4, to s
 - **Privacy:** only the customer, the booking's assistant and the team can read a trip. The listing's organization can't see driver details in `transport_requests`. The booking row's own `pickup_details` is still readable by the listing's organization, as before migration 22 (the page no longer shows it to them); restricting that column is a later change.
 - The old `inspection_settings.transport_price` is no longer used.
 
+
+## Reliability (migration 33, 18 Dec 2026)
+
+What protects a time, all in the database (the website only explains):
+
+- **Same time twice:** every booking change takes one lock (`inspection_lock`), and the exclusion constraint on `inspection_reservations` refuses two live reservations for the same property, assistant or vehicle at overlapping times. A clash is reported as "taken", never as a raw error, including against a hold that ran out but wasn't released yet.
+- **Holds:** a hold lasts `inspection_settings.hold_minutes`; run-out holds are released before any new hold, reschedule, team change or payment is judged. One live hold per customer.
+- **Double clicks and retries:** the same idempotency key returns the same booking. A taken time gets a fresh key, fresh times and the owner's message; the rest of the form is kept.
+- **Payments:** a repeated Paystack notice (same reference) is ignored; a payment after the hold ran out confirms the same time if it is still free, otherwise the booking is flagged `paid_needs_new_time`; paying a cancelled booking flags a refund; underpaying or paying twice is flagged.
+- **Cancel and reschedule:** both release or move the reservations under the lock; a new time sends an arranged trip back to "requested".
+- **Drivers:** one driver (last 10 phone digits) can't have two arranged trips whose times overlap (`transport_requests_driver_no_overlap`).
+- **Team changes:** assigning an assistant or vehicle must fit (`resource_unavailable` otherwise); deactivated assistants and time off show in `inspection_conflicts()`.
+- **History:** `inspection_booking_events` records holds, status (with the cancel reason), moves, assistant, vehicle, payment, transport and "needs attention" changes.
+- Availability is read live each time; it is never cached.

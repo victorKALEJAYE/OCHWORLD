@@ -299,7 +299,8 @@ export default async function InspectionPage({ params, searchParams }: Props) {
         <section className="panel space-y-4 p-5 sm:p-6">
           <h2 className="font-bold">History</h2>
           <ol className="relative space-y-4 border-l-2 border-muted pl-5">
-            {events.map((e) => (
+            {/* "attention" entries are team notes (e.g. a refund to check), not for this list. */}
+            {events.filter((e) => e.event !== "attention").map((e) => (
               <li key={e.id} className="relative">
                 <span aria-hidden="true" className="absolute -left-[1.6rem] top-1.5 size-2.5 rounded-full bg-primary ring-4 ring-card" />
                 <p className="text-sm font-semibold">{describeEvent(e)}</p>

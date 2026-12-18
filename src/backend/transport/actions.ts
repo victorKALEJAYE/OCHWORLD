@@ -26,6 +26,7 @@ function failed(what: string, error: { code?: string; message?: string }): Trans
   if (error.code === "23505") return { status: "error", message: "A vehicle type with that name already exists." };
   if (error.message === "cannot_change") return { status: "error", message: "This trip can't be changed now (the booking may not be confirmed yet)." };
   if (error.message === "invalid_details") return { status: "error", message: "Enter the driver's name and phone number." };
+  if (error.message === "driver_busy") return { status: "error", message: "That driver already has a trip at this time. Choose another driver." };
   return { status: "error", message: "Something went wrong. Please try again." };
 }
 

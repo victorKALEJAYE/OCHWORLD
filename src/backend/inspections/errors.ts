@@ -1,3 +1,6 @@
+/** The owner's wording (18 Dec 2026) when someone else took the time first. */
+export const SLOT_TAKEN_MESSAGE = "Sorry, this time slot is no longer available. Please select another available time.";
+
 /** Friendly text for the error codes the booking functions raise. */
 export function inspectionErrorMessage(error: { message?: string; details?: string | null } | null | undefined): string {
   const code = error?.message ?? "";
@@ -9,7 +12,7 @@ export function inspectionErrorMessage(error: { message?: string; details?: stri
       if (detail === "too_soon") return "That time is too soon to book. Please pick a later time.";
       if (detail === "too_far") return "That date is too far ahead. Please pick an earlier date.";
       if (detail === "closed" || detail === "outside_hours") return "We don't run inspections at that time.";
-      return "Sorry, that time was just taken. Please pick another time.";
+      return SLOT_TAKEN_MESSAGE;
     case "transport_unavailable":
       return "Transport isn't available right now. Please book without transport, or contact us.";
     case "invalid_details":
