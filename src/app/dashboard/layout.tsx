@@ -36,6 +36,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
       : []),
     ...(isAssistant ? [{ href: "/dashboard/assignments", label: "My assignments" }] : []),
     ...(handlesTransport ? [{ href: "/dashboard/transport", label: "Transport" }] : []),
+    { href: "/dashboard/account", label: "Account" },
   ];
 
   return (

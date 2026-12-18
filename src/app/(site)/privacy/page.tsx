@@ -69,9 +69,11 @@ export default function PrivacyPage() {
               home page resets both.
             </li>
             <li>
-              <strong>Your area:</strong> if you choose an area, or let us use your location, only the area&apos;s name is kept.
-              Your exact location is worked out in your browser and never sent to us. We ask once; if your browser already
-              allows location for this site, the area is found without asking again.
+              <strong>Your area:</strong> after you sign in we ask once whether you&apos;d like to use your location. Your browser only
+              asks for it if you choose &ldquo;Enable Location&rdquo;. The nearest area is worked out in your browser and only its name is
+              kept; your exact location is never sent to us or stored. Your answer (on or off, nothing else) is saved on your account so we
+              don&apos;t ask again, and you can change it, pick an area by hand or reset recommendations under Account settings. With
+              location on, the area is refreshed at most once per visit, and only if your browser already allows it.
             </li>
             <li>
               <strong>Searches:</strong> we don&apos;t record what you type. When a search leads to a click, a saved home or an enquiry, we
@@ -97,7 +99,7 @@ export default function PrivacyPage() {
               <code>ow_adv</code> and browser storage for the random numbers described above;
             </li>
             <li>
-              <code>ow_loc_prompt</code> in browser storage, so we ask about your location only once.
+              <code>ow_loc_session</code> in browser storage until you close the browser, so your area is refreshed at most once per visit.
             </li>
           </ul>
         </section>

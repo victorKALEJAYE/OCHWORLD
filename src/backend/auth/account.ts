@@ -14,7 +14,15 @@ export type Account = {
   /** Organizations the user belongs to, with their role in each. */
   memberships: Membership[];
   isPlatformAdmin: boolean;
+  /**
+   * The answer to "Find properties closer to you" (asked once after sign-in):
+   * "enabled", "declined", or undefined when not asked yet. Kept in the
+   * account's own auth metadata; it holds no location, only the choice.
+   */
+  locationChoice?: LocationChoice;
 };
+
+export type LocationChoice = "enabled" | "declined";
 
 /**
  * Everything the app needs to know about the signed-in user, loaded once per
@@ -41,9 +49,10 @@ export const getAccount = cache(async (): Promise<Account | null> => {
   if (memberships.error) throw memberships.error;
   if (admin.error) throw admin.error;
 
-  const meta = user.user_metadata as { full_name?: string; name?: string };
+  const meta = user.user_metadata as { full_name?: string; name?: string; location_choice?: string };
   return {
     userId: user.id,
+    locationChoice: meta.location_choice === "enabled" || meta.location_choice === "declined" ? meta.location_choice : undefined,
     email: user.email,
     name: profile.data?.full_name ?? meta.full_name ?? meta.name ?? undefined,
     onboarded: Boolean(profile.data?.onboarded_at),
@@ -75,6 +84,7 @@ export type HeaderAccount = {
   isPlatformAdmin: boolean;
   /** Organizations the user works in (agency, landlord, developer). */
   organizations: { id: string; name: string; role: Membership["role"] }[];
+  locationChoice?: LocationChoice;
 };
 
 /** "Adaeze Okafor" → "AO"; falls back to the email's first letter. */
@@ -97,6 +107,7 @@ export async function getHeaderAccount(): Promise<HeaderAccount | null> {
       onboarded: account.onboarded,
       isPlatformAdmin: account.isPlatformAdmin,
       organizations: account.memberships.map((m) => ({ id: m.id, name: m.name, role: m.role })),
+      locationChoice: account.locationChoice,
     };
   } catch (error) {
     console.error("getHeaderAccount failed", error);

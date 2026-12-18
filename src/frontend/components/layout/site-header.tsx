@@ -6,6 +6,7 @@ import { AccountMenu } from "@/frontend/components/layout/account-menu";
 import { HeaderSearch } from "@/frontend/components/search/header-search";
 import { CategoryNav, CategoryNavFallback } from "@/frontend/components/layout/category-nav";
 import { MobileNav } from "@/frontend/components/layout/mobile-nav";
+import { LocationPrompt } from "@/frontend/components/location/location-prompt";
 import { mainNav, siteConfig } from "@/shared/config/site";
 import { getHeaderAccount, type HeaderAccount } from "@/backend/auth/account";
 import { scheduleEmailDelivery } from "@/backend/notifications/delivery";
@@ -48,7 +49,8 @@ export function SiteHeaderView({
   const listHref = isMember ? `/dashboard/listings/new?org=${account!.organizations[0].id}` : "/list-property";
 
   return (
-    // Sticky on laptops only: on phones the three rows would take too much of the screen.
+    <>
+    {/* Sticky on laptops only: on phones the three rows would take too much of the screen. */}
     <header className={cn("glass relative z-40 text-foreground shadow-card pt-[env(safe-area-inset-top)] lg:sticky lg:top-0", className)}>
       <TopBar />
 
@@ -113,6 +115,9 @@ export function SiteHeaderView({
         </Suspense>
       )}
     </header>
+      {/* Asked once after sign-in (owner, 18 Dec 2026); never for guests. */}
+      {account?.onboarded && <LocationPrompt choice={account.locationChoice} />}
+    </>
   );
 }
 

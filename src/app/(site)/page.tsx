@@ -1,5 +1,4 @@
 import { Suspense } from "react";
-import { AreaBar } from "@/frontend/components/home/area-bar";
 import { FeaturedProperties, FeaturedPropertiesSkeleton } from "@/frontend/components/home/featured-properties";
 import { HomesForRent, HomesForRentSkeleton } from "@/frontend/components/home/homes-for-rent";
 import { BudgetHomes, PRICE_PACKAGES } from "@/frontend/components/home/budget-homes";
@@ -17,8 +16,9 @@ import type { PropertyCardData } from "@/shared/properties/types";
  * Homepage from the owner's 15 Dec 2026 design ("Buy Smart. Invest Safely"):
  * hero with search, hot deals, affordable packages, three offer cards,
  * featured, homes for rent, district rating (with SnapMap), partners, and the
- * landmarks / legal row. "Show homes near" stays under the hero: it drives the
- * nearby-first rows. Visitors never need an account to browse.
+ * landmarks / legal row. The "Show homes near" bar was removed (owner, 18 Dec
+ * 2026): signed-in users are asked about location once (LocationPrompt) and
+ * can change it in Account settings. Visitors never need an account to browse.
  */
 export default async function HomePage() {
   // Every loader below is safe: a failure leaves its section out (or empty)
@@ -50,9 +50,6 @@ export default async function HomePage() {
   return (
     <main className="pb-8 sm:pb-12">
       <HomeHero underTwoMillion={counts[PRICE_PACKAGES[0]] ?? null} />
-      <Suspense fallback={null}>
-        <AreaBar />
-      </Suspense>
       <HotDeals deals={deals} favouriteIds={favouriteIds} />
       <BudgetHomes packages={packages} favouriteIds={favouriteIds} />
       <OfferBanners />

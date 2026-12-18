@@ -4,6 +4,7 @@ import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/backend/db/server";
 import { untyped } from "@/backend/db/untyped";
+import { z } from "zod";
 import { AREA_COOKIE, areaChoiceSchema, searchOutcomeSchema } from "@/shared/validation/discovery";
 import { getAreas } from "./queries";
 
@@ -75,5 +76,40 @@ export async function resetRecommendations(): Promise<AreaChoiceResult> {
     }
   }
   revalidatePath("/");
+  return { status: "ok" };
+}
+
+export type AreaCentre = { slug: string; name: string; centre: [number, number] | null };
+
+/**
+ * Area names and centres, so the browser can turn the visitor's position into
+ * the nearest area itself. The position never comes to the server.
+ */
+export async function getAreaCentres(): Promise<AreaCentre[]> {
+  const areas = await getAreas().catch(() => []);
+  return areas.map(({ slug, name, centre }) => ({ slug, name, centre }));
+}
+
+const locationChoiceSchema = z.enum(["enabled", "declined"]);
+
+/**
+ * Saves the signed-in user's answer to "Find properties closer to you" in
+ * their own auth metadata (only they can change it), so the question isn't
+ * asked again. Holds the choice only, never a location.
+ */
+export async function setLocationChoice(choice: unknown): Promise<AreaChoiceResult> {
+  const parsed = locationChoiceSchema.safeParse(choice);
+  if (!parsed.success) return { status: "error" };
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { status: "error" };
+  const { error } = await supabase.auth.updateUser({ data: { location_choice: parsed.data } });
+  if (error) {
+    console.error("setLocationChoice failed", error.status);
+    return { status: "error" };
+  }
+  revalidatePath("/", "layout");
   return { status: "ok" };
 }
