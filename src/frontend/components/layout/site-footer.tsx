@@ -2,20 +2,35 @@ import Link from "next/link";
 import { Logo } from "@/frontend/components/brand/logo";
 import { siteConfig, titleCheckHref } from "@/shared/config/site";
 
+/**
+ * Owner, 18 Dec 2026: footer rearranged into four even link columns (find a
+ * home, services, areas, your account). Rent always comes before Buy.
+ */
 const columns = [
   {
-    title: "Services",
+    title: "Find a Home",
     links: [
-      { label: "Buy Property", href: "/properties?listing=sale" },
       { label: "Rent a Home", href: "/properties?listing=rent" },
+      { label: "Buy Property", href: "/properties?listing=sale" },
       { label: "Book an Apartment", href: "/properties?listing=rent&period=day" },
       { label: "Commercial Space", href: "/properties?category=commercial" },
       { label: "Land & Plots", href: "/properties?category=land" },
     ],
   },
   {
+    title: "Services",
+    links: [
+      { label: "Legal Services", href: "/legal-services" },
+      { label: "Title Check", href: titleCheckHref },
+      { label: "Mortgage Assistance", href: "/legal-services/mortgage-assistance" },
+      { label: "List a Property", href: "/list-property" },
+      { label: "Property Managers", href: "/agents" },
+    ],
+  },
+  {
     title: "Abuja Districts",
     links: [
+      { label: "Explore the map", href: "/areas" },
       { label: "Maitama & Asokoro", href: "/areas/maitama" },
       { label: "Wuse II & Jabi", href: "/areas/wuse-ii" },
       { label: "Gwarinpa & Kubwa", href: "/areas/gwarinpa" },
@@ -23,13 +38,12 @@ const columns = [
     ],
   },
   {
-    title: "Legal & Support",
+    title: "Your Account",
     links: [
-      { label: "AGIS Title Check", href: titleCheckHref },
-      { label: "Legal Services", href: "/legal-services" },
-      { label: "List a Property", href: "/list-property" },
-      { label: "Agents & Landlords", href: "/agents" },
       { label: "Sign in", href: "/sign-in" },
+      { label: "Saved homes", href: "/dashboard#favourites" },
+      { label: "My inspections", href: "/dashboard/inspections" },
+      { label: "Account settings", href: "/dashboard/account" },
       { label: "Privacy", href: "/privacy" },
     ],
   },
@@ -39,8 +53,8 @@ const columns = [
 export function SiteFooter() {
   return (
     <footer className="dark bg-black text-white pb-[env(safe-area-inset-bottom)]">
-      <div className="mx-auto grid max-w-content grid-cols-2 gap-x-6 gap-y-8 px-4 py-10 sm:px-6 md:grid-cols-[1.6fr_1fr_1fr_1fr] md:gap-10">
-        <div className="col-span-2 space-y-3 md:col-span-1">
+      <div className="mx-auto grid max-w-content grid-cols-2 gap-x-6 gap-y-8 px-4 py-10 sm:px-6 md:grid-cols-4 lg:grid-cols-[1.4fr_1fr_1fr_1fr_1fr] lg:gap-8">
+        <div className="col-span-2 space-y-3 md:col-span-4 lg:col-span-1">
           <Logo />
           <p className="max-w-xs text-sm text-white/70">
             {siteConfig.tagline} — {siteConfig.strapline}.
