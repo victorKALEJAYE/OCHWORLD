@@ -329,7 +329,9 @@ export function InspectionWizard({ property, types, transportTypes, pickupAreas,
                             <Check className="size-3.5" aria-hidden="true" />
                           </span>
                         )}
-                        <RideArt vehicle={r.vehicle} className="mx-auto max-w-[7.5rem]" />
+                        <span aria-hidden="true">
+                          <RideArt vehicle={r.vehicle} className="mx-auto max-w-[7.5rem]" />
+                        </span>
                         <span className="mt-2 font-semibold">{r.name}</span>
                         <span className="text-xs text-muted-foreground">{r.description ?? (r.vehicle === "motorcycle" ? "Motorcycle" : "Car")}</span>
                       </button>
