@@ -10,16 +10,17 @@ import { getInspectionSettings, getInspectionTypes } from "@/backend/inspections
 import { getPropertyBySlug } from "@/backend/properties/queries";
 import { getPickupEstimates, getTransportTypes, type PickupEstimate } from "@/backend/transport/queries";
 
-type Props = { params: Promise<{ slug: string }> };
+type Props = { params: Promise<{ slug: string }>; searchParams: Promise<{ mode?: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const property = await getPropertyBySlug((await params).slug).catch(() => null);
   return { title: property ? `Schedule an inspection: ${property.title}` : "Schedule an inspection", robots: { index: false } };
 }
 
-/** Booking an inspection, one step at a time. The last step (Confirm) is the held booking's page. */
-export default async function InspectPage({ params }: Props) {
+/** Booking an inspection: one short form, then a summary. The last step (Confirm) is the held booking's page. */
+export default async function InspectPage({ params, searchParams }: Props) {
   const { slug } = await params;
+  const { mode } = await searchParams;
   const property = await getPropertyBySlug(slug);
   if (!property) notFound();
 
@@ -47,7 +48,7 @@ export default async function InspectPage({ params }: Props) {
   );
 
   return (
-    <main className="mx-auto max-w-content space-y-6 px-4 py-8 sm:px-6 sm:py-10">
+    <main className="mx-auto max-w-xl space-y-6 px-4 py-8 sm:px-0 sm:py-10">
       {back}
       <div className="space-y-1">
         <h1 className="font-display text-2xl font-extrabold sm:text-3xl">Schedule an inspection</h1>
@@ -62,7 +63,7 @@ export default async function InspectPage({ params }: Props) {
         </p>
       ) : !viewer ? (
         <>
-          <BookingSteps steps={bookingStepsFor(false)} current="Property" />
+          <BookingSteps steps={bookingStepsFor(false)} current="Details" />
           <section className="panel flex flex-wrap items-center justify-between gap-4 p-6">
             <div className="flex items-start gap-3">
               <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary/15 text-primary-ink">
@@ -73,7 +74,7 @@ export default async function InspectPage({ params }: Props) {
                 <p className="text-sm text-muted-foreground">Your booking, payment and the assistant&apos;s details are kept in your account.</p>
               </div>
             </div>
-            <Link href={`/sign-in?next=${encodeURIComponent(`/properties/${property.slug}/inspect`)}`} className={buttonVariants()}>
+            <Link href={`/sign-in?next=${encodeURIComponent(`/properties/${property.slug}/inspect${mode === "virtual" ? "?mode=virtual" : ""}`)}`} className={buttonVariants()}>
               Sign in to continue
             </Link>
           </section>
@@ -89,6 +90,7 @@ export default async function InspectPage({ params }: Props) {
             image: property.images[0],
           }}
           types={setup[0]}
+          initialMode={mode === "virtual" ? "virtual" : "physical"}
           transportTypes={setup[2] ?? []}
           pickupAreas={setup[3]}
           holdMinutes={setup[1].holdMinutes}

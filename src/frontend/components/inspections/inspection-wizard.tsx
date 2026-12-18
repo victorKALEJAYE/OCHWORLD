@@ -3,13 +3,13 @@
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, Check, Loader2, MapPin, ShieldCheck, Video } from "lucide-react";
-import { BookingSteps, bookingStepsFor, type BookingStep } from "@/frontend/components/inspections/booking-steps";
+import { ArrowLeft, ArrowRight, CalendarDays, CalendarCheck, Car, Check, Clock, Loader2, MapPin, Pencil, ShieldCheck, Video } from "lucide-react";
+import { BookingSteps } from "@/frontend/components/inspections/booking-steps";
 import { RideArt } from "@/frontend/components/inspections/ride-art";
 import { DayPicker, TimePicker } from "@/frontend/components/inspections/slot-picker";
-import { BottomSheet, bottomSheetSpacer } from "@/frontend/components/ui/bottom-sheet";
-import { Button } from "@/frontend/components/ui/button";
-import { Input, fieldClasses } from "@/frontend/components/ui/input";
+import { Button, buttonVariants } from "@/frontend/components/ui/button";
+import { Input } from "@/frontend/components/ui/input";
+import { PickerSheet } from "@/frontend/components/ui/picker-sheet";
 import { Select } from "@/frontend/components/ui/select";
 import { holdInspection } from "@/backend/inspections/actions";
 import type { PickupEstimate } from "@/backend/transport/queries";
@@ -23,6 +23,8 @@ import { cn } from "@/shared/utils";
 type Props = {
   property: { id: string; slug: string; title: string; districtSlug: string; districtName: string; image?: { url: string; alt: string } };
   types: InspectionType[];
+  /** Which kind is chosen at the start (from the listing's Physical / Virtual boxes). */
+  initialMode?: "physical" | "virtual";
   /** Ride options (Regular, Comfort). Empty: physical inspections have no ride option. */
   transportTypes: TransportType[];
   pickupAreas: PickupEstimate[];
@@ -35,21 +37,22 @@ type Props = {
 
 /** "own" = the customer makes their own way. */
 type RideChoice = string | "own";
+type Sheet = "date" | "time" | "ride" | null;
 
 const newKey = () => (typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `${Date.now()}`);
 const feeText = (n: number) => (n === 0 ? "Free" : formatNaira(n));
 
 /**
- * Booking an inspection, one step at a time (owner, 18 Dec 2026):
- * Property → Inspection → Date & time → Ride (physical only) → Review → Confirm.
- * Every answer stays in this component, so Back and Continue never lose
- * anything. Nothing is written until "Secure this time" on Review; the
- * database then holds the time and the booking page is the Confirm step.
- * Free times, double booking and the fee are all decided by the database.
+ * Booking an inspection (owner, 18 Dec 2026, after Hauslet's viewing request):
+ * one short form (Physical or Virtual, date, time, ride, note), each field
+ * opening its own chooser; then a summary with "Change" on every row; then
+ * the held booking's page (Confirm). Nothing is written until "Secure this
+ * time". Free times, double booking and the fee are decided by the database.
  */
-export function InspectionWizard({ property, types, transportTypes, pickupAreas, holdMinutes, payLater, defaultName, email }: Props) {
-  const [step, setStep] = useState<BookingStep>("Property");
-  const [typeId, setTypeId] = useState<string>();
+export function InspectionWizard({ property, types, initialMode = "physical", transportTypes, pickupAreas, holdMinutes, payLater, defaultName, email }: Props) {
+  const [screen, setScreen] = useState<"Details" | "Summary">("Details");
+  const [sheet, setSheet] = useState<Sheet>(null);
+  const [typeId, setTypeId] = useState<string | undefined>(types.find((t) => t.mode === initialMode)?.id ?? types[0]?.id);
   const [day, setDay] = useState<string>();
   const [startsAt, setStartsAt] = useState<string>();
   const rides = transportTypes.filter((t) => t.isActive);
@@ -68,45 +71,57 @@ export function InspectionWizard({ property, types, transportTypes, pickupAreas,
   const [pending, startTransition] = useTransition();
   const onTime = useCallback((v: string | undefined) => setStartsAt(v), []);
   const top = useRef<HTMLDivElement>(null);
-  const times = useRef<HTMLDivElement>(null);
 
   const type = types.find((t) => t.id === typeId);
   const virtual = type?.mode === "virtual";
-  const steps = bookingStepsFor(virtual || rides.length === 0);
-  const flow: BookingStep[] = steps.filter((s) => s !== "Confirm");
+  const hasRides = !virtual && rides.length > 0;
   const vehicle = rides.find((r) => r.id === ride);
-  const rideWanted = !virtual && !!vehicle;
+  const rideWanted = hasRides && !!vehicle;
   const area = pickupAreas.find((a) => a.slug === pickupArea);
   const pickupText = [pickup.trim(), area && !pickup.toLowerCase().includes(area.name.toLowerCase()) ? area.name : ""].filter(Boolean).join(", ");
+  const rideReady = !rideWanted || pickupText.length >= 3;
+  const ready = !!type && !!startsAt && rideReady;
 
-  // Each new step starts at the top of the page.
   useEffect(() => {
     top.current?.scrollIntoView({ block: "start", behavior: "smooth" });
-  }, [step]);
-
-  // Picking a day brings its free times into view (below the dates on phones).
-  useEffect(() => {
-    if (day) times.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
-  }, [day]);
+  }, [screen]);
 
   // A motorcycle carries one person.
   useEffect(() => {
     if (vehicle && riders > vehicle.seats) setRiders(vehicle.seats);
   }, [vehicle, riders]);
 
-  function go(to: BookingStep) {
-    setMessage(undefined);
-    setStep(to);
+  function chooseType(id: string) {
+    if (id !== typeId) {
+      // Free times depend on the type's length: choose again.
+      setDay(undefined);
+      setStartsAt(undefined);
+    }
+    setTypeId(id);
   }
-  const at = flow.indexOf(step);
-  const back = () => at > 0 && go(flow[at - 1]);
-  const forward = () => at < flow.length - 1 && go(flow[at + 1]);
 
-  function rideReady(): boolean {
-    if (!rideWanted) return true;
-    const ok = pickupText.length >= 3;
-    setErrors((e) => ({ ...e, pickup: ok ? "" : "Tell us where to pick you up" }));
-    return ok;
+  function rideDone() {
+    if (!rideReady) {
+      setErrors((e) => ({ ...e, pickup: "Tell us where to pick you up" }));
+      return;
+    }
+    setErrors((e) => ({ ...e, pickup: "" }));
+    setSheet(null);
+  }
+
+  function toSummary() {
+    if (!ready) {
+      if (!rideReady) setErrors((e) => ({ ...e, pickup: "Tell us where to pick you up" }));
+      return;
+    }
+    setMessage(undefined);
+    setScreen("Summary");
+  }
+
+  function change(to: Sheet) {
+    setMessage(undefined);
+    setScreen("Details");
+    setSheet(to);
   }
 
   function secure() {
@@ -133,64 +148,47 @@ export function InspectionWizard({ property, types, transportTypes, pickupAreas,
       // Only reached on failure: success opens the booking page (the Confirm step).
       setMessage(res.message);
       setErrors(res.fieldErrors ?? {});
-      if (res.fieldErrors?.pickup) setStep("Ride");
+      if (res.fieldErrors?.pickup) change("ride");
       else if (!res.fieldErrors) {
-        // The time was taken meanwhile: back to the times, freshly loaded.
+        // The time was taken meanwhile: choose again from fresh times.
         setStartsAt(undefined);
         setRefreshKey((k) => k + 1);
         setIdempotencyKey(newKey());
-        setStep("Date & time");
+        change("time");
       }
     });
   }
 
-  const nav = (canContinue: boolean, onContinue: () => void = forward, label = "Continue") => (
-    <div className="flex gap-3 pt-2">
-      {at > 0 && (
-        <Button type="button" variant="outline" size="lg" onClick={back} disabled={pending}>
-          <ArrowLeft aria-hidden="true" /> Back
-        </Button>
-      )}
-      <Button type="button" size="lg" className="flex-1" onClick={onContinue} disabled={!canContinue || pending}>
-        {label} <ArrowRight aria-hidden="true" />
-      </Button>
-    </div>
-  );
+  const when = startsAt ? `${formatInspectionDate(startsAt)}, ${formatInspectionTime(startsAt)}` : undefined;
+  const rideSummary = rideWanted && vehicle ? `${vehicle.name}${pickupText ? ` from ${pickupText}` : ""}${riders > 1 ? ` · ${riders} people` : ""}` : "Your own way";
 
   return (
-    <div ref={top} className={cn("scroll-mt-24 space-y-6", step === "Ride" && bottomSheetSpacer)}>
-      <BookingSteps steps={steps} current={step} />
+    <div ref={top} className="mx-auto max-w-xl scroll-mt-24 space-y-5">
+      <BookingSteps steps={["Details", "Summary", "Confirm"]} current={screen} />
       {message && (
         <p role="alert" className="rounded-md bg-destructive/10 px-4 py-3 text-sm text-destructive">
           {message}
         </p>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-[1fr_20rem] lg:items-start">
-        <div className="min-w-0">
-          {step === "Property" && (
-            <Panel title="The property you're inspecting">
-              <div className="flex gap-4">
-                <div className="relative size-24 shrink-0 overflow-hidden rounded-xl bg-muted sm:size-28">
-                  {property.image && <Image src={property.image.url} alt={property.image.alt} fill sizes="112px" className="object-cover" />}
-                </div>
-                <div className="min-w-0">
-                  <p className="font-display text-lg font-bold leading-snug">{property.title}</p>
-                  <p className="mt-1 flex items-center gap-1 text-sm text-muted-foreground">
-                    <MapPin className="size-4" aria-hidden="true" /> {property.districtName}, Abuja
-                  </p>
-                  <Link href="/properties" className="mt-2 inline-block text-sm font-semibold text-primary-ink hover:underline">
-                    Choose a different property
-                  </Link>
-                </div>
-              </div>
-              {nav(true)}
-            </Panel>
-          )}
+      {screen === "Details" && (
+        <section className="panel space-y-5 p-5 sm:p-7" aria-labelledby="book-title">
+          <div className="flex items-start gap-3 border-b pb-4">
+            <span className="grid size-11 shrink-0 place-items-center rounded-full bg-primary/15 text-primary-ink">
+              <CalendarCheck className="size-5" aria-hidden="true" />
+            </span>
+            <div className="min-w-0">
+              <h2 id="book-title" className="font-display text-xl font-bold">
+                Book an inspection
+              </h2>
+              <p className="text-sm text-muted-foreground">Pick a date and time to see {property.title}.</p>
+            </div>
+          </div>
 
-          {step === "Inspection" && (
-            <Panel title="How would you like to inspect?">
-              <div className="grid gap-3">
+          {types.length > 1 && (
+            <fieldset className="space-y-2">
+              <legend className="mb-2 text-xs font-bold uppercase tracking-wide text-muted-foreground">Inspection</legend>
+              <div className="grid grid-cols-2 gap-3">
                 {types.map((t) => {
                   const isVirtual = t.mode === "virtual";
                   const Icon = isVirtual ? Video : MapPin;
@@ -200,197 +198,103 @@ export function InspectionWizard({ property, types, transportTypes, pickupAreas,
                       key={t.id}
                       type="button"
                       aria-pressed={selected}
-                      onClick={() => {
-                        if (t.id !== typeId) {
-                          // Free times depend on the type's length: choose again.
-                          setDay(undefined);
-                          setStartsAt(undefined);
-                        }
-                        setTypeId(t.id);
-                      }}
+                      onClick={() => chooseType(t.id)}
                       className={cn(
-                        "flex w-full items-start gap-4 rounded-2xl border-2 bg-background p-4 text-left transition-colors",
-                        selected ? "border-foreground" : "border-border hover:border-primary"
+                        "flex h-14 items-center justify-center gap-2 rounded-2xl border-2 px-3 font-semibold transition-colors",
+                        selected ? "border-foreground bg-primary/10" : "border-border bg-background hover:border-primary"
                       )}
                     >
-                      <span className={cn("grid size-11 shrink-0 place-items-center rounded-full", selected ? "bg-foreground text-brand-gold" : "bg-muted")}>
-                        <Icon className="size-5" aria-hidden="true" />
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="flex items-center justify-between gap-3">
-                          <span className="font-semibold">{t.name}</span>
-                          <span className="font-display text-lg font-extrabold">{feeText(t.price)}</span>
-                        </span>
-                        <span className="mt-0.5 block text-sm text-muted-foreground">
-                          {t.description ?? (isVirtual ? "A live video call with an OCHWORLD property assistant." : "Visit with an OCHWORLD property assistant.")}
-                        </span>
-                        <span className="mt-1 block text-xs font-semibold text-primary-ink">
-                          {isVirtual ? `About ${t.durationMinutes} minutes, from wherever you are` : rides.length > 0 ? "Your ride there is included" : `About ${t.durationMinutes} minutes at the property`}
-                        </span>
-                      </span>
+                      <Icon className="size-5" aria-hidden="true" />
+                      {isVirtual ? "Virtual" : "Physical"}
                     </button>
                   );
                 })}
               </div>
-              {nav(!!type)}
-            </Panel>
-          )}
-
-          {step === "Date & time" && type && (
-            <Panel title="Pick a date and time" hint="Abuja time">
-              <DayPicker
-                propertyId={property.id}
-                typeId={type.id}
-                value={day}
-                onChange={(d) => {
-                  if (d !== day) setStartsAt(undefined);
-                  setDay(d);
-                }}
-                refreshKey={refreshKey}
-                emptyMessage={
-                  <>
-                    No {virtual ? "virtual" : "inspection"} times are open in the next three weeks. Please call or WhatsApp us on{" "}
-                    <a href={`tel:${siteConfig.phone}`} className="font-semibold text-foreground underline">
-                      {siteConfig.phoneDisplay}
-                    </a>{" "}
-                    and we&apos;ll arrange a time.
-                  </>
-                }
-              />
-              {day ? (
-                <div ref={times} className="scroll-mb-28 space-y-3 border-t pt-4">
-                  <h3 className="font-semibold">Free times on {formatInspectionDay(day)}</h3>
-                  <TimePicker propertyId={property.id} typeId={type.id} day={day} value={startsAt} onChange={onTime} refreshKey={refreshKey} />
-                </div>
-              ) : (
-                <p className="text-xs text-muted-foreground">Pick a day to see its free times. Greyed-out days have none.</p>
+              {type && (
+                <p className="text-xs text-muted-foreground">
+                  {virtual
+                    ? `A live video call with an OCHWORLD property assistant, about ${type.durationMinutes} minutes.`
+                    : `Visit with an OCHWORLD property assistant${hasRides ? ", your ride there included" : ""}.`}{" "}
+                  <span className="font-semibold text-foreground">{feeText(type.price)}</span>
+                </p>
               )}
-              {nav(!!startsAt)}
-            </Panel>
+            </fieldset>
           )}
 
-          {step === "Ride" && type && (
-            <>
-              <Panel title="Where should we pick you up?">
-                <div className="space-y-3 rounded-xl border bg-muted/40 p-4">
-                  <div className="grid gap-3 sm:grid-cols-[13rem_1fr]">
-                    <Field label="Pickup area" htmlFor="wiz-area">
-                      <Select id="wiz-area" value={pickupArea} onChange={(e) => setPickupArea(e.target.value)} disabled={!rideWanted}>
-                        <option value="">Choose an area</option>
-                        {pickupAreas.map((a) => (
-                          <option key={a.slug} value={a.slug}>
-                            {a.name}
-                          </option>
-                        ))}
-                      </Select>
-                    </Field>
-                    <Field label="Place or landmark" htmlFor="wiz-pickup" error={errors.pickup || undefined}>
-                      <Input
-                        id="wiz-pickup"
-                        value={pickup}
-                        onChange={(e) => setPickup(e.target.value)}
-                        placeholder="e.g. Jabi Lake Mall, main entrance"
-                        aria-invalid={!!errors.pickup}
-                        disabled={!rideWanted}
-                      />
-                    </Field>
-                  </div>
-                  <p className="flex items-start gap-3 border-t pt-3 text-sm">
-                    <span className="mt-1 size-3 shrink-0 rounded-sm bg-foreground" aria-hidden="true" />
-                    <span>
-                      <span className="block text-xs text-muted-foreground">To the inspection</span>
-                      {property.title}, {property.districtName}
-                    </span>
-                  </p>
-                  {rideWanted && area?.minutes != null && (
-                    <p className="text-xs text-muted-foreground">
-                      Usual trip: about {Math.max(5, Math.round(area.minutes / 5) * 5)} minutes{area.estimated ? " (estimate)" : ""}. We pick you up about 45 minutes
-                      before your time.
-                    </p>
-                  )}
-                </div>
-              </Panel>
+          <div className="space-y-3">
+            <FieldBox label="Date" value={day ? formatInspectionDay(day) : undefined} placeholder="Choose a date" icon={CalendarDays} onClick={() => setSheet("date")} disabled={!type} />
+            <FieldBox
+              label="Time"
+              value={startsAt ? `${formatInspectionTime(startsAt)} · Abuja time` : undefined}
+              placeholder={day ? "Choose a time" : "Choose a date first"}
+              icon={Clock}
+              onClick={() => setSheet("time")}
+              disabled={!day}
+            />
+            {hasRides && (
+              <FieldBox
+                label="Ride (included)"
+                value={ride === "own" ? "I'll make my own way" : vehicle ? `${vehicle.name}${pickupText ? ` · from ${pickupText}` : ""}` : undefined}
+                placeholder="Choose your ride"
+                icon={Car}
+                onClick={() => setSheet("ride")}
+                error={errors.pickup && !rideReady ? "Add where we pick you up" : undefined}
+              />
+            )}
+            <label className="relative block rounded-2xl border bg-background px-4 pb-3 pt-2.5 focus-within:border-foreground">
+              <span className="block text-xs text-muted-foreground">Note (optional)</span>
+              <textarea
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+                maxLength={500}
+                rows={2}
+                placeholder="e.g. I'd like to see the title document"
+                className="mt-0.5 w-full resize-none bg-transparent pr-8 text-base outline-none placeholder:text-muted-foreground/70"
+              />
+              <Pencil className="absolute right-4 top-4 size-5 text-muted-foreground" aria-hidden="true" />
+            </label>
+          </div>
 
-              <BottomSheet label="Choose your ride" className="mt-6 lg:mt-6">
-                <div className="flex items-baseline justify-between gap-3">
-                  <h2 className="font-display text-lg font-bold">Choose your ride</h2>
-                  <span className="text-xs font-semibold text-primary-ink">Included in your fee</span>
-                </div>
-                <div className="mt-3 grid grid-cols-2 gap-3">
-                  {rides.map((r) => {
-                    const selected = r.id === ride;
-                    return (
-                      <button
-                        key={r.id}
-                        type="button"
-                        aria-pressed={selected}
-                        onClick={() => setRide(r.id)}
-                        className={cn(
-                          "relative flex flex-col rounded-2xl border-2 bg-background p-3 text-left transition-colors",
-                          selected ? "border-foreground bg-primary/10" : "border-border hover:border-primary"
-                        )}
-                      >
-                        {selected && (
-                          <span className="absolute right-2 top-2 grid size-5 place-items-center rounded-full bg-foreground text-background">
-                            <Check className="size-3.5" aria-hidden="true" />
-                          </span>
-                        )}
-                        <span aria-hidden="true">
-                          <RideArt vehicle={r.vehicle} className="mx-auto max-w-[7.5rem]" />
-                        </span>
-                        <span className="mt-2 font-semibold">{r.name}</span>
-                        <span className="text-xs text-muted-foreground">{r.description ?? (r.vehicle === "motorcycle" ? "Motorcycle" : "Car")}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-                {vehicle && vehicle.seats > 1 && (
-                  <div className="mt-3 flex items-center justify-between gap-3">
-                    <label htmlFor="wiz-riders" className="text-sm font-semibold">
-                      People riding
-                    </label>
-                    <Select id="wiz-riders" value={riders} onChange={(e) => setRiders(Number(e.target.value))} className="w-36">
-                      {Array.from({ length: vehicle.seats }, (_, i) => i + 1).map((n) => (
-                        <option key={n} value={n}>
-                          {n === 1 ? "Just me" : `${n} people`}
-                        </option>
-                      ))}
-                    </Select>
-                  </div>
-                )}
-                {ride === "own" && (
-                  <p className="mt-3 rounded-xl bg-muted px-3 py-2 text-sm text-muted-foreground">
-                    You&apos;ll make your own way and meet the OCHWORLD property assistant at the gate.
-                  </p>
-                )}
-                {nav(!!ride, () => rideReady() && forward())}
-                <button
-                  type="button"
-                  onClick={() => setRide(ride === "own" ? rides[0]?.id : "own")}
-                  className="mt-2 w-full text-center text-sm font-semibold text-muted-foreground underline-offset-2 hover:underline"
-                >
-                  {ride === "own" ? "I'd like a ride after all" : "I'll make my own way"}
-                </button>
-              </BottomSheet>
-            </>
-          )}
+          <div className="flex gap-3 border-t pt-4">
+            <Link href={`/properties/${property.slug}`} className={buttonVariants({ variant: "outline", size: "lg" })}>
+              Cancel
+            </Link>
+            <Button type="button" size="lg" className="flex-1" onClick={toSummary} disabled={!ready}>
+              Continue <ArrowRight aria-hidden="true" />
+            </Button>
+          </div>
+        </section>
+      )}
 
-          {step === "Review" && type && startsAt && (
-            <Panel title="Review your booking">
-              <dl className="divide-y rounded-xl border">
-                <ReviewRow label="Property" value={`${property.title}, ${property.districtName}`} onChange={() => go("Property")} />
-                <ReviewRow label="Inspection" value={type.name} onChange={() => go("Inspection")} />
-                <ReviewRow label="When" value={`${formatInspectionDate(startsAt)}, ${formatInspectionTime(startsAt)}`} onChange={() => go("Date & time")} />
-                {!virtual && rides.length > 0 && (
-                  <ReviewRow
-                    label="Ride"
-                    value={rideWanted && vehicle ? `${vehicle.name} from ${pickupText}${riders > 1 ? ` · ${riders} people` : ""}` : "Your own way"}
-                    onChange={() => go("Ride")}
-                  />
-                )}
-              </dl>
+      {screen === "Summary" && type && startsAt && (
+        <section className="panel overflow-hidden" aria-labelledby="summary-title">
+          <div className="space-y-5 p-5 sm:p-7">
+            <h2 id="summary-title" className="font-display text-2xl font-extrabold">
+              Booking summary
+            </h2>
+            <div className="flex gap-4">
+              <div className="relative size-24 shrink-0 overflow-hidden rounded-2xl bg-muted sm:size-28">
+                {property.image && <Image src={property.image.url} alt={property.image.alt} fill sizes="112px" className="object-cover" />}
+              </div>
+              <div className="min-w-0">
+                <p className="text-sm">
+                  <span className="font-semibold text-primary-ink">● {virtual ? "Virtual" : "Physical"} inspection</span>
+                  <span className="text-muted-foreground"> · {property.districtName}, Abuja</span>
+                </p>
+                <p className="mt-1 font-display text-lg font-bold leading-snug">{property.title}</p>
+              </div>
+            </div>
 
-              <div className="grid gap-4 sm:grid-cols-2">
+            <dl className="divide-y border-y">
+              <SummaryRow label="When" value={when!} detail="Abuja time" onChange={() => change("date")} />
+              <SummaryRow label="Inspection" value={type.name} detail={virtual ? "Live video call" : "With an OCHWORLD property assistant"} onChange={() => change(null)} />
+              {hasRides && <SummaryRow label="Ride" value={rideSummary} detail={rideWanted ? "We pick you up about 45 minutes before" : undefined} onChange={() => change("ride")} />}
+              {note.trim() && <SummaryRow label="Note" value={note.trim()} onChange={() => change(null)} />}
+            </dl>
+
+            <div className="space-y-3">
+              <h3 className="font-semibold">Your details</h3>
+              <div className="grid gap-3 sm:grid-cols-2">
                 <Field label="Full name" htmlFor="wiz-name" error={errors.contactName}>
                   <Input id="wiz-name" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" aria-invalid={!!errors.contactName} />
                 </Field>
@@ -406,72 +310,247 @@ export function InspectionWizard({ property, types, transportTypes, pickupAreas,
                   />
                 </Field>
               </div>
-              {email && <p className="-mt-2 text-xs text-muted-foreground">Confirmation goes to {email}.</p>}
+              {email && <p className="text-xs text-muted-foreground">Confirmation goes to {email}.</p>}
+            </div>
 
-              <Field label="Anything we should check? (optional)" htmlFor="wiz-note" error={errors.note}>
-                <textarea
-                  id="wiz-note"
-                  value={note}
-                  onChange={(e) => setNote(e.target.value)}
-                  maxLength={500}
-                  rows={3}
-                  placeholder="e.g. I'd like to see the original title document and check the borehole."
-                  className={cn(fieldClasses, "h-auto py-2")}
-                />
-              </Field>
-
-              <div className="flex items-center justify-between rounded-xl bg-foreground px-4 py-3 text-background">
-                <span className="text-sm">{rideWanted ? "Inspection fee, ride included" : "Inspection fee"}</span>
-                <span className="font-display text-xl font-extrabold text-brand-gold">{feeText(type.price)}</span>
+            <div className="space-y-2 border-t pt-4">
+              <h3 className="font-semibold">Price details</h3>
+              <div className="flex justify-between text-sm">
+                <span className="text-muted-foreground">{type.name}</span>
+                <span>{feeText(type.price)}</span>
               </div>
-              <p className="flex gap-2 text-xs text-muted-foreground">
-                <ShieldCheck className="size-4 shrink-0 text-primary-ink" aria-hidden="true" />
-                We hold the time for {holdMinutes} minutes while you {type.price === 0 || payLater ? "confirm" : "pay"}. Your phone number goes only to OCHWORLD
-                staff for this visit.
-              </p>
-
-              <div className="flex gap-3">
-                <Button type="button" variant="outline" size="lg" onClick={back} disabled={pending}>
-                  <ArrowLeft aria-hidden="true" /> Back
-                </Button>
-                <Button type="button" size="lg" className="flex-1" onClick={secure} disabled={pending}>
-                  {pending ? <Loader2 className="animate-spin" aria-hidden="true" /> : <ShieldCheck aria-hidden="true" />}
-                  Secure this time
-                </Button>
+              {hasRides && (
+                <div className="flex justify-between text-sm">
+                  <span className="text-muted-foreground">Ride</span>
+                  <span>{rideWanted ? "Included" : "Not needed"}</span>
+                </div>
+              )}
+              <div className="flex items-baseline justify-between border-t pt-3">
+                <span className="font-display text-lg font-bold">Total</span>
+                <span className="font-display text-2xl font-extrabold">{feeText(type.price)}</span>
               </div>
-            </Panel>
-          )}
-        </div>
-
-        {/* Laptops: what's chosen so far */}
-        <aside className="hidden space-y-3 rounded-2xl bg-black p-5 text-white shadow-card lg:block">
-          <p className="text-xs font-semibold uppercase tracking-wide text-brand-gold">Your booking</p>
-          <p className="font-display font-bold leading-snug">{property.title}</p>
-          <dl className="space-y-2 border-t border-white/15 pt-3 text-sm">
-            <SummaryRow label="Inspection" value={type?.name} />
-            <SummaryRow label="Date" value={day ? formatInspectionDay(day) : undefined} />
-            <SummaryRow label="Time" value={startsAt ? formatInspectionTime(startsAt) : undefined} />
-            {!virtual && rides.length > 0 && <SummaryRow label="Ride" value={!type ? undefined : rideWanted ? vehicle?.name : "Own way"} />}
-          </dl>
-          <div className="flex justify-between border-t border-white/15 pt-3 font-bold">
-            <span>Fee</span>
-            <span className="text-brand-gold">{type ? feeText(type.price) : "—"}</span>
+            </div>
           </div>
-        </aside>
-      </div>
+
+          <div className="space-y-2 bg-foreground p-4 text-background sm:p-5">
+            <Button type="button" size="lg" className="h-14 w-full text-base" onClick={secure} disabled={pending}>
+              {pending ? <Loader2 className="animate-spin" aria-hidden="true" /> : <ShieldCheck aria-hidden="true" />}
+              Secure this time
+            </Button>
+            <p className="text-center text-xs text-background/75">
+              {type.price === 0 || payLater
+                ? `Nothing to pay now. We hold the time for ${holdMinutes} minutes while you confirm.`
+                : `You won't be charged yet. We hold the time for ${holdMinutes} minutes while you pay.`}
+            </p>
+            <button type="button" onClick={() => setScreen("Details")} className="mx-auto flex items-center gap-1 text-sm font-semibold text-background/85 hover:underline" disabled={pending}>
+              <ArrowLeft className="size-4" aria-hidden="true" /> Back
+            </button>
+          </div>
+        </section>
+      )}
+
+      {/* Choosers */}
+      {type && (
+        <PickerSheet open={sheet === "date"} onClose={() => setSheet(null)} title="Choose a date" hint="Greyed-out days have no free times.">
+          <DayPicker
+            propertyId={property.id}
+            typeId={type.id}
+            value={day}
+            onChange={(d) => {
+              if (d !== day) setStartsAt(undefined);
+              setDay(d);
+              // Straight on to the times for that day.
+              setSheet("time");
+            }}
+            refreshKey={refreshKey}
+            emptyMessage={
+              <>
+                No {virtual ? "virtual" : "inspection"} times are open in the next three weeks. Please call or WhatsApp us on{" "}
+                <a href={`tel:${siteConfig.phone}`} className="font-semibold text-foreground underline">
+                  {siteConfig.phoneDisplay}
+                </a>{" "}
+                and we&apos;ll arrange a time.
+              </>
+            }
+          />
+        </PickerSheet>
+      )}
+
+      {type && day && (
+        <PickerSheet
+          open={sheet === "time"}
+          onClose={() => setSheet(null)}
+          title={`Free times on ${formatInspectionDay(day)}`}
+          hint="Abuja time"
+          footer={
+            <div className="flex gap-3">
+              <Button type="button" variant="outline" size="lg" onClick={() => setSheet("date")}>
+                <ArrowLeft aria-hidden="true" /> Date
+              </Button>
+              <Button type="button" size="lg" className="flex-1" onClick={() => setSheet(hasRides && !rideReady ? "ride" : null)} disabled={!startsAt}>
+                Done
+              </Button>
+            </div>
+          }
+        >
+          <TimePicker propertyId={property.id} typeId={type.id} day={day} value={startsAt} onChange={onTime} refreshKey={refreshKey} />
+        </PickerSheet>
+      )}
+
+      {hasRides && (
+        <PickerSheet
+          open={sheet === "ride"}
+          onClose={() => setSheet(null)}
+          title="Choose your ride"
+          hint="Included in your inspection fee."
+          footer={
+            <div className="space-y-2">
+              <Button type="button" size="lg" className="w-full" onClick={rideDone}>
+                Done
+              </Button>
+              <button
+                type="button"
+                onClick={() => setRide(ride === "own" ? rides[0]?.id : "own")}
+                className="w-full text-center text-sm font-semibold text-muted-foreground underline-offset-2 hover:underline"
+              >
+                {ride === "own" ? "I'd like a ride after all" : "I'll make my own way"}
+              </button>
+            </div>
+          }
+        >
+          <div className="space-y-4">
+            <div className="grid grid-cols-2 gap-3">
+              {rides.map((r) => {
+                const selected = r.id === ride;
+                return (
+                  <button
+                    key={r.id}
+                    type="button"
+                    aria-pressed={selected}
+                    onClick={() => setRide(r.id)}
+                    className={cn(
+                      "relative flex flex-col rounded-2xl border-2 bg-background p-3 text-left transition-colors",
+                      selected ? "border-foreground bg-primary/10" : "border-border hover:border-primary"
+                    )}
+                  >
+                    {selected && (
+                      <span className="absolute right-2 top-2 grid size-5 place-items-center rounded-full bg-foreground text-background">
+                        <Check className="size-3.5" aria-hidden="true" />
+                      </span>
+                    )}
+                    <span aria-hidden="true">
+                      <RideArt vehicle={r.vehicle} className="mx-auto max-w-[7.5rem]" />
+                    </span>
+                    <span className="mt-2 font-semibold">{r.name}</span>
+                    <span className="text-xs text-muted-foreground">{r.description ?? (r.vehicle === "motorcycle" ? "Motorcycle, 1 person" : "Car")}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {ride === "own" ? (
+              <p className="rounded-xl bg-muted px-3 py-2 text-sm text-muted-foreground">
+                You&apos;ll make your own way and meet the OCHWORLD property assistant at the gate.
+              </p>
+            ) : (
+              <>
+                {vehicle && vehicle.seats > 1 && (
+                  <div className="flex items-center justify-between gap-3">
+                    <label htmlFor="wiz-riders" className="text-sm font-semibold">
+                      People riding
+                    </label>
+                    <Select id="wiz-riders" value={riders} onChange={(e) => setRiders(Number(e.target.value))} className="w-36">
+                      {Array.from({ length: vehicle.seats }, (_, i) => i + 1).map((n) => (
+                        <option key={n} value={n}>
+                          {n === 1 ? "Just me" : `${n} people`}
+                        </option>
+                      ))}
+                    </Select>
+                  </div>
+                )}
+                <div className="grid gap-3 sm:grid-cols-[11rem_1fr]">
+                  <Field label="Pickup area" htmlFor="wiz-area">
+                    <Select id="wiz-area" value={pickupArea} onChange={(e) => setPickupArea(e.target.value)}>
+                      <option value="">Choose an area</option>
+                      {pickupAreas.map((a) => (
+                        <option key={a.slug} value={a.slug}>
+                          {a.name}
+                        </option>
+                      ))}
+                    </Select>
+                  </Field>
+                  <Field label="Place or landmark" htmlFor="wiz-pickup" error={errors.pickup || undefined}>
+                    <Input
+                      id="wiz-pickup"
+                      value={pickup}
+                      onChange={(e) => setPickup(e.target.value)}
+                      placeholder="e.g. Jabi Lake Mall, main entrance"
+                      aria-invalid={!!errors.pickup}
+                    />
+                  </Field>
+                </div>
+                {area?.minutes != null && (
+                  <p className="text-xs text-muted-foreground">
+                    Usual trip: about {Math.max(5, Math.round(area.minutes / 5) * 5)} minutes{area.estimated ? " (estimate)" : ""}. We pick you up about 45 minutes before
+                    your time.
+                  </p>
+                )}
+              </>
+            )}
+          </div>
+        </PickerSheet>
+      )}
     </div>
   );
 }
 
-function Panel({ title, hint, children }: { title: string; hint?: string; children: React.ReactNode }) {
+/** A tappable field box: small label on top, the choice underneath, an icon on the right. */
+function FieldBox({
+  label,
+  value,
+  placeholder,
+  icon: Icon,
+  onClick,
+  disabled,
+  error,
+}: {
+  label: string;
+  value?: string;
+  placeholder: string;
+  icon: React.ComponentType<{ className?: string; "aria-hidden"?: boolean | "true" }>;
+  onClick: () => void;
+  disabled?: boolean;
+  error?: string;
+}) {
   return (
-    <section className="panel space-y-4 p-5 sm:p-6">
-      <div className="flex items-baseline justify-between gap-3">
-        <h2 className="font-display text-xl font-bold">{title}</h2>
-        {hint && <span className="text-xs text-muted-foreground">{hint}</span>}
-      </div>
-      {children}
-    </section>
+    <div>
+      <button
+        type="button"
+        onClick={onClick}
+        disabled={disabled}
+        aria-haspopup="dialog"
+        className={cn(
+          "flex min-h-16 w-full items-center gap-3 rounded-2xl border bg-background px-4 py-2.5 text-left transition-colors hover:border-foreground disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:border-border",
+          error && "border-destructive"
+        )}
+      >
+        <span className="min-w-0 flex-1">
+          {value ? (
+            <>
+              <span className="block text-xs text-muted-foreground">{label}</span>
+              <span className="block truncate text-base font-semibold">{value}</span>
+            </>
+          ) : (
+            <span className="block text-base text-muted-foreground">
+              <span className="sr-only">{label}: </span>
+              {placeholder}
+            </span>
+          )}
+        </span>
+        <Icon className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
+      </button>
+      {error && <p className="mt-1 text-xs text-destructive">{error}</p>}
+    </div>
   );
 }
 
@@ -487,25 +566,17 @@ function Field({ label, htmlFor, error, children }: { label: string; htmlFor: st
   );
 }
 
-function ReviewRow({ label, value, onChange }: { label: string; value: string; onChange: () => void }) {
+function SummaryRow({ label, value, detail, onChange }: { label: string; value: string; detail?: string; onChange: () => void }) {
   return (
-    <div className="flex items-start justify-between gap-3 px-4 py-3">
+    <div className="flex items-center justify-between gap-3 py-3.5">
       <div className="min-w-0">
-        <dt className="text-xs text-muted-foreground">{label}</dt>
-        <dd className="text-sm font-semibold">{value}</dd>
+        <dt className="font-semibold">{label}</dt>
+        <dd className="text-sm">{value}</dd>
+        {detail && <dd className="text-xs text-muted-foreground">{detail}</dd>}
       </div>
-      <button type="button" onClick={onChange} className="shrink-0 text-sm font-semibold text-primary-ink hover:underline">
-        Change
+      <button type="button" onClick={onChange} className="shrink-0 rounded-full bg-muted px-4 py-2 text-sm font-semibold hover:bg-muted/70">
+        Change <span className="sr-only">{label.toLowerCase()}</span>
       </button>
-    </div>
-  );
-}
-
-function SummaryRow({ label, value }: { label: string; value?: string }) {
-  return (
-    <div className="flex justify-between gap-3">
-      <dt className="text-white/60">{label}</dt>
-      <dd className={cn("text-right font-semibold", !value && "text-white/40")}>{value ?? "—"}</dd>
     </div>
   );
 }

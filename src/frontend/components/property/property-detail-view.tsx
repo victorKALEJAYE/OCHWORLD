@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Building2, CalendarCheck, Car, ChevronRight, CircleCheck, Coffee, Droplets, MapPin, Route, Ruler, Shield, ShieldCheck, Zap } from "lucide-react";
+import { Building2, CalendarCheck, Car, ChevronRight, CircleCheck, Coffee, Droplets, MapPin, Route, Ruler, Shield, ShieldCheck, Video, Zap } from "lucide-react";
 import { ScoreBadge } from "@/frontend/components/explore/score-badge";
 import { MobilePageBar } from "@/frontend/components/layout/mobile-page-bar";
 import { buttonVariants } from "@/frontend/components/ui/button";
@@ -211,32 +211,40 @@ export function PropertyDetailView({ property, similar, viewer, saved, ratings =
           <aside className="space-y-4 lg:sticky lg:top-48 lg:self-start">
             {inspection && inspection.types.length > 0 && (
               <div id="inspection" className="panel scroll-mt-20 space-y-4 p-5 sm:p-6 lg:scroll-mt-48">
-                <div className="flex items-center gap-3">
-                  <span className="grid size-10 place-items-center rounded-xl bg-primary/15 text-primary-ink">
-                    <CalendarCheck className="size-5" aria-hidden="true" />
-                  </span>
-                  <div>
-                    <h2 className="text-lg font-bold">{kind === "sale" ? "Schedule Inspection" : "Request a Viewing"}</h2>
-                    <p className="text-sm text-muted-foreground">With an OCHWORLD property assistant.</p>
-                  </div>
-                </div>
-                <ul className="space-y-1.5 text-sm text-muted-foreground">
-                  <li className="flex gap-2">
-                    <CircleCheck className="mt-0.5 size-4 shrink-0 text-primary-ink" aria-hidden="true" /> Pick a free date and time
-                  </li>
-                  {inspection.transportTypes.some((t) => t.isActive) && (
-                    <li className="flex gap-2">
-                      <CircleCheck className="mt-0.5 size-4 shrink-0 text-primary-ink" aria-hidden="true" /> Add a ride to the gate, or come on your own
-                    </li>
-                  )}
-                  <li className="flex gap-2">
-                    <CircleCheck className="mt-0.5 size-4 shrink-0 text-primary-ink" aria-hidden="true" /> We hold the time for {inspection.holdMinutes} minutes
-                    while you {inspection.payLater ? "confirm" : "pay"}
-                  </li>
-                </ul>
-                <Link href={`/properties/${property.slug}/inspect`} className={buttonVariants({ className: "w-full" })}>
-                  <CalendarCheck aria-hidden="true" /> Schedule inspection
-                </Link>
+                {(() => {
+                  const fee = Math.min(...inspection.types.map((t) => t.price));
+                  const rides = inspection.transportTypes.some((t) => t.isActive);
+                  return (
+                    <>
+                      <div>
+                        <h2 className="text-sm font-semibold">{kind === "sale" ? "Schedule an inspection" : "Request a viewing"}</h2>
+                        <p className="font-display text-3xl font-extrabold">{fee === 0 ? "Free" : formatNaira(fee)}</p>
+                        <p className="text-xs text-muted-foreground">Inspection fee, set by OCHWORLD{rides ? ". Your ride there is included." : "."}</p>
+                      </div>
+                      <div className="grid grid-cols-2 divide-x overflow-hidden rounded-2xl border">
+                        {inspection.types.map((t) => (
+                          <Link
+                            key={t.id}
+                            href={`/properties/${property.slug}/inspect?mode=${t.mode}`}
+                            className="flex items-center justify-between gap-2 px-4 py-3 transition-colors hover:bg-muted"
+                          >
+                            <span>
+                              <span className="block text-xs text-muted-foreground">{t.mode === "virtual" ? "Video call" : "In person"}</span>
+                              <span className="block font-semibold">{t.mode === "virtual" ? "Virtual" : "Physical"}</span>
+                            </span>
+                            {t.mode === "virtual" ? <Video className="size-5 text-muted-foreground" aria-hidden="true" /> : <MapPin className="size-5 text-muted-foreground" aria-hidden="true" />}
+                          </Link>
+                        ))}
+                      </div>
+                      <Link href={`/properties/${property.slug}/inspect`} className={buttonVariants({ size: "lg", className: "h-14 w-full text-base" })}>
+                        <CalendarCheck aria-hidden="true" /> Book an inspection
+                      </Link>
+                      <p className="text-center text-xs text-muted-foreground">
+                        With an OCHWORLD property assistant. We hold your time for {inspection.holdMinutes} minutes while you {inspection.payLater ? "confirm" : "pay"}.
+                      </p>
+                    </>
+                  );
+                })()}
               </div>
             )}
 

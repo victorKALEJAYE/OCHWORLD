@@ -1,16 +1,18 @@
 import { cn } from "@/shared/utils";
 
-/** The booking steps (owner, 18 Dec 2026). Virtual inspections skip "Ride". */
-// Owner, 18 Dec 2026: date and time on one step.
-export const BOOKING_STEPS = ["Property", "Inspection", "Date & time", "Ride", "Review", "Confirm"] as const;
+/**
+ * The booking steps (owner, 18 Dec 2026: one short form, then a summary, then
+ * the held booking's page). Physical and virtual bookings share them.
+ */
+export const BOOKING_STEPS = ["Details", "Summary", "Confirm"] as const;
 export type BookingStep = (typeof BOOKING_STEPS)[number];
 
-export function bookingStepsFor(virtual: boolean): BookingStep[] {
-  return BOOKING_STEPS.filter((s) => !(virtual && s === "Ride"));
+export function bookingStepsFor(_virtual?: boolean): BookingStep[] {
+  return [...BOOKING_STEPS];
 }
 
 /**
- * Progress through the booking: "Step 3 of 7 · Date" with a segmented bar on
+ * Progress through the booking: "Step 2 of 3 · Summary" with a segmented bar on
  * every screen, plus the step names on laptops.
  */
 export function BookingSteps({ steps, current }: { steps: readonly BookingStep[]; current: BookingStep }) {
