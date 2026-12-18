@@ -8,10 +8,11 @@ import { AssistantSuggestions } from "@/frontend/components/inspections/assistan
 import { BookingSteps, bookingStepsFor } from "@/frontend/components/inspections/booking-steps";
 import { CancelButton, HoldCountdown, PayButton, RescheduleControl } from "@/frontend/components/inspections/booking-actions";
 import { InspectionStatusBadge, PaymentBadge } from "@/frontend/components/inspections/status-badge";
+import { VideoLinkForm } from "@/frontend/components/inspections/video-link-form";
 import { requireOnboardedAccount } from "@/backend/auth/account";
 import { formatNaira } from "@/shared/format";
 import { formatInspectionDate, formatInspectionTime } from "@/shared/inspections/format";
-import { getAssistantOptions, getInspection, getInspectionEvents, getInspectionSettings } from "@/backend/inspections/queries";
+import { getAssistantOptions, getInspection, getInspectionEvents, getInspectionSettings, getInspectionVideo } from "@/backend/inspections/queries";
 import { ATTENTION_LABELS, PAYMENT_LABELS, STATUS_LABELS, type InspectionEvent } from "@/shared/inspections/types";
 import { getTransportForBooking } from "@/backend/transport/queries";
 import { TRANSPORT_STATUS_HELP, TRANSPORT_STATUS_LABELS, type TransportRequest } from "@/shared/transport";
@@ -76,6 +77,8 @@ export default async function InspectionPage({ params, searchParams }: Props) {
   const stepThree = holdLive && booking.customerId === account.userId;
 
   const virtual = /video|virtual/i.test(booking.type?.name ?? "");
+  const video = virtual ? await getInspectionVideo(booking.id) : null;
+  const callOpen = ["held", "confirmed"].includes(booking.status) && new Date(booking.endsAt).getTime() > Date.now();
   const when = `${formatInspectionDate(booking.startsAt)}, ${formatInspectionTime(booking.startsAt)} – ${formatInspectionTime(booking.endsAt)}`;
   const fee = (n: number) => (n === 0 ? "Free" : formatNaira(n));
   const showChanges =
@@ -169,6 +172,23 @@ export default async function InspectionPage({ params, searchParams }: Props) {
             </Row>
             <Row icon={virtual ? Video : MapPin} label={virtual ? "How" : "Where"}>
               {virtual ? "Live video call with an OCHWORLD property assistant" : [booking.property?.address, booking.property?.district, "Abuja"].filter(Boolean).join(", ")}
+              {virtual && callOpen && video?.link && (
+                <a
+                  href={video.link}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-2 inline-flex items-center gap-2 rounded-full bg-primary px-4 py-2 text-sm font-bold text-primary-foreground hover:bg-primary/90"
+                >
+                  <Video className="size-4" aria-hidden="true" /> Join video call
+                </a>
+              )}
+              {virtual && callOpen && !video?.link && (
+                <span className="mt-1 block text-sm text-muted-foreground">
+                  Your property assistant will WhatsApp video call you on {booking.contactPhone} at the booked time. If they send a call
+                  link instead, it appears here and in your email.
+                </span>
+              )}
+              {virtual && callOpen && video?.canEdit && <VideoLinkForm bookingId={booking.id} current={video.link} />}
               {booking.property && (
                 <Link href={`/properties/${booking.property.slug}`} className="mt-0.5 block text-sm font-semibold text-primary-ink hover:underline">
                   View listing
@@ -335,6 +355,8 @@ function describeEvent(e: InspectionEvent): string {
       return `Transport: ${TRANSPORT_STATUS_LABELS[d.to as keyof typeof TRANSPORT_STATUS_LABELS] ?? d.to}`;
     case "transport_refunded":
       return "Transport part refunded";
+    case "video_link":
+      return d.set ? "Video call link sent" : "Video call link removed";
     default:
       return e.event;
   }

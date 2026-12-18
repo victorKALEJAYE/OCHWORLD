@@ -394,10 +394,7 @@ function LegalDueDiligence({ listingType }: { listingType: "sale" | "rent" }) {
           <CircleCheck className="size-3.5" aria-hidden="true" /> Verified
         </span>
       </div>
-      <p className="mt-2 text-xs leading-relaxed text-white/75 sm:text-sm">
-        Our lawyers and registered surveyor have duly verified the property for your added peace of mind, and all relevant documents are
-        available for inspection.
-      </p>
+      {/* Owner, 18 Dec 2026: the "duly verified… documents available" paragraph was removed. */}
       <p className="mt-3 text-xs font-semibold text-white/90">What our property lawyers check for your added peace of mind:</p>
       <ul className="mt-2 grid gap-1.5 text-xs text-white/80 sm:grid-cols-2 sm:text-[0.8rem]">
         {checks.map((c) => (
@@ -406,7 +403,7 @@ function LegalDueDiligence({ listingType }: { listingType: "sale" | "rent" }) {
           </li>
         ))}
       </ul>
-      <p className="mt-3 border-t border-white/15 pt-2.5 text-xs font-bold uppercase tracking-wide text-brand-gold">Buy Smart &amp; Invest Safely</p>
+      <p className="mt-3 border-t border-white/15 pt-2.5 text-xs font-bold uppercase tracking-wide text-brand-gold">Legal Support Before You Pay</p>
     </section>
   );
 }

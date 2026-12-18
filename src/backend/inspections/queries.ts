@@ -262,6 +262,25 @@ export async function getInspection(id: string): Promise<InspectionBooking | nul
   return data ? toBooking(data) : null;
 }
 
+/**
+ * Video call details for a virtual booking (migration 35): the link, if staff
+ * added one, and whether this viewer may set it (the team or the booking's
+ * assistant). Read separately so the booking page still works before the
+ * migration: then it returns null.
+ */
+export async function getInspectionVideo(id: string): Promise<{ link: string | null; canEdit: boolean } | null> {
+  const db = untyped(await createClient());
+  const [row, staff] = await Promise.all([
+    db.from("inspection_bookings").select("video_link").eq("id", id).maybeSingle(),
+    db.rpc("can_handle_transport", { p_booking: id }),
+  ]);
+  if (row.error) {
+    console.error("getInspectionVideo", row.error);
+    return null;
+  }
+  return { link: (row.data?.video_link as string | null) ?? null, canEdit: staff.data === true };
+}
+
 export async function getInspectionEvents(bookingId: string): Promise<InspectionEvent[]> {
   const db = untyped(await createClient());
   const { data, error } = await db

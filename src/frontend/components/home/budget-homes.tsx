@@ -6,7 +6,7 @@ import { formatNairaCompact } from "@/shared/format";
 import { propertiesHref } from "@/shared/properties/filters";
 import type { PropertyCardData } from "@/shared/properties/types";
 
-// Budget Homes: affordable packages with Under ₦2M / ₦5M / ₦10M tabs
+// Affordable Homes (owner, 18 Dec 2026: was "Budget Homes"): packages with Under ₦2M / ₦5M / ₦10M tabs
 
 export const PRICE_PACKAGES = [2_000_000, 5_000_000, 10_000_000];
 
@@ -19,7 +19,7 @@ export function BudgetHomes({
 }) {
   if (packages.every((p) => p.items.length === 0)) return null;
   return (
-    <section aria-label="Budget homes packages" className="mx-auto mt-8 max-w-content px-4 sm:mt-12 sm:px-6">
+    <section aria-label="Affordable homes packages" className="mx-auto mt-8 max-w-content px-4 sm:mt-12 sm:px-6">
       <PackageTabs
         header={
           <div className="flex items-center gap-3">
@@ -28,9 +28,9 @@ export function BudgetHomes({
             </span>
             <div>
               <h2 className="text-base font-bold sm:text-lg">
-                Budget Homes <span className="hidden sm:inline">· Affordable Property Packages</span>
+                Affordable Homes <span className="hidden sm:inline">· Property Packages</span>
               </h2>
-              <p className="hidden text-xs text-white/70 sm:block">Budget-friendly homes and plots, lowest price first</p>
+              <p className="hidden text-xs text-white/70 sm:block">Affordable homes and plots, lowest price first</p>
             </div>
           </div>
         }

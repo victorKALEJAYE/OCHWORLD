@@ -216,6 +216,33 @@ export async function setInspectionOutcome(bookingId: string, outcome: "complete
   return { ok: true, data: undefined };
 }
 
+const videoLinkSchema = z
+  .string()
+  .trim()
+  .max(490)
+  .refine((v) => v === "" || /^https:\/\/[^\s<>"]{4,}$/.test(v), "Paste the full call link, starting with https://");
+
+/** Team or the booking's assistant: add, change or clear the video call link (emailed to the customer). */
+export async function setInspectionVideoLink(bookingId: string, link: string): Promise<Result> {
+  const parsed = videoLinkSchema.safeParse(link);
+  if (!uuid.safeParse(bookingId).success) return { ok: false, message: "Invalid request." };
+  if (!parsed.success) return { ok: false, message: parsed.error.issues[0]?.message ?? "Invalid link." };
+  const db = untyped(await createClient());
+  const { error } = await db.rpc("set_inspection_video_link", { p_booking: bookingId, p_link: parsed.data || null });
+  if (error) {
+    const known: Record<string, string> = {
+      not_allowed: "Only the OCHWORLD team or this booking's assistant can add the call link.",
+      not_virtual: "Only virtual inspections have a call link.",
+      cannot_change: "The link can only be set on a held or confirmed booking that hasn't ended.",
+      bad_link: "Paste the full call link, starting with https://",
+    };
+    if (!known[error.message]) console.error("setInspectionVideoLink", error);
+    return { ok: false, message: known[error.message] ?? "We couldn't save the link. Please try again." };
+  }
+  revalidatePath(`/dashboard/inspections/${bookingId}`);
+  return { ok: true, data: undefined };
+}
+
 export async function markInspectionPaid(bookingId: string): Promise<Result> {
   if (!uuid.safeParse(bookingId).success) return { ok: false, message: "Invalid request." };
   const db = untyped(await createClient());

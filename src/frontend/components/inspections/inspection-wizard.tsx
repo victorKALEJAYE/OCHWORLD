@@ -311,6 +311,12 @@ export function InspectionWizard({ property, types, initialMode = "physical", tr
                 </Field>
               </div>
               {email && <p className="text-xs text-muted-foreground">Confirmation goes to {email}.</p>}
+              {/* Owner's wording, 18 Dec 2026 (OCHWORLD, not the property manager, makes contact). */}
+              <p className="flex items-start gap-2 rounded-xl bg-muted/60 p-3 text-xs text-muted-foreground">
+                <ShieldCheck className="mt-px size-4 shrink-0 text-primary-ink" aria-hidden="true" />
+                Your details will only be shared with OCHWORLD staff for the purpose of arranging your property visit. We will contact you
+                promptly to coordinate the visit.
+              </p>
             </div>
 
             <div className="space-y-2 border-t pt-4">

@@ -25,7 +25,7 @@ const CTA: Record<string, string> = {
   documentation: "Draft Legal Document",
   "property-litigation": "Consult Counsel",
   "tenancy-matters": "Get Tenancy Support",
-  "land-and-title-matters": "Request AGIS Check",
+  "land-and-title-matters": "Request this service",
   "legal-consultation": "Book Consultation",
   "mortgage-assistance": "Get Mortgage Help",
   "property-inspection": "Book Inspection",
@@ -60,8 +60,10 @@ export default async function LegalServicesPage({ searchParams }: Props) {
     slug ? getPropertyBySlug(slug).catch(() => null) : null,
     getViewer(),
   ]);
-  const legal = services.filter((s) => s.kind !== "property");
+  // Owner, 18 Dec 2026: Legal Consultation is no longer offered on this page (its own page still works).
+  const legal = services.filter((s) => s.kind !== "property" && s.slug !== "legal-consultation");
   const propertyServices = services.filter((s) => s.kind === "property");
+  const offered = services.filter((s) => s.slug !== "legal-consultation");
 
   return (
     <>
@@ -124,8 +126,8 @@ export default async function LegalServicesPage({ searchParams }: Props) {
           <div id="request" className="panel scroll-mt-20 p-6 sm:p-8 lg:scroll-mt-48">
             <h2 className="mb-6 text-xl font-bold">Not sure which? Tell us what you need</h2>
             <LegalRequestForm
-              services={services}
-              defaultService={services.find((s) => s.slug === service)?.slug}
+              services={offered}
+              defaultService={offered.find((s) => s.slug === service)?.slug}
               property={property ? { id: property.id, title: property.title, district: property.district } : undefined}
               defaultName={viewer?.name}
               defaultEmail={viewer?.email}

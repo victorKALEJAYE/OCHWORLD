@@ -40,7 +40,9 @@ export default function PrivacyPage() {
             </li>
             <li>
               <strong>Inspection bookings:</strong> the contact name and phone for the visit, the time, and the pickup point if you ask for
-              transport, and any note you add for the visit (seen only by the OCHWORLD team and your property assistant).
+              transport, and any note you add for the visit (seen only by the OCHWORLD team and your property assistant). For a virtual
+              inspection, our staff either video call you on WhatsApp at that number or add a call link (for example Google Meet or Zoom) to
+              your booking and email it to you; the call itself runs on that service, and we don&apos;t record it.
             </li>
             <li>
               <strong>Legal service requests:</strong> your contact details and what you tell us about the property.
