@@ -68,6 +68,7 @@ export function InspectionWizard({ property, types, transportTypes, pickupAreas,
   const [pending, startTransition] = useTransition();
   const onTime = useCallback((v: string | undefined) => setStartsAt(v), []);
   const top = useRef<HTMLDivElement>(null);
+  const times = useRef<HTMLDivElement>(null);
 
   const type = types.find((t) => t.id === typeId);
   const virtual = type?.mode === "virtual";
@@ -82,6 +83,11 @@ export function InspectionWizard({ property, types, transportTypes, pickupAreas,
   useEffect(() => {
     top.current?.scrollIntoView({ block: "start", behavior: "smooth" });
   }, [step]);
+
+  // Picking a day brings its free times into view (below the dates on phones).
+  useEffect(() => {
+    if (day) times.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }, [day]);
 
   // A motorcycle carries one person.
   useEffect(() => {
@@ -252,7 +258,7 @@ export function InspectionWizard({ property, types, transportTypes, pickupAreas,
                 }
               />
               {day ? (
-                <div className="space-y-3 border-t pt-4">
+                <div ref={times} className="scroll-mb-28 space-y-3 border-t pt-4">
                   <h3 className="font-semibold">Free times on {formatInspectionDay(day)}</h3>
                   <TimePicker propertyId={property.id} typeId={type.id} day={day} value={startsAt} onChange={onTime} refreshKey={refreshKey} />
                 </div>
