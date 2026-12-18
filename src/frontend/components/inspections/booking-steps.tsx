@@ -29,7 +29,7 @@ export function BookingSteps({ steps, current }: { steps: readonly BookingStep[]
               aria-hidden="true"
               className={cn("block h-1.5 rounded-full transition-colors", i < index ? "bg-primary" : i === index ? "bg-foreground" : "bg-muted")}
             />
-            <span className={cn("mt-1.5 hidden truncate text-xs lg:block", i === index ? "font-semibold" : "text-muted-foreground")}>{s}</span>
+            <span aria-hidden="true" className={cn("mt-1.5 hidden truncate text-xs lg:block", i === index ? "font-semibold" : "text-muted-foreground")}>{s}</span>
             <span className="sr-only">
               {s}
               {i < index ? " (done)" : ""}
