@@ -38,7 +38,8 @@ export function BrandLoader({ size = "md", label = "Loading", withName = false, 
             s.ring
           )}
         />
-        <Image src="/brand/ochworld-mark-gold.png" alt="" width={80} height={62} priority className={cn("h-auto", s.logo)} />
+        <span aria-hidden="true" className="absolute inset-[12%] rounded-full bg-black" />
+        <Image src="/brand/ochworld-mark-gold.png" alt="" width={80} height={62} priority className={cn("relative h-auto", s.logo)} />
       </div>
       {withName && (
         <span

@@ -22,13 +22,7 @@ export function HomeHero({ underTwoMillion }: { underTwoMillion: number | null }
         ) : (
           <HeroSlideshow slides={heroSlides} tint="bg-black/55" />
         )}
-        <div className="flex flex-wrap gap-2">
-          <span className="pill">Homes direct from landlords</span>
-          <span className="inline-flex items-center rounded-full border border-white/40 bg-black/30 px-3 py-0.5 text-xs font-semibold">
-            AGIS title checks
-          </span>
-        </div>
-        <h1 className="mt-3 max-w-xl font-display text-[1.6rem] font-extrabold leading-[1.12] sm:text-4xl lg:text-5xl">
+        <h1 className="max-w-xl font-display text-[1.6rem] font-extrabold leading-[1.12] sm:text-4xl lg:text-5xl">
           Find Abuja Homes Without Stress
         </h1>
         <p className="mt-2 hidden max-w-xl text-sm text-white/85 sm:block sm:text-base">

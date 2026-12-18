@@ -69,8 +69,9 @@ export default function PrivacyPage() {
               home page resets both.
             </li>
             <li>
-              <strong>Your area:</strong> if you choose an area, or use &ldquo;Use my location&rdquo;, only the area&apos;s name is kept.
-              Your exact location is worked out in your browser and never sent to us.
+              <strong>Your area:</strong> if you choose an area, or let us use your location, only the area&apos;s name is kept.
+              Your exact location is worked out in your browser and never sent to us. We ask once; if your browser already
+              allows location for this site, the area is found without asking again.
             </li>
             <li>
               <strong>Searches:</strong> we don&apos;t record what you type. When a search leads to a click, a saved home or an enquiry, we
@@ -93,7 +94,10 @@ export default function PrivacyPage() {
               <code>ow_seen</code> (homes already shown to you, until you close the browser);
             </li>
             <li>
-              <code>ow_adv</code> and browser storage for the random numbers described above.
+              <code>ow_adv</code> and browser storage for the random numbers described above;
+            </li>
+            <li>
+              <code>ow_loc_prompt</code> in browser storage, so we ask about your location only once.
             </li>
           </ul>
         </section>

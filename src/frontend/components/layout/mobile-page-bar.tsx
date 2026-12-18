@@ -19,7 +19,7 @@ export function MobilePageBar({ title, subtitle, backHref = "/" }: { title: stri
           {subtitle && <p className="truncate text-xs font-semibold text-primary-ink">{subtitle}</p>}
         </div>
         <Link href="/" aria-label="OCHWORLD home" className="justify-self-end">
-          <LogoMark round className="size-10" />
+          <LogoMark className="size-10" />
         </Link>
       </div>
     </div>
