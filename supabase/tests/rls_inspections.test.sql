@@ -16,6 +16,10 @@ on conflict do nothing;
 insert into public.platform_admins (user_id, note) values ('d0000000-0000-4000-a000-00000000000d', 'test')
 on conflict do nothing;
 
+-- These checks need exactly one assistant: switch off the default team
+-- assistant from migration 32 (rolled back with the rest of this file).
+update public.inspection_assistants set is_active = false;
+
 -- Two published listings in the same district, one assistant, no vehicle yet.
 create temp table ids (k text primary key, v text);
 grant all on ids to authenticated, anon;
