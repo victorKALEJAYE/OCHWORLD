@@ -41,7 +41,7 @@ const feeText = (n: number) => (n === 0 ? "Free" : formatNaira(n));
 
 /**
  * Booking an inspection, one step at a time (owner, 18 Dec 2026):
- * Property → Inspection → Date → Time → Ride (physical only) → Review → Confirm.
+ * Property → Inspection → Date & time → Ride (physical only) → Review → Confirm.
  * Every answer stays in this component, so Back and Continue never lose
  * anything. Nothing is written until "Secure this time" on Review; the
  * database then holds the time and the booking page is the Confirm step.
@@ -133,7 +133,7 @@ export function InspectionWizard({ property, types, transportTypes, pickupAreas,
         setStartsAt(undefined);
         setRefreshKey((k) => k + 1);
         setIdempotencyKey(newKey());
-        setStep("Time");
+        setStep("Date & time");
       }
     });
   }
@@ -230,8 +230,8 @@ export function InspectionWizard({ property, types, transportTypes, pickupAreas,
             </Panel>
           )}
 
-          {step === "Date" && type && (
-            <Panel title="Pick a date">
+          {step === "Date & time" && type && (
+            <Panel title="Pick a date and time" hint="Abuja time">
               <DayPicker
                 propertyId={property.id}
                 typeId={type.id}
@@ -251,14 +251,14 @@ export function InspectionWizard({ property, types, transportTypes, pickupAreas,
                   </>
                 }
               />
-              <p className="text-xs text-muted-foreground">Greyed-out days have no free times.</p>
-              {nav(!!day)}
-            </Panel>
-          )}
-
-          {step === "Time" && type && day && (
-            <Panel title={`Pick a time on ${formatInspectionDay(day)}`} hint="Abuja time">
-              <TimePicker propertyId={property.id} typeId={type.id} day={day} value={startsAt} onChange={onTime} refreshKey={refreshKey} />
+              {day ? (
+                <div className="space-y-3 border-t pt-4">
+                  <h3 className="font-semibold">Free times on {formatInspectionDay(day)}</h3>
+                  <TimePicker propertyId={property.id} typeId={type.id} day={day} value={startsAt} onChange={onTime} refreshKey={refreshKey} />
+                </div>
+              ) : (
+                <p className="text-xs text-muted-foreground">Pick a day to see its free times. Greyed-out days have none.</p>
+              )}
               {nav(!!startsAt)}
             </Panel>
           )}
@@ -374,7 +374,7 @@ export function InspectionWizard({ property, types, transportTypes, pickupAreas,
               <dl className="divide-y rounded-xl border">
                 <ReviewRow label="Property" value={`${property.title}, ${property.districtName}`} onChange={() => go("Property")} />
                 <ReviewRow label="Inspection" value={type.name} onChange={() => go("Inspection")} />
-                <ReviewRow label="When" value={`${formatInspectionDate(startsAt)}, ${formatInspectionTime(startsAt)}`} onChange={() => go("Date")} />
+                <ReviewRow label="When" value={`${formatInspectionDate(startsAt)}, ${formatInspectionTime(startsAt)}`} onChange={() => go("Date & time")} />
                 {!virtual && rides.length > 0 && (
                   <ReviewRow
                     label="Ride"

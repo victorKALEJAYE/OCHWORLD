@@ -1,7 +1,8 @@
 import { cn } from "@/shared/utils";
 
 /** The booking steps (owner, 18 Dec 2026). Virtual inspections skip "Ride". */
-export const BOOKING_STEPS = ["Property", "Inspection", "Date", "Time", "Ride", "Review", "Confirm"] as const;
+// Owner, 18 Dec 2026: date and time on one step.
+export const BOOKING_STEPS = ["Property", "Inspection", "Date & time", "Ride", "Review", "Confirm"] as const;
 export type BookingStep = (typeof BOOKING_STEPS)[number];
 
 export function bookingStepsFor(virtual: boolean): BookingStep[] {
