@@ -695,7 +695,7 @@ export function StreetSnapMap({ areas, landmarks, saved, onFail }: Props) {
 
   return (
     // Map-first (owner, 18 Dec 2026): edge to edge on phones, filling the screen; lists and details live in the sheet on top.
-    <div className="relative -mx-4 h-[calc(100dvh-10.5rem-env(safe-area-inset-bottom))] min-h-[460px] overflow-clip bg-[#26231f] text-white sm:mx-0 sm:rounded-3xl sm:shadow-card lg:h-[calc(100dvh-12rem)] lg:min-h-[620px] [&_.maplibregl-ctrl-attrib]:!bg-black/70 [&_.maplibregl-ctrl-attrib]:text-[0.65rem] [&_.maplibregl-ctrl-attrib]:text-white/70 [&_.maplibregl-ctrl-attrib_a]:!text-white/80 [&_.maplibregl-ctrl-bottom-right]:lg:mr-14">
+    <div className="relative -mx-4 h-[calc(100dvh-11rem-env(safe-area-inset-bottom))] min-h-[460px] overflow-clip bg-[#26231f] text-white sm:mx-0 sm:rounded-3xl sm:shadow-card lg:h-[calc(100dvh-12rem)] lg:min-h-[620px] [&_.maplibregl-ctrl-attrib]:!bg-black/70 [&_.maplibregl-ctrl-attrib]:text-[0.65rem] [&_.maplibregl-ctrl-attrib]:text-white/70 [&_.maplibregl-ctrl-attrib_a]:!text-white/80 [&_.maplibregl-ctrl-bottom-right]:lg:mr-14">
       {/* Full size, not absolute: MapLibre's stylesheet makes its container position: relative. */}
       <div ref={container} className="size-full" role="region" aria-label={MAP_LABEL} />
       {!ready && (
