@@ -99,15 +99,36 @@ async function getDistrictScores(): Promise<Map<string, number>> {
  * no exact landmark points). Only public data.
  */
 /** Published listings with a pin, at their approximate public point. Empty before migration 29 (logged). */
-async function getMapHomes(supabase: Awaited<ReturnType<typeof createClient>>): Promise<MapHome[]> {
-  const { data, error } = await supabase
+/** A part of the map: west, south, east, north (degrees). */
+export type MapBounds = { west: number; south: number; east: number; north: number };
+
+/** Most pins sent for one view; past this the map asks the visitor to zoom in. */
+export const MAP_PIN_LIMIT = 300;
+
+/**
+ * Published listings with a public (approximate) point, either inside a part
+ * of the map or with the given slugs. Pins load for what's on screen only, so
+ * the page stays light however many listings there are.
+ */
+export async function findMapHomes(where: { bounds: MapBounds } | { slugs: string[] }): Promise<MapHome[]> {
+  const supabase = await createClient();
+  let query = supabase
     .from("properties")
     .select("slug, title, price, listing_type, rent_period, deal_label, map_lat, map_lng, property_images(url, position)")
     .eq("status", "published")
-    .not("map_lat", "is", null)
+    .not("map_lat", "is", null);
+  if ("bounds" in where) {
+    const { west, south, east, north } = where.bounds;
+    query = query.gte("map_lat", south).lte("map_lat", north).gte("map_lng", west).lte("map_lng", east);
+  } else {
+    if (where.slugs.length === 0) return [];
+    query = query.in("slug", where.slugs);
+  }
+  const { data, error } = await query
     .order("position", { referencedTable: "property_images" })
     .limit(1, { referencedTable: "property_images" })
-    .limit(500);
+    .order("published_at", { ascending: false, nullsFirst: false })
+    .limit(MAP_PIN_LIMIT);
   if (error) {
     console.error(new DataLoadError("listing pins", error));
     return [];
@@ -129,14 +150,14 @@ async function getMapHomes(supabase: Awaited<ReturnType<typeof createClient>>): 
   );
 }
 
-export async function getMapData(): Promise<{ areas: MapArea[]; landmarks: MapLandmark[]; homes: MapHome[] }> {
+/** Areas and landmarks for SnapMap. Home pins load separately, for the part of the map in view. */
+export async function getMapData(): Promise<{ areas: MapArea[]; landmarks: MapLandmark[] }> {
   const supabase = await createClient();
-  const [areas, counts, deals, scores, homes] = await Promise.all([
+  const [areas, counts, deals, scores] = await Promise.all([
     getAreas(),
     supabase.from("district_listing_counts").select("slug, listing_count"),
     supabase.from("properties").select("district:districts(slug)").eq("status", "published").not("deal_label", "is", null),
     getDistrictScores(),
-    getMapHomes(supabase),
   ]);
   if (counts.error) throw new DataLoadError("areas", counts.error);
   if (deals.error) console.error(new DataLoadError("hot deals", deals.error));
@@ -168,7 +189,7 @@ export async function getMapData(): Promise<{ areas: MapArea[]; landmarks: MapLa
     kind: a.kind,
     districtSlug: a.districtSlug!,
   }));
-  return { areas: mapAreas, landmarks, homes };
+  return { areas: mapAreas, landmarks };
 }
 
 export type HomeDistrict = {
@@ -237,4 +258,11 @@ export async function getSavedHomeSlugs(): Promise<string[] | null> {
     return [];
   }
   return data.flatMap((row) => (row.property ? [row.property.slug] : []));
+}
+
+/** The visitor's saved homes for the map's Saved tab: all their slugs, and pins for those with a point. Null when signed out. */
+export async function getSavedMapHomes(): Promise<{ slugs: string[]; homes: MapHome[] } | null> {
+  const slugs = await getSavedHomeSlugs();
+  if (slugs === null) return null;
+  return { slugs, homes: await findMapHomes({ slugs }) };
 }

@@ -5,7 +5,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import type { FilterSpecification, GeoJSONSource, LngLatBoundsLike, Map as MapLibreMap, Marker } from "maplibre-gl";
-import { ChevronRight, Coffee, Flame, Heart, LocateFixed, MapPin, Minus, Plus, Search, Trees, UtensilsCrossed } from "lucide-react";
+import { ChevronRight, Coffee, Flame, Heart, Loader2, LocateFixed, MapPin, Maximize2, Minus, Plus, Search, Trees, UtensilsCrossed } from "lucide-react";
+import { loadMapHomes } from "@/backend/explore/actions";
+import { MapSheet, type SheetState } from "@/frontend/components/explore/map-sheet";
 import { loadStreetMap } from "@/frontend/components/explore/map-style";
 import { bubbleRadius, landmarkOffset, type MapArea, type MapHome, type MapLandmark, type MapPhase } from "@/shared/explore/map";
 import { propertiesHref } from "@/shared/properties/filters";
@@ -14,8 +16,10 @@ import { cn } from "@/shared/utils";
 /**
  * SnapMap on a real street map (Phase 19, owner's choice on 16 Dec 2026):
  * MapLibre GL JS (open source) drawing OpenFreeMap's free dark style, with our
- * area bubbles, layers, search and the black area strip on top. No key, no
- * account, no cookies, no bill; the visitor's location is never used. Listing
+ * area bubbles, layers and search on top, and everything else in a sheet over
+ * the map (map-first, owner 18 Dec 2026). No key, no account, no cookies, no
+ * bill. "My location" asks the browser only when tapped and only moves the
+ * map: the position is never sent or stored. Listing
  * pins (migration 29) sit at the approximate point the database made, 150-350 m
  * from the agency's pin, never the exact spot. If the map can't start
  * (no WebGL, host unreachable) `onFail` swaps in the drawn fallback.
@@ -30,6 +34,9 @@ const DETAIL_ZOOM = 12.5;
 /** Phones open closer in, on the middle of the busy areas: fitting them all leaves the bubbles on top of each other. */
 const PHONE_START_ZOOM = 11.3;
 const isPhone = () => window.innerWidth < 640;
+/** Room around a fitted view; on laptops the side panel covers the left, so keep areas clear of it. */
+const fitPadding = (base: number) =>
+  window.innerWidth >= 1024 ? { top: 130, bottom: base, left: 440, right: base + 30 } : base;
 
 /** The owner's tabs (16 Dec 2026). Hot deals show as red pins on "All Zones". */
 type Layer = "fct" | "all" | "rating" | "landmarks" | "cadastral" | "parks" | "saved" | "restaurants" | "cafes";
@@ -111,14 +118,24 @@ function toPlace(props: Record<string, unknown>, lng: number, lat: number, noun?
   return { key: `${name}@${lng.toFixed(5)},${lat.toFixed(5)}`, name, noun: label, at: [lat, lng] };
 }
 
-/** `saved`: slugs of the visitor's saved homes, or null when signed out. */
-type Props = { areas: MapArea[]; landmarks: MapLandmark[]; homes: MapHome[]; saved: string[] | null; onFail: () => void };
+/** `saved`: the visitor's saved homes (all slugs, pins for those with a point), or null when signed out. */
+type Props = { areas: MapArea[]; landmarks: MapLandmark[]; saved: { slugs: string[]; homes: MapHome[] } | null; onFail: () => void };
+
+/** Home pins show from this zoom; they load for the part of the map in view. */
+const PIN_ZOOM = DETAIL_ZOOM;
+type HomeFilter = "all" | "rent" | "sale";
+/** Rent before Buy (owner, 16 Dec 2026). */
+const HOME_FILTERS: { value: HomeFilter; label: string }[] = [
+  { value: "all", label: "All homes" },
+  { value: "rent", label: "Rent" },
+  { value: "sale", label: "Buy" },
+];
 
 /** A map pin with a house, for listings (gold; red for hot deals). */
 const homePinSvg = (fill: string, stroke: string) =>
   `<svg xmlns="http://www.w3.org/2000/svg" width="30" height="36" viewBox="0 0 30 36" aria-hidden="true"><path d="M15 35s12-10.4 12-20.5A12 12 0 0 0 3 14.5C3 24.6 15 35 15 35z" fill="${fill}" stroke="${stroke}" stroke-width="2"/><path d="M9.5 15.5 15 11l5.5 4.5V21h-11z" fill="#111"/></svg>`;
 
-export function StreetSnapMap({ areas, landmarks, homes, saved, onFail }: Props) {
+export function StreetSnapMap({ areas, landmarks, saved, onFail }: Props) {
   const [layer, setLayer] = useState<Layer>("all");
   const [selected, setSelected] = useState<string | undefined>(areas.find((a) => a.listingCount > 0)?.slug);
   const [query, setQuery] = useState("");
@@ -127,6 +144,14 @@ export function StreetSnapMap({ areas, landmarks, homes, saved, onFail }: Props)
   const [homeSlug, setHomeSlug] = useState<string>();
   const [place, setPlace] = useState<Place>();
   const [places, setPlaces] = useState<Place[]>([]);
+  const [sheet, setSheet] = useState<SheetState>("peek");
+  const [inView, setInView] = useState<MapHome[]>([]);
+  const [pins, setPins] = useState<{ loading: boolean; capped: boolean; failed: boolean }>({ loading: false, capped: false, failed: false });
+  const [homeFilter, setHomeFilter] = useState<HomeFilter>("all");
+  const [locating, setLocating] = useState(false);
+  const [toast, setToast] = useState<string>();
+  const youMarker = useRef<Marker | null>(null);
+  const pinRequest = useRef(0);
   const container = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
   const markerClass = useRef<typeof Marker | null>(null);
@@ -138,11 +163,11 @@ export function StreetSnapMap({ areas, landmarks, homes, saved, onFail }: Props)
   const startBounds = useMemo(() => boundsOf(areas.filter((a) => a.listingCount > 0)) ?? boundsOf(areas), [areas]);
   const fctBounds = useMemo(() => boundsOf(areas), [areas]);
   const visible = areas;
-  const savedSet = useMemo(() => new Set(saved ?? []), [saved]);
-  const savedHomes = useMemo(() => homes.filter((h) => savedSet.has(h.slug)), [homes, savedSet]);
+  const savedHomes = useMemo(() => saved?.homes ?? [], [saved]);
   const current = selected ? bySlug.get(selected) : undefined;
-  const home = homeSlug ? homes.find((h) => h.slug === homeSlug) : undefined;
-  const shownHomes = useMemo(() => (layer === "all" ? homes : layer === "saved" ? savedHomes : []), [homes, layer, savedHomes]);
+  const home = homeSlug ? [...inView, ...savedHomes].find((h) => h.slug === homeSlug) : undefined;
+  const filteredInView = useMemo(() => (homeFilter === "all" ? inView : inView.filter((h) => h.listingType === homeFilter)), [inView, homeFilter]);
+  const shownHomes = useMemo(() => (layer === "all" ? filteredInView : layer === "saved" ? savedHomes : []), [filteredInView, layer, savedHomes]);
   const placeLayer = isPlaceLayer(layer);
   const matches = query.trim() ? areas.filter((a) => a.name.toLowerCase().includes(query.trim().toLowerCase())).slice(0, 5) : [];
 
@@ -171,7 +196,7 @@ export function StreetSnapMap({ areas, landmarks, homes, saved, onFail }: Props)
           style,
           ...(startBounds && isPhone()
             ? { center: centreOf(startBounds), zoom: PHONE_START_ZOOM }
-            : { bounds: startBounds ?? undefined, fitBoundsOptions: { padding: 70, maxZoom: 13 } }),
+            : { bounds: startBounds ?? undefined, fitBoundsOptions: { padding: fitPadding(70), maxZoom: 13 } }),
           minZoom: 9,
           maxZoom: 17.5,
           maxBounds: MAX_BOUNDS,
@@ -247,6 +272,7 @@ export function StreetSnapMap({ areas, landmarks, homes, saved, onFail }: Props)
               if (!f || f.geometry.type !== "Point") return;
               const [lng, lat] = f.geometry.coordinates;
               setPlace(toPlace(f.properties as Record<string, unknown>, lng, lat));
+              setSheet((st) => (st === "closed" ? "peek" : st));
             });
             map!.on("mouseenter", "place-dots", () => (map!.getCanvas().style.cursor = "pointer"));
             map!.on("mouseleave", "place-dots", () => (map!.getCanvas().style.cursor = ""));
@@ -371,6 +397,7 @@ export function StreetSnapMap({ areas, landmarks, homes, saved, onFail }: Props)
         button.addEventListener("click", (e) => {
           e.stopPropagation();
           setHomeSlug(h.slug);
+          setSheet((st) => (st === "closed" ? "peek" : st));
         });
         holder.append(button);
         const marker = new MarkerCtor({ element: holder, anchor: "bottom" }).setLngLat([h.point[1], h.point[0]]).addTo(map);
@@ -399,6 +426,32 @@ export function StreetSnapMap({ areas, landmarks, homes, saved, onFail }: Props)
     // focusArea only reads the map ref.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, layer, selected, detail, visible, areas, landmarks, bySlug, shownHomes, homeSlug, placeLayer]);
+
+  // Home pins for what's on screen, once zoomed in: loaded as the map settles, never cached.
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!ready || !map || layer !== "all") return;
+    let timer: number | undefined;
+    const load = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(async () => {
+        if (map.getZoom() < PIN_ZOOM) return;
+        const b = map.getBounds();
+        const id = ++pinRequest.current;
+        setPins((p) => ({ ...p, loading: true }));
+        const res = await loadMapHomes({ west: b.getWest(), south: b.getSouth(), east: b.getEast(), north: b.getNorth() }).catch(() => null);
+        if (id !== pinRequest.current) return; // a newer view has asked since
+        if (res) setInView(res.homes);
+        setPins({ loading: false, capped: res?.capped ?? false, failed: res === null });
+      }, 350);
+    };
+    load();
+    map.on("moveend", load);
+    return () => {
+      window.clearTimeout(timer);
+      map.off("moveend", load);
+    };
+  }, [ready, layer]);
 
   // Places: show the chosen kind, and move close enough in to see them.
   useEffect(() => {
@@ -449,12 +502,12 @@ export function StreetSnapMap({ areas, landmarks, homes, saved, onFail }: Props)
   useEffect(() => {
     const map = mapRef.current;
     if (!ready || !map) return;
-    if (layer === "fct" && fctBounds) map.fitBounds(fctBounds, { padding: 50, duration: 800 });
+    if (layer === "fct" && fctBounds) map.fitBounds(fctBounds, { padding: fitPadding(50), duration: 800 });
     if (layer === "saved" && savedHomes.length > 0) {
       const lats = savedHomes.map((h) => h.point[0]);
       const lngs = savedHomes.map((h) => h.point[1]);
       const pad = 0.01;
-      map.fitBounds([Math.min(...lngs) - pad, Math.min(...lats) - pad, Math.max(...lngs) + pad, Math.max(...lats) + pad], { padding: 70, maxZoom: 14.5, duration: 800 });
+      map.fitBounds([Math.min(...lngs) - pad, Math.min(...lats) - pad, Math.max(...lngs) + pad, Math.max(...lats) + pad], { padding: fitPadding(70), maxZoom: 14.5, duration: 800 });
     }
     // Only when the tab changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -463,16 +516,54 @@ export function StreetSnapMap({ areas, landmarks, homes, saved, onFail }: Props)
   function focusArea(slug: string) {
     setSelected(slug);
     setHomeSlug(undefined);
+    setSheet((s) => (s === "closed" ? "peek" : s));
     const area = bySlug.get(slug);
     const map = mapRef.current;
     if (area && map) map.flyTo({ center: lngLat(area), zoom: Math.max(map.getZoom(), 13), duration: 900 });
+  }
+
+  function say(message: string) {
+    setToast(message);
+    window.setTimeout(() => setToast((t) => (t === message ? undefined : t)), 4500);
+  }
+
+  /**
+   * Centres the map on the visitor. The browser asks first; the position only
+   * moves the map and draws a dot here. It is never sent anywhere or stored.
+   */
+  function showMyLocation() {
+    const map = mapRef.current;
+    const MarkerCtor = markerClass.current;
+    if (!map || !MarkerCtor) return;
+    if (!("geolocation" in navigator)) return say("This browser can't share a location.");
+    setLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setLocating(false);
+        const at: [number, number] = [pos.coords.longitude, pos.coords.latitude];
+        const [w, s, e, n] = MAX_BOUNDS as [number, number, number, number];
+        if (at[0] < w || at[0] > e || at[1] < s || at[1] > n) return say("You seem to be outside Abuja, so the map stays on the city.");
+        youMarker.current?.remove();
+        const dot = el("span", "block size-4 rounded-full border-[3px] border-white bg-sky-500 shadow-[0_0_0_6px_rgba(56,189,248,0.3)]");
+        dot.setAttribute("role", "img");
+        dot.setAttribute("aria-label", "You are here");
+        youMarker.current = new MarkerCtor({ element: dot, anchor: "center" }).setLngLat(at).addTo(map);
+        youMarker.current.getElement().style.zIndex = "7";
+        map.flyTo({ center: at, zoom: Math.max(map.getZoom(), 14), duration: 900 });
+      },
+      (err) => {
+        setLocating(false);
+        say(err.code === err.PERMISSION_DENIED ? "Location is blocked in your browser. You can still search for an area." : "We couldn't get your location just now.");
+      },
+      { enableHighAccuracy: false, maximumAge: 5 * 60 * 1000, timeout: 10_000 }
+    );
   }
 
   function resetView() {
     const map = mapRef.current;
     if (!map || !startBounds) return;
     if (isPhone()) map.flyTo({ center: centreOf(startBounds), zoom: PHONE_START_ZOOM, duration: 700 });
-    else map.fitBounds(startBounds, { padding: 70, maxZoom: 13, duration: 700 });
+    else map.fitBounds(startBounds, { padding: fitPadding(70), maxZoom: 13, duration: 700 });
   }
 
   const cards =
@@ -523,275 +614,344 @@ export function StreetSnapMap({ areas, landmarks, homes, saved, onFail }: Props)
           active: a.slug === selected,
         }));
 
+
   const panel = "border border-white/10 bg-black/80 text-white shadow-lg shadow-black/40 backdrop-blur-md";
+  const layerLabel = LAYERS.find((l) => l.value === layer)?.label ?? "SnapMap";
+  const placeNoun = placeLayer ? (PLACES[layer].noun === "Café" ? "Cafés" : `${PLACES[layer].noun}s`) : "";
+  const PlaceIcon = placeLayer ? PLACES[layer].icon : MapPin;
+
+  // What the sheet's always-visible strip says: the chosen home, place or area, or the tab.
+  const sheetHeader = home ? (
+    <div className="flex items-center gap-3">
+      <span className="relative size-12 shrink-0 overflow-hidden rounded-xl bg-white/10">
+        {home.photo ? <Image src={home.photo} alt="" fill sizes="48px" className="object-cover" /> : <MapPin className="absolute inset-0 m-auto size-5 text-brand-gold" aria-hidden="true" />}
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block truncate font-semibold">{home.title}</span>
+        <span className="block text-sm font-bold text-brand-gold">{home.price}</span>
+      </span>
+      <Link href={`/properties/${home.slug}`} className="inline-flex shrink-0 items-center rounded-full bg-brand-gold px-3 py-1.5 text-sm font-bold text-black hover:brightness-110">
+        View <ChevronRight className="size-4" aria-hidden="true" />
+      </Link>
+    </div>
+  ) : place && placeLayer ? (
+    <div className="flex items-center gap-3">
+      <span className="grid size-10 shrink-0 place-items-center rounded-full bg-white/10" style={{ color: PLACES[layer].colour }}>
+        <PlaceIcon className="size-5" aria-hidden="true" />
+      </span>
+      <span className="min-w-0">
+        <span className="block truncate font-semibold">{place.name}</span>
+        <span className="block text-xs text-white/60">{place.noun} · from OpenStreetMap</span>
+      </span>
+    </div>
+  ) : current && !placeLayer && layer !== "saved" && layer !== "landmarks" ? (
+    <div className="min-w-0">
+      <p className="flex items-center gap-2 font-semibold">
+        <span className="size-2 shrink-0 rounded-full bg-brand-gold" aria-hidden="true" />
+        <span className="truncate">{current.name}</span>
+        {current.score !== null && <span className="shrink-0 text-brand-gold">{current.score.toFixed(1)} ★</span>}
+      </p>
+      <p className="mt-0.5 text-sm text-white/70">
+        {current.phase ? `${current.phase} · ` : ""}
+        {plural(current.listingCount, "listing")}
+        {current.dealCount > 0 && (
+          <>
+            {" "}· <Flame className="inline size-3.5 text-brand-gold" aria-hidden="true" /> {plural(current.dealCount, "hot deal")}
+          </>
+        )}
+      </p>
+      <p className="mt-1 flex gap-4 text-sm">
+        {current.listingCount > 0 && (
+          <Link href={propertiesHref({ district: current.slug })} className="font-semibold text-brand-gold hover:underline">
+            See homes
+          </Link>
+        )}
+        <Link href={`/areas/${current.slug}`} className="inline-flex items-center font-semibold text-brand-gold hover:underline">
+          About {current.name} <ChevronRight className="size-4" aria-hidden="true" />
+        </Link>
+      </p>
+    </div>
+  ) : (
+    <div className="min-w-0">
+      <p className="font-semibold">{layer === "saved" ? "Your saved homes" : placeLayer ? `${placeNoun} in view` : layerLabel}</p>
+      <p className="text-sm text-white/70">
+        {layer === "saved"
+          ? saved === null
+            ? "Sign in to see them on the map"
+            : plural(saved.slugs.length, "saved home")
+          : placeLayer
+            ? places.length > 0
+              ? `${places.length}${places.length >= 12 ? "+" : ""} here`
+              : "Move the map to find some"
+            : layer === "landmarks"
+              ? plural(landmarks.length, "landmark")
+              : plural(areas.length, "area")}
+      </p>
+    </div>
+  );
+
+  const chip = (on: boolean) =>
+    cn("whitespace-nowrap rounded-full px-3.5 py-1.5 text-sm font-semibold transition-colors", on ? "bg-brand-gold text-black" : "bg-white/10 text-white/80 hover:bg-white/15 hover:text-white");
 
   return (
-    <div className="space-y-4">
-      {/* Edge to edge on phones, a plain rounded map from tablets up: no frame around it. */}
-      <div className="relative -mx-4 h-[70dvh] min-h-[420px] overflow-hidden bg-[#26231f] text-white sm:mx-0 sm:h-[72dvh] sm:rounded-3xl sm:shadow-card [&_.maplibregl-ctrl-attrib]:!bg-black/70 [&_.maplibregl-ctrl-attrib]:text-[0.65rem] [&_.maplibregl-ctrl-attrib]:text-white/70 [&_.maplibregl-ctrl-attrib_a]:!text-white/80">
-        {/* Full size, not absolute: MapLibre's stylesheet makes its container position: relative. */}
-        <div ref={container} className="size-full" role="region" aria-label={MAP_LABEL} />
-        {!ready && (
-          <p className="pointer-events-none absolute inset-0 grid place-items-center text-sm text-white/60" aria-live="polite">
-            Loading the map…
-          </p>
-        )}
+    // Map-first (owner, 18 Dec 2026): edge to edge on phones, filling the screen; lists and details live in the sheet on top.
+    <div className="relative -mx-4 h-[calc(100dvh-10.5rem-env(safe-area-inset-bottom))] min-h-[460px] overflow-clip bg-[#26231f] text-white sm:mx-0 sm:rounded-3xl sm:shadow-card lg:h-[calc(100dvh-12rem)] lg:min-h-[620px] [&_.maplibregl-ctrl-attrib]:!bg-black/70 [&_.maplibregl-ctrl-attrib]:text-[0.65rem] [&_.maplibregl-ctrl-attrib]:text-white/70 [&_.maplibregl-ctrl-attrib_a]:!text-white/80 [&_.maplibregl-ctrl-bottom-right]:lg:mr-14">
+      {/* Full size, not absolute: MapLibre's stylesheet makes its container position: relative. */}
+      <div ref={container} className="size-full" role="region" aria-label={MAP_LABEL} />
+      {!ready && (
+        <p className="pointer-events-none absolute inset-0 grid place-items-center text-sm text-white/60" aria-live="polite">
+          Loading the map…
+        </p>
+      )}
 
-        {/* Search */}
-        <div className="absolute left-3 right-3 top-3 z-10 sm:left-4 sm:right-4 sm:top-4 lg:right-auto lg:w-[24rem]">
-          <form
-            role="search"
-            onSubmit={(e) => {
-              e.preventDefault();
-              if (matches[0]) {
-                focusArea(matches[0].slug);
-                setQuery("");
-              }
-            }}
-            className={cn("flex items-center gap-2 rounded-full py-1.5 pl-4 pr-1.5", panel)}
-          >
-            <Search className="size-4 shrink-0 text-brand-gold" aria-hidden="true" />
-            <input
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search Maitama, Wuse II, Jabi…"
-              aria-label="Find an area"
-              className="min-w-0 flex-1 bg-transparent py-1.5 text-sm text-white outline-none placeholder:text-white/50"
-            />
-          </form>
-          {matches.length > 0 && (
-            <ul className={cn("mt-2 overflow-hidden rounded-2xl", panel)}>
-              {matches.map((m) => (
-                <li key={m.slug}>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      focusArea(m.slug);
-                      setQuery("");
-                    }}
-                    className="flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left text-sm hover:bg-white/10"
-                  >
-                    <span className="font-semibold">{m.name}</span>
-                    <span className="text-xs text-white/60">{plural(m.listingCount, "listing")}</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-
-        {/* Layers */}
-        <div className="absolute left-3 right-3 top-[4.25rem] z-10 overflow-x-auto [scrollbar-width:none] sm:left-4 sm:right-4 sm:top-[4.5rem] [&::-webkit-scrollbar]:hidden">
-          <div role="group" aria-label="Map tabs" className={cn("inline-flex gap-1 rounded-full p-1", panel)}>
-            {LAYERS.map((l) => (
-              <button
-                key={l.value}
-                type="button"
-                aria-pressed={layer === l.value}
-                onClick={() => setLayer(l.value)}
-                className={cn(
-                  "whitespace-nowrap rounded-full px-3.5 py-1.5 text-sm font-semibold transition-colors",
-                  layer === l.value ? "bg-brand-gold text-black" : "text-white/80 hover:bg-white/10 hover:text-white"
-                )}
-              >
-                {l.label}
-              </button>
+      {/* Search */}
+      <div className="absolute left-3 right-3 top-3 z-30 sm:left-4 sm:right-4 sm:top-4 lg:right-auto lg:w-[24rem]">
+        <form
+          role="search"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (matches[0]) {
+              focusArea(matches[0].slug);
+              setQuery("");
+            }
+          }}
+          className={cn("flex items-center gap-2 rounded-full py-1.5 pl-4 pr-1.5", panel)}
+        >
+          <Search className="size-4 shrink-0 text-brand-gold" aria-hidden="true" />
+          <input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search Maitama, Wuse II, Jabi…"
+            aria-label="Find an area"
+            className="min-w-0 flex-1 bg-transparent py-1.5 text-sm text-white outline-none placeholder:text-white/50"
+          />
+        </form>
+        {matches.length > 0 && (
+          <ul className={cn("mt-2 overflow-hidden rounded-2xl", panel)}>
+            {matches.map((m) => (
+              <li key={m.slug}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    focusArea(m.slug);
+                    setQuery("");
+                  }}
+                  className="flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left text-sm hover:bg-white/10"
+                >
+                  <span className="font-semibold">{m.name}</span>
+                  <span className="text-xs text-white/60">{plural(m.listingCount, "listing")}</span>
+                </button>
+              </li>
             ))}
-          </div>
-        </div>
-
-        {/* Zoom */}
-        <div className={cn("absolute bottom-24 right-3 z-10 flex flex-col overflow-hidden rounded-2xl sm:bottom-20 sm:right-4", panel)}>
-          <button type="button" onClick={() => mapRef.current?.zoomIn()} aria-label="Zoom in" className="grid size-10 place-items-center hover:bg-white/10">
-            <Plus className="size-4" aria-hidden="true" />
-          </button>
-          <button type="button" onClick={() => mapRef.current?.zoomOut()} aria-label="Zoom out" className="grid size-10 place-items-center border-t border-white/10 hover:bg-white/10">
-            <Minus className="size-4" aria-hidden="true" />
-          </button>
-          <button type="button" onClick={resetView} aria-label="Back to the starting view" className="grid size-10 place-items-center border-t border-white/10 hover:bg-white/10">
-            <LocateFixed className="size-4" aria-hidden="true" />
-          </button>
-        </div>
-
-        {/* Chosen home */}
-        {home && (
-          <div className="absolute bottom-9 left-3 right-16 z-10 sm:left-4 sm:right-auto sm:w-[26rem]">
-            <div className={cn("flex items-center gap-3 rounded-2xl p-2 pr-4 text-sm", panel)}>
-              <span className="relative size-14 shrink-0 overflow-hidden rounded-xl bg-white/10">
-                {home.photo ? (
-                  <Image src={home.photo} alt="" fill sizes="56px" className="object-cover" />
-                ) : (
-                  <MapPin className="absolute inset-0 m-auto size-5 text-brand-gold" aria-hidden="true" />
-                )}
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block truncate font-semibold">{home.title}</span>
-                <span className="block font-bold text-brand-gold">{home.price}</span>
-                <span className="block text-xs text-white/60">Approximate location</span>
-              </span>
-              <Link href={`/properties/${home.slug}`} className="inline-flex shrink-0 items-center font-semibold text-brand-gold hover:underline">
-                View <ChevronRight className="size-4" aria-hidden="true" />
-              </Link>
-            </div>
-          </div>
+          </ul>
         )}
+      </div>
 
-        {/* Chosen place (parks, restaurants, cafés) */}
-        {place && placeLayer && (
-          <div className="absolute bottom-9 left-3 right-16 z-10 sm:left-4 sm:right-auto sm:w-[26rem]">
-            <div className={cn("flex items-center gap-3 rounded-2xl p-3 pr-4 text-sm", panel)}>
-              {(() => {
-                const Icon = PLACES[layer].icon;
-                return (
-                  <span className="grid size-10 shrink-0 place-items-center rounded-full bg-white/10" style={{ color: PLACES[layer].colour }}>
-                    <Icon className="size-5" aria-hidden="true" />
-                  </span>
-                );
-              })()}
-              <span className="min-w-0 flex-1">
-                <span className="block truncate font-semibold">{place.name}</span>
-                <span className="block text-xs text-white/60">{place.noun} · from OpenStreetMap</span>
-              </span>
+      {/* Tabs */}
+      <div className="absolute left-3 right-3 top-[4.25rem] z-20 overflow-x-auto [scrollbar-width:none] sm:left-4 sm:right-4 sm:top-[4.5rem] [&::-webkit-scrollbar]:hidden">
+        <div role="group" aria-label="Map tabs" className={cn("inline-flex gap-1 rounded-full p-1", panel)}>
+          {LAYERS.map((l) => (
+            <button
+              key={l.value}
+              type="button"
+              aria-pressed={layer === l.value}
+              onClick={() => {
+                setLayer(l.value);
+                setHomeSlug(undefined);
+              }}
+              className={cn(
+                "whitespace-nowrap rounded-full px-3.5 py-1.5 text-sm font-semibold transition-colors",
+                layer === l.value ? "bg-brand-gold text-black" : "text-white/80 hover:bg-white/10 hover:text-white"
+              )}
+            >
+              {l.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {toast && (
+        <p role="status" className={cn("absolute left-1/2 top-[7.5rem] z-30 w-[min(22rem,calc(100%-1.5rem))] -translate-x-1/2 rounded-2xl px-4 py-2.5 text-center text-sm", panel)}>
+          {toast}
+        </p>
+      )}
+
+      {/* Controls: middle right on phones (clear of the sheet), bottom right on laptops. */}
+      <div className={cn("absolute right-3 top-1/2 z-10 flex -translate-y-1/2 flex-col overflow-hidden rounded-2xl sm:right-4 lg:bottom-8 lg:top-auto lg:translate-y-0", panel)}>
+        <button type="button" onClick={showMyLocation} aria-label="Show my location on the map" title="My location" className="grid size-11 place-items-center hover:bg-white/10">
+          {locating ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : <LocateFixed className="size-4 text-brand-gold" aria-hidden="true" />}
+        </button>
+        <button type="button" onClick={() => mapRef.current?.zoomIn()} aria-label="Zoom in" className="grid size-11 place-items-center border-t border-white/10 hover:bg-white/10">
+          <Plus className="size-4" aria-hidden="true" />
+        </button>
+        <button type="button" onClick={() => mapRef.current?.zoomOut()} aria-label="Zoom out" className="grid size-11 place-items-center border-t border-white/10 hover:bg-white/10">
+          <Minus className="size-4" aria-hidden="true" />
+        </button>
+        <button type="button" onClick={resetView} aria-label="Back to the starting view" title="Whole city" className="grid size-11 place-items-center border-t border-white/10 hover:bg-white/10">
+          <Maximize2 className="size-4" aria-hidden="true" />
+        </button>
+      </div>
+
+      <MapSheet state={sheet} onState={setSheet} header={sheetHeader} label="Map details and list" reopenLabel={home ? "Show home" : `Show ${layerLabel === "The FCT" ? "areas" : layerLabel}`}>
+        <div className="space-y-5 text-sm">
+          {home && (
+            <div className="space-y-3">
+              {home.photo && (
+                <span className="relative block aspect-[16/10] overflow-hidden rounded-2xl bg-white/10">
+                  <Image src={home.photo} alt="" fill sizes="(min-width: 1024px) 22rem, 100vw" className="object-cover" />
+                </span>
+              )}
+              <p className="text-white/70">
+                {home.listingType === "rent" ? "For rent" : "For sale"} · Approximate location: the pin is within a few hundred metres, never the exact building.
+              </p>
+              <div className="flex gap-3">
+                <Link href={`/properties/${home.slug}`} className="inline-flex flex-1 items-center justify-center rounded-full bg-brand-gold px-4 py-2.5 font-bold text-black hover:brightness-110">
+                  View this home
+                </Link>
+                <button type="button" onClick={() => setHomeSlug(undefined)} className="rounded-full bg-white/10 px-4 py-2.5 font-semibold hover:bg-white/15">
+                  Back to list
+                </button>
+              </div>
             </div>
-          </div>
-        )}
+          )}
 
-        {/* Saved, signed out */}
-        {layer === "saved" && saved === null && (
-          <div className="absolute inset-x-3 bottom-9 z-10 sm:left-4 sm:right-auto sm:w-[26rem]">
-            <div className={cn("flex items-center gap-3 rounded-2xl p-3 pr-4 text-sm", panel)}>
+          {layer === "all" && !home && (
+            <div className="space-y-2">
+              <div role="group" aria-label="Homes on the map" className="flex gap-2 overflow-x-auto [scrollbar-width:none]">
+                {HOME_FILTERS.map((f) => (
+                  <button key={f.value} type="button" aria-pressed={homeFilter === f.value} onClick={() => setHomeFilter(f.value)} className={chip(homeFilter === f.value)}>
+                    {f.label}
+                  </button>
+                ))}
+              </div>
+              <p className="text-xs text-white/60" aria-live="polite">
+                {!detail
+                  ? "Zoom in on an area to see homes as pins. Red pins are hot deals."
+                  : pins.failed
+                    ? "We couldn't load homes for this part of the map. Move the map to try again."
+                    : pins.loading
+                      ? "Finding homes here…"
+                      : filteredInView.length === 0
+                        ? "No homes with a map pin in this part of the map yet."
+                        : `${plural(filteredInView.length, "home")} in view${pins.capped ? " (the newest; zoom in for more)" : ""}. Red pins are hot deals.`}
+              </p>
+            </div>
+          )}
+
+          {layer === "saved" && saved === null && (
+            <div className="flex items-center gap-3 rounded-2xl bg-white/5 p-3">
               <Heart className="size-5 shrink-0 text-brand-gold" aria-hidden="true" />
               <span className="flex-1">Sign in to see the homes you&apos;ve saved on the map.</span>
               <Link href="/sign-in?next=%2Fareas" className="shrink-0 font-semibold text-brand-gold hover:underline">
                 Sign in
               </Link>
             </div>
-          </div>
-        )}
+          )}
+          {layer === "saved" && saved !== null && (
+            <p className="text-white/70">
+              {savedHomes.length === 0
+                ? "None of your saved homes has a map point yet. "
+                : saved.slugs.length > savedHomes.length
+                  ? `${plural(saved.slugs.length - savedHomes.length, "saved home")} ${saved.slugs.length - savedHomes.length === 1 ? "has" : "have"} no map point yet. `
+                  : "Pins show roughly where each home is, never the exact building. "}
+              <Link href="/dashboard#favourites" className="font-semibold text-brand-gold underline">
+                All your saved homes
+              </Link>
+            </p>
+          )}
 
-        {/* Selected area */}
-        {current && !home && !placeLayer && layer !== "saved" && (
-          <div className="absolute bottom-9 left-3 right-16 z-10 sm:bottom-9 sm:left-4 sm:right-auto">
-            <div className={cn("flex flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl px-4 py-2.5 text-sm sm:rounded-full", panel)}>
-              <span className="flex items-center gap-2 font-semibold">
-                <span className="size-2 rounded-full bg-brand-gold" aria-hidden="true" />
-                {current.name}
-                {current.score !== null && <span className="text-brand-gold">{current.score.toFixed(1)} ★</span>}
-              </span>
-              <span className="text-white/70">
-                {current.phase ? `${current.phase} · ` : ""}
-                {plural(current.listingCount, "listing")}
-                {current.dealCount > 0 && (
-                  <>
-                    {" "}· <Flame className="inline size-3.5 text-brand-gold" aria-hidden="true" /> {plural(current.dealCount, "hot deal")}
-                  </>
-                )}
-              </span>
-              <span className="flex gap-3">
-                {current.listingCount > 0 && (
-                  <Link href={propertiesHref({ district: current.slug })} className="font-semibold text-brand-gold hover:underline">
-                    See homes
-                  </Link>
-                )}
-                <Link href={`/areas/${current.slug}`} className="inline-flex items-center font-semibold text-brand-gold hover:underline">
-                  About <ChevronRight className="size-4" aria-hidden="true" />
+          {layer === "cadastral" && (
+            <ul className="flex flex-wrap gap-2 text-xs" aria-label="Master-plan phases">
+              {(Object.keys(PHASE_COLOURS) as MapPhase[]).map((p) => (
+                <li key={p} className="flex items-center gap-1.5 rounded-full bg-white/5 px-2.5 py-1">
+                  <span className="size-3 rounded-full" style={{ background: PHASE_COLOURS[p] }} aria-hidden="true" />
+                  {p}
+                </li>
+              ))}
+              <li className="w-full text-white/60">
+                Phases follow the Abuja Master Plan.{" "}
+                <Link href="/areas/master-plan#structure" className="font-semibold text-brand-gold underline">
+                  How Abuja is planned
                 </Link>
-              </span>
-            </div>
-          </div>
-        )}
-      </div>
+              </li>
+            </ul>
+          )}
+          {layer === "rating" && (
+            <ul className="flex flex-wrap gap-2 text-xs" aria-label="Rating colours">
+              {[
+                { label: "4 ★ and up", score: 4.5 },
+                { label: "3 to 4 ★", score: 3.5 },
+                { label: "Below 3 ★", score: 2 },
+                { label: "Not rated yet", score: null },
+              ].map((r) => (
+                <li key={r.label} className="flex items-center gap-1.5 rounded-full bg-white/5 px-2.5 py-1">
+                  <span className="size-3 rounded-full" style={{ background: ratingColour(r.score) }} aria-hidden="true" />
+                  {r.label}
+                </li>
+              ))}
+              <li className="w-full text-white/60">Ratings are the OCHWORLD team&apos;s, out of 5.</li>
+            </ul>
+          )}
+          {layer === "landmarks" && (
+            <p className="text-xs text-white/60">
+              Landmarks are shown beside their district, not at their exact spot.{" "}
+              <Link href="/areas/attractions" className="font-semibold text-brand-gold underline">
+                All attractions
+              </Link>
+            </p>
+          )}
+          {placeLayer && (
+            <p className="text-xs text-white/60">
+              {placeNoun} come from OpenStreetMap, which volunteers keep up to date, so some may be missing or out of date. Zoom in to see names; the list
+              shows what&apos;s in view.
+            </p>
+          )}
 
-      {layer === "cadastral" && (
-        <ul className="flex flex-wrap gap-2 text-xs" aria-label="Master-plan phases">
-          {(Object.keys(PHASE_COLOURS) as MapPhase[]).map((p) => (
-            <li key={p} className="flex items-center gap-1.5 rounded-full border bg-card px-2.5 py-1">
-              <span className="size-3 rounded-full" style={{ background: PHASE_COLOURS[p] }} aria-hidden="true" />
-              {p}
-            </li>
-          ))}
-          <li className="px-1 py-1 text-muted-foreground">
-            Phases follow the Abuja Master Plan.{" "}
-            <Link href="/areas/master-plan#structure" className="font-semibold text-primary-ink underline">
-              How Abuja is planned
+          {/* The list (also the accessible list of what's on the map). */}
+          {!home && cards.length > 0 && (
+            <ul className="space-y-2" aria-label={`${layerLabel} list`}>
+              {cards.map((c) => (
+                <li key={c.key}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      c.onClick();
+                      setSheet("peek");
+                    }}
+                    className={cn(
+                      "flex w-full items-center gap-3 rounded-2xl border bg-white/5 p-2.5 text-left transition-colors hover:bg-white/10",
+                      c.active ? "border-brand-gold" : "border-white/10"
+                    )}
+                  >
+                    <span className="relative size-11 shrink-0 overflow-hidden rounded-full bg-white/10">
+                      {c.photo ? (
+                        <Image src={c.photo} alt="" fill sizes="44px" className="object-cover" />
+                      ) : (
+                        <MapPin className="absolute inset-0 m-auto size-5 text-brand-gold" aria-hidden="true" />
+                      )}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate font-semibold">{c.title}</span>
+                      <span className="block truncate text-xs text-white/60">{c.detail}</span>
+                    </span>
+                    <ChevronRight className="size-4 shrink-0 text-white/40" aria-hidden="true" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+
+          <div className="space-y-2 border-t border-white/10 pt-4 text-xs text-white/55">
+            <p>
+              Areas sit at their approximate centre; bubbles grow with the homes listed and stars are the OCHWORLD team&apos;s ratings. Home pins show
+              roughly where a home is, never the exact building. &ldquo;My location&rdquo; only moves the map on your screen: we never receive or keep it.
+            </p>
+            <Link href="/areas/districts" className="inline-flex items-center gap-1 font-semibold text-brand-gold hover:underline">
+              Districts &amp; guides <ChevronRight className="size-4" aria-hidden="true" />
             </Link>
-          </li>
-        </ul>
-      )}
-      {layer === "landmarks" && (
-        <p className="text-xs text-muted-foreground">
-          Landmarks are shown beside their district, not at their exact spot.{" "}
-          <Link href="/areas/attractions" className="font-semibold text-primary-ink underline">
-            All attractions
-          </Link>
-        </p>
-      )}
-      {layer === "rating" && (
-        <ul className="flex flex-wrap gap-2 text-xs" aria-label="Rating colours">
-          {[
-            { label: "4 ★ and up", score: 4.5 },
-            { label: "3 to 4 ★", score: 3.5 },
-            { label: "Below 3 ★", score: 2 },
-            { label: "Not rated yet", score: null },
-          ].map((r) => (
-            <li key={r.label} className="flex items-center gap-1.5 rounded-full border bg-card px-2.5 py-1">
-              <span className="size-3 rounded-full" style={{ background: ratingColour(r.score) }} aria-hidden="true" />
-              {r.label}
-            </li>
-          ))}
-          <li className="px-1 py-1 text-muted-foreground">Ratings are the OCHWORLD team&apos;s, out of 5.</li>
-        </ul>
-      )}
-      {placeLayer && (
-        <p className="text-xs text-muted-foreground">
-          {PLACES[layer].noun === "Café" ? "Cafés" : `${PLACES[layer].noun}s`} come from OpenStreetMap, which volunteers keep up to date, so some
-          may be missing or out of date. Zoom in to see names; the list shows what&apos;s in view.
-        </p>
-      )}
-      {placeLayer && places.length === 0 && ready && <p className="text-sm text-muted-foreground">Nothing found in this part of the map. Try moving or zooming out a little.</p>}
-      {layer === "saved" && saved !== null && (
-        <p className="text-sm text-muted-foreground">
-          {savedHomes.length === 0
-            ? "None of your saved homes has a map point yet. "
-            : saved.length > savedHomes.length
-              ? `${plural(saved.length - savedHomes.length, "saved home")} ${saved.length - savedHomes.length === 1 ? "has" : "have"} no map point yet. `
-              : "Pins show roughly where each home is, never the exact building. "}
-          <Link href="/dashboard#favourites" className="font-semibold text-primary-ink underline">
-            All your saved homes
-          </Link>
-        </p>
-      )}
-
-      {/* Area cards (also the accessible list of everything on the map) */}
-      <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        {cards.map((c) => (
-          <li key={c.key}>
-            <button
-              type="button"
-              onClick={() => {
-                c.onClick();
-                container.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
-              }}
-              className={cn(
-                "flex w-full items-center gap-3 rounded-2xl border bg-card p-3 text-left shadow-sm transition-colors hover:border-primary",
-                c.active && "border-black"
-              )}
-            >
-              <span className="relative size-12 shrink-0 overflow-hidden rounded-full bg-muted">
-                {c.photo ? (
-                  <Image src={c.photo} alt="" fill sizes="48px" className="object-cover" />
-                ) : (
-                  <MapPin className="absolute inset-0 m-auto size-5 text-primary-ink" aria-hidden="true" />
-                )}
-              </span>
-              <span className="min-w-0">
-                <span className="block truncate font-bold">{c.title}</span>
-                <span className="block truncate text-sm text-muted-foreground">{c.detail}</span>
-              </span>
-            </button>
-          </li>
-        ))}
-      </ul>
+          </div>
+        </div>
+      </MapSheet>
     </div>
   );
 }

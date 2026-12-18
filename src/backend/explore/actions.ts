@@ -4,6 +4,9 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { RATING_CATEGORIES } from "@/shared/explore/constants";
 import { createClient } from "@/backend/db/server";
+import { MAP_PIN_LIMIT, findMapHomes } from "@/backend/explore/queries";
+import type { MapHome } from "@/shared/explore/map";
+import { mapBoundsSchema } from "@/shared/validation/explore";
 
 export type RatingsFormState = { status: "idle" } | { status: "saved" } | { status: "error"; message: string };
 
@@ -48,4 +51,20 @@ export async function saveDistrictRatings(_prev: RatingsFormState, formData: For
   }
   revalidatePath(`/areas/${slug.data}`);
   return { status: "saved" };
+}
+
+/**
+ * Home pins for the part of SnapMap on screen (published listings only, at
+ * their approximate public point). Called as the map moves; never cached.
+ */
+export async function loadMapHomes(bounds: unknown): Promise<{ homes: MapHome[]; capped: boolean } | null> {
+  const parsed = mapBoundsSchema.safeParse(bounds);
+  if (!parsed.success) return null;
+  try {
+    const homes = await findMapHomes({ bounds: parsed.data });
+    return { homes, capped: homes.length >= MAP_PIN_LIMIT };
+  } catch (error) {
+    console.error("loadMapHomes failed", error);
+    return null;
+  }
 }

@@ -123,7 +123,9 @@ export default function PrivacyPage() {
             <li>
               <strong>Map pictures:</strong> on SnapMap, your browser loads the street map from OpenFreeMap (map data from OpenStreetMap).
               Like any website, it sees your internet address when it sends the map; it sets no cookies, and its access logs don&apos;t keep
-              addresses. SnapMap never asks for or uses your location.
+              addresses. SnapMap&apos;s &ldquo;My location&rdquo; button asks your browser for your location only when you tap it, and only
+              uses it to move the map and show a dot on your screen; your position is never sent to us or kept. To show home pins, the
+              map asks us for the homes in the part of the map you are looking at; we use that only to answer and don&apos;t keep or log it.
             </li>
             <li>
               <strong>Address suggestions:</strong> when an agent presses &ldquo;Suggest from address&rdquo; on a listing, the listing&apos;s
