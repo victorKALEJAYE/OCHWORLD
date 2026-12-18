@@ -97,7 +97,7 @@ export const RELATIONSHIP_LABELS: Record<LandlordRelationship, string> = {
 };
 
 export const TYPE_LABELS: Record<OrganizationType, string> = {
-  agency: "Estate agency",
+  agency: "Property Manager",
   landlord: "Landlord",
   developer: "Developer",
 };

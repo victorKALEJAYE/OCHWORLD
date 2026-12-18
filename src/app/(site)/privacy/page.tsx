@@ -36,7 +36,7 @@ export default function PrivacyPage() {
               <strong>Your account:</strong> your name, email address and phone number, so you can sign in, save homes and book inspections.
             </li>
             <li>
-              <strong>Enquiries:</strong> your name, email, phone (if you give it) and message, so the agency or landlord can reply to you.
+              <strong>Enquiries:</strong> your name, email, phone (if you give it) and message, so the property manager or owner can reply to you.
             </li>
             <li>
               <strong>Inspection bookings:</strong> the contact name and phone for the visit, the time, and the pickup point if you ask for
@@ -46,11 +46,11 @@ export default function PrivacyPage() {
               <strong>Legal service requests:</strong> your contact details and what you tell us about the property.
             </li>
             <li>
-              <strong>Agencies and landlords:</strong> business details, listings and photos, and the identity and ownership documents sent for
+              <strong>Property managers and owners:</strong> business details, listings and photos, and the identity and ownership documents sent for
               verification.
             </li>
             <li>
-              <strong>Where a listed home is:</strong> an agency can place a pin on a map for each listing. Only that agency&apos;s team and the
+              <strong>Where a listed home is:</strong> a property manager or owner can place a pin on a map for each listing. Only their team and the
               OCHWORLD team see the exact pin. SnapMap shows visitors an approximate spot, 150 to 350 metres away, never the building itself.
             </li>
             <li>
@@ -108,7 +108,7 @@ export default function PrivacyPage() {
           <h2>Who sees your information</h2>
           <ul>
             <li>
-              <strong>The agency or landlord</strong> of a listing sees the enquiries you send them (an agency can limit this to the agents
+              <strong>The property manager or owner</strong> of a listing sees the enquiries you send them (a property manager can limit this to the agents
               working on that listing). For inspections they see only the date,
               time and listing, not your name, phone or pickup point.
             </li>

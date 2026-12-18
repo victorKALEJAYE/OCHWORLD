@@ -11,15 +11,21 @@ import { completeOnboarding, type OnboardingState } from "@/backend/auth/actions
 import type { OnboardingAccountType } from "@/shared/validation/onboarding";
 import { cn } from "@/shared/utils";
 
+/**
+ * Owner, 18 Dec 2026: people listing property choose "I own the properties"
+ * (stored as a landlord account) or "I manage properties for owners" (a
+ * Property Manager; stored as `agency`). Developer accounts still work but are
+ * only offered when a link asks for one (`?type=developer`).
+ */
 const options: { value: OnboardingAccountType; label: string; text: string; Icon: typeof Home }[] = [
   { value: "seeker", label: "Looking for a property", text: "Buy, rent or save homes", Icon: Home },
-  { value: "agency", label: "Estate agency", text: "List for clients, add your team", Icon: Briefcase },
-  { value: "landlord", label: "Landlord", text: "Rent or sell your own property", Icon: KeyRound },
+  { value: "landlord", label: "I own the properties", text: "Rent out or sell property that is yours", Icon: KeyRound },
+  { value: "agency", label: "I manage properties for owners", text: "Property Manager: list for owners, add your agents", Icon: Briefcase },
   { value: "developer", label: "Developer", text: "Market new developments", Icon: Building },
 ];
 
 const nameLabel: Record<Exclude<OnboardingAccountType, "seeker">, string> = {
-  agency: "Agency name",
+  agency: "Business name",
   landlord: "Your name or company name",
   developer: "Company name",
 };
@@ -48,9 +54,9 @@ export function OnboardingForm({
         <form action={formAction} className="space-y-6">
           {state.status === "error" && <FormAlert state={{ type: "error", message: state.message }} />}
 
-          <fieldset className="grid gap-3 sm:grid-cols-2">
+          <fieldset className="grid gap-3">
             <legend className="sr-only">Account type</legend>
-            {options.map(({ value, label, text, Icon }) => (
+            {options.filter((o) => o.value !== "developer" || defaultType === "developer").map(({ value, label, text, Icon }) => (
               <label
                 key={value}
                 className={cn(

@@ -23,7 +23,7 @@ export const CATEGORY_LABELS: Record<PropertyCategory, string> = {
 };
 
 export const ORGANIZATION_TYPE_LABELS: Record<OrganizationType, string> = {
-  agency: "Estate agency",
+  agency: "Property Manager",
   landlord: "Landlord",
   developer: "Developer",
 };

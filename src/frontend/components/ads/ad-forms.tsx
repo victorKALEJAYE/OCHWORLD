@@ -79,7 +79,7 @@ export function CampaignRequestForm({
 }
 
 const ORG_TYPES = [
-  { value: "agency", label: "Agencies" },
+  { value: "agency", label: "Property managers" },
   { value: "landlord", label: "Landlords" },
   { value: "developer", label: "Developers" },
 ] as const;

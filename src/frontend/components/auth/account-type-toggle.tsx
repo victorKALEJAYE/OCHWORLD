@@ -8,7 +8,7 @@ type AccountType = SignUpValues["accountType"];
 
 const options: { value: AccountType; label: string; text: string; Icon: typeof Home }[] = [
   { value: "seeker", label: "Home seeker", text: "Buy or rent", Icon: Home },
-  { value: "agent", label: "Agent / Landlord", text: "List property", Icon: Briefcase },
+  { value: "agent", label: "List property", text: "Owner or property manager", Icon: Briefcase },
 ];
 
 export function AccountTypeToggle({ value, onChange }: { value: AccountType; onChange: (v: AccountType) => void }) {

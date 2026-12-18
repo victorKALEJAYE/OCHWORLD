@@ -163,7 +163,7 @@ export default async function OperationsPage({ searchParams }: Props) {
               <Input name="q" defaultValue={p.q} className="h-9" />
             </label>
             <label className="text-xs font-semibold">
-              Agency
+              Property manager
               <Input name="agency" defaultValue={p.agency} className="h-9" />
             </label>
             <div className="flex items-end gap-2 sm:col-span-2 lg:col-span-6">

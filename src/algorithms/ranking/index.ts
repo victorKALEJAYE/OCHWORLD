@@ -115,7 +115,7 @@ function reasonsFor(c: Candidate, k: Components, context: RankingContext): strin
   const reasons: string[] = [];
   if (k.location !== null && k.location >= 0.6) reasons.push(context.originName ? `Close to ${context.originName}` : "Close to your area");
   if ((k.preference ?? 0) >= 0.7 || (k.affinity ?? 0) >= 0.7) reasons.push("Like homes you've looked at");
-  if (c.trust === "verified") reasons.push("Verified agency or landlord");
+  if (c.trust === "verified") reasons.push("Verified property manager or owner");
   if (c.photoCount >= RANKING_DEFAULTS.quality.fullPhotos) reasons.push("Plenty of photos");
   if (k.freshness !== null && k.freshness >= 0.8) reasons.push("Newly listed");
   if (k.engagement !== null && k.engagement >= 0.6) reasons.push("Popular with visitors");

@@ -87,9 +87,12 @@ export function OrganizationPanel({
             <Link href={`/agents/${membership.slug}`} target="_blank" rel="noreferrer"><ExternalLink /> Preview profile</Link>
           </Button>
         )}
-        <Button asChild size="sm" variant="ghost">
-          <Link href={`/dashboard/team?org=${membership.id}`}>Team</Link>
-        </Button>
+        {/* Owner, 18 Dec 2026: Team left the dashboard menu; property managers reach their agents here. */}
+        {!isLandlord && (
+          <Button asChild size="sm" variant="ghost">
+            <Link href={`/dashboard/team?org=${membership.id}`}>Your agents</Link>
+          </Button>
+        )}
       </div>
 
       <div className="space-y-3 p-6">

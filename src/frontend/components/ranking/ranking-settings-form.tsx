@@ -92,7 +92,7 @@ export function RankingSettingsFormView({ values }: { values: RankingSettingsFor
             Applied after the weights, so good scores elsewhere can&apos;t make up for them. 100% means no effect.
           </p>
           <div className="grid gap-4 sm:grid-cols-3">
-            <Field name="unverified_multiplier" label="Unverified agency" help="Score kept by listings from agencies not yet verified." value={values.unverified_multiplier} min={0} max={100} suffix="%" />
+            <Field name="unverified_multiplier" label="Unverified lister" help="Score kept by listings from property managers or owners not yet verified." value={values.unverified_multiplier} min={0} max={100} suffix="%" />
             <Field name="legacy_multiplier" label="Older listings without checks" help="Score kept by listings added before verification existed." value={values.legacy_multiplier} min={0} max={100} suffix="%" />
             <Field name="seen_multiplier" label="Already shown on the homepage" help="Score kept by a home the visitor has already been shown." value={values.seen_multiplier} min={0} max={100} suffix="%" />
           </div>
@@ -102,7 +102,7 @@ export function RankingSettingsFormView({ values }: { values: RankingSettingsFor
           <legend className="px-1 text-base font-bold">Variety</legend>
           <div className="grid gap-4 sm:grid-cols-3">
             <Field name="freshness_days" label="“New” lasts" help="Days after which a listing no longer counts as new." value={values.freshness_days} min={1} max={365} suffix="days" />
-            <Field name="max_per_organization" label="Most from one agency" help="In any 10 results in a row." value={values.max_per_organization} min={1} max={10} />
+            <Field name="max_per_organization" label="Most from one lister" help="In any 10 results in a row." value={values.max_per_organization} min={1} max={10} />
             <Field name="max_per_district" label="Most from one area" help="In the first 10 results, unless the visitor chose that area." value={values.max_per_district} min={1} max={20} />
           </div>
         </fieldset>

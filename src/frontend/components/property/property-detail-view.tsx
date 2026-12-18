@@ -314,7 +314,7 @@ function DevelopmentStatus({ percent, note }: { percent: number; note?: string }
         <span className="block h-full rounded-full bg-primary" style={{ width: `${percent}%` }} />
       </span>
       <p className="mt-2 text-xs text-muted-foreground">
-        {note ? `${note} ` : ""}As reported by the listing agency.
+        {note ? `${note} ` : ""}As reported by whoever listed it.
       </p>
     </div>
   );

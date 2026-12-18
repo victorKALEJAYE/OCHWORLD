@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Building2, CalendarCheck, Heart, Inbox, LayoutDashboard, LogOut, MessageSquare, Plus, Scale, Settings, UserCog, Users } from "lucide-react";
+import { Building2, CalendarCheck, Heart, Inbox, LayoutDashboard, LogOut, MessageSquare, Plus, Scale, Settings, UserCog } from "lucide-react";
 import type { HeaderAccount } from "@/backend/auth/account";
 import { cn } from "@/shared/utils";
 
@@ -35,7 +35,6 @@ export function accountMenuGroups(account: HeaderAccount): { title?: string; lin
         { href: `/dashboard/listings${q}`, label: "Your listings", icon: Building2 },
         { href: `/dashboard/listings/new${q}`, label: "Add a listing", icon: Plus },
         { href: `/dashboard/enquiries${q}`, label: "Enquiry inbox", icon: Inbox },
-        { href: `/dashboard/team${q}`, label: "Team", icon: Users },
       ],
     });
   }

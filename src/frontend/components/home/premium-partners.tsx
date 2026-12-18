@@ -54,7 +54,7 @@ export function PremiumPartners({ partners }: { partners: PartnerSummary[] }) {
             <div>
               <p className="font-semibold">Become a premium partner</p>
               <p className="text-sm text-muted-foreground">
-                Developers, agencies and property businesses: get your brand in front of buyers across Abuja.
+                Developers, property managers and property businesses: get your brand in front of buyers across Abuja.
               </p>
             </div>
           </div>

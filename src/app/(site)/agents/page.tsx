@@ -8,7 +8,7 @@ import type { OrganizationSummary } from "@/shared/properties/types";
 
 export const metadata: Metadata = {
   title: "Agents and landlords",
-  description: "Estate agencies, developers and landlords listing property on OCHWORLD.",
+  description: "Property managers, developers and owners listing property on OCHWORLD.",
 };
 
 export default async function AgentsPage() {
@@ -25,13 +25,13 @@ export default async function AgentsPage() {
         <p className="eyebrow">Agents</p>
         <h1 className="mt-2 text-3xl font-bold sm:text-4xl">Agents and landlords</h1>
         <p className="mt-2 max-w-2xl text-muted-foreground">
-          The agencies, developers and landlords listing property on OCHWORLD.
+          The property managers, developers and owners listing property on OCHWORLD.
         </p>
         <div className="mt-10">
           {!organizations ? (
             <ErrorState />
           ) : organizations.length === 0 ? (
-            <EmptyState icon={Users} title="No agents yet" description="Agencies appear here once they join." />
+            <EmptyState icon={Users} title="No agents yet" description="Property managers appear here once they join." />
           ) : (
             <OrganizationList organizations={organizations} />
           )}

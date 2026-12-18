@@ -60,7 +60,7 @@ export default async function VerificationsPage({ searchParams }: Props) {
         <p className="eyebrow">Operations</p>
         <h1 className="mt-2 text-3xl font-bold">Verifications</h1>
         <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
-          Check each landlord&apos;s ID and proof of ownership, or each agency&apos;s CAC certificate, against the details they gave.
+          Check each landlord&apos;s ID and proof of ownership, or each property manager&apos;s CAC certificate, against the details they gave.
           Rejections need a reason: the account sees it and can send new documents.
         </p>
       </div>
