@@ -71,7 +71,16 @@ export type InspectionBooking = {
   customerNote?: string;
   createdAt: string;
   type: { id: string; name: string } | null;
-  property: { id: string; title: string; slug: string; address?: string; district?: string; organizationName?: string } | null;
+  property: {
+    id: string;
+    title: string;
+    slug: string;
+    address?: string;
+    district?: string;
+    organizationName?: string;
+    /** First photo, for the booking card. */
+    image?: { url: string; alt: string };
+  } | null;
   assistant: { id: string; name: string; phone?: string } | null;
   vehicle: { id: string; name: string } | null;
 };

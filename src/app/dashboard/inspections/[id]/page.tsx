@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { CalendarCheck, Car, MapPin, MessageSquare, ShieldCheck, User } from "lucide-react";
+import { ArrowLeft, CalendarCheck, Car, Home, MapPin, MessageSquare, Phone, ShieldCheck, User, Video } from "lucide-react";
 import { rankAssistants, type RankedAssistant } from "@/algorithms/assignment";
 import { AssistantSuggestions } from "@/frontend/components/inspections/assistant-suggestions";
 import { BookingSteps, bookingStepsFor } from "@/frontend/components/inspections/booking-steps";
@@ -74,86 +75,39 @@ export default async function InspectionPage({ params, searchParams }: Props) {
   // Last step of the booking flow ("Confirm"): the customer's own held booking.
   const stepThree = holdLive && booking.customerId === account.userId;
 
+  const virtual = /video|virtual/i.test(booking.type?.name ?? "");
+  const when = `${formatInspectionDate(booking.startsAt)}, ${formatInspectionTime(booking.startsAt)} – ${formatInspectionTime(booking.endsAt)}`;
+  const fee = (n: number) => (n === 0 ? "Free" : formatNaira(n));
+  const showChanges =
+    isCustomer && (canChange || ["held", "confirmed"].includes(booking.status) || (booking.status === "expired" && booking.paymentStatus === "paid"));
+
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
-      {stepThree && <BookingSteps steps={bookingStepsFor(!booking.needsTransport && /video|virtual/i.test(booking.type?.name ?? ""))} current="Confirm" />}
-      <div className="space-y-2">
-        <Link href={isAdmin ? "/dashboard/operations" : "/dashboard/inspections"} className="text-sm font-semibold text-primary-ink hover:underline">
-          ← {isAdmin ? "Operations" : "My inspections"}
-        </Link>
-        <div className="flex flex-wrap items-center gap-2">
-          <InspectionStatusBadge status={booking.status} />
-          <PaymentBadge status={booking.paymentStatus} />
-          <span className="text-sm text-muted-foreground">{booking.reference}</span>
-        </div>
-        <h1 className="font-display text-2xl font-extrabold sm:text-3xl">{booking.property?.title ?? "Inspection"}</h1>
-      </div>
+    <div className="mx-auto max-w-2xl space-y-5">
+      {stepThree && <BookingSteps steps={bookingStepsFor(virtual)} current="Confirm" />}
+      <Link
+        href={isAdmin ? "/dashboard/operations" : "/dashboard/inspections"}
+        className="inline-flex items-center gap-1 text-sm font-semibold text-primary-ink hover:underline"
+      >
+        <ArrowLeft className="size-4" aria-hidden="true" /> {isAdmin ? "Operations" : "My inspections"}
+      </Link>
 
       {payment && PAYMENT_OUTCOME[payment] && (
-        <p role="status" className="rounded-md bg-muted px-4 py-3 text-sm font-medium">
+        <p role="status" className="rounded-2xl bg-success/10 px-4 py-3 text-sm font-medium">
           {PAYMENT_OUTCOME[payment]}
         </p>
       )}
       {booking.status === "confirmed" && booking.totalPrice > 0 && ["unpaid", "pending"].includes(booking.paymentStatus) && (
-        <p className="rounded-md bg-muted px-4 py-3 text-sm">
+        <p className="rounded-2xl bg-muted px-4 py-3 text-sm">
           Your inspection is confirmed. The OCHWORLD team will contact you to arrange payment of {formatNaira(booking.totalPrice)}.
         </p>
       )}
       {booking.needsAttention && (
-        <p className="rounded-md bg-destructive/10 px-4 py-3 text-sm text-destructive">
+        <p className="rounded-2xl bg-destructive/10 px-4 py-3 text-sm text-destructive">
           {ATTENTION_LABELS[booking.needsAttention] ?? booking.needsAttention}
         </p>
       )}
-
-      {holdLive && (
-        <section className="grid gap-4 sm:grid-cols-[1fr_17rem]">
-          <div className="panel space-y-4 p-5 sm:p-6">
-            <div className="flex items-start justify-between gap-4">
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-wide text-primary-ink">Lock your viewing time</p>
-                <h2 className="text-lg font-bold">Your time is held</h2>
-                <p className="text-sm text-muted-foreground">
-                  {booking.totalPrice === 0 || payLater ? "Confirm" : "Pay"} before the timer ends, or the time is released for others.
-                </p>
-              </div>
-              <span className="rounded-full bg-primary/20 px-3 py-1 text-primary-ink">
-                <HoldCountdown until={booking.holdExpiresAt!} />
-              </span>
-            </div>
-            <PayButton bookingId={booking.id} total={booking.totalPrice} payLater={payLater} />
-            <p className="flex gap-2 text-xs text-muted-foreground">
-              <ShieldCheck className="size-4 shrink-0 text-primary-ink" aria-hidden="true" />
-              {payLater
-                ? `Online payment isn't available yet. Confirm now and the OCHWORLD team will contact you to arrange payment of ${formatNaira(booking.totalPrice)} before the inspection.`
-                : "You pay on Paystack's secure page by card, bank transfer or the other options it offers. OCHWORLD never sees your card details."}
-            </p>
-          </div>
-          <div className="space-y-3 rounded-2xl bg-black p-5 text-white shadow-card">
-            <p className="text-sm font-semibold text-brand-gold">
-              {formatInspectionDate(booking.startsAt)} · {formatInspectionTime(booking.startsAt)}
-            </p>
-            <p className="font-display font-extrabold">{booking.property?.title ?? "Inspection"}</p>
-            <dl className="space-y-1.5 border-t border-white/15 pt-3 text-sm">
-              <div className="flex justify-between gap-3">
-                <dt className="text-white/70">{booking.type?.name ?? "Inspection"}</dt>
-                <dd>{booking.inspectionPrice === 0 ? "Free" : formatNaira(booking.inspectionPrice)}</dd>
-              </div>
-              {booking.needsTransport && (
-                <div className="flex justify-between gap-3">
-                  <dt className="text-white/70">Ride{transport ? ` (${transport.categoryName})` : ""}</dt>
-                  <dd>{formatNaira(booking.transportPrice)}</dd>
-                </div>
-              )}
-              <div className="flex justify-between gap-3 border-t border-white/15 pt-2 text-base font-bold">
-                <dt>Total</dt>
-                <dd className="text-brand-gold">{booking.totalPrice === 0 ? "Free" : formatNaira(booking.totalPrice)}</dd>
-              </div>
-            </dl>
-          </div>
-        </section>
-      )}
       {booking.status === "expired" && booking.paymentStatus !== "paid" && (
-        <p className="rounded-md bg-muted px-4 py-3 text-sm">
+        <p className="rounded-2xl bg-muted px-4 py-3 text-sm">
           This hold ran out before it was {booking.totalPrice === 0 ? "confirmed" : "paid"}, so the time was released.{" "}
           {booking.property && (
             <Link href={`/properties/${booking.property.slug}/inspect`} className="font-semibold underline">
@@ -163,89 +117,153 @@ export default async function InspectionPage({ params, searchParams }: Props) {
         </p>
       )}
 
-      <section className="panel grid gap-5 p-5 sm:grid-cols-2 sm:p-6">
-        <Detail icon={CalendarCheck} label="When">
-          {formatInspectionDate(booking.startsAt)}
-          <br />
-          {formatInspectionTime(booking.startsAt)} – {formatInspectionTime(booking.endsAt)} (Abuja time)
-        </Detail>
-        <Detail icon={MapPin} label="Where">
-          {[booking.property?.address, booking.property?.district, "Abuja"].filter(Boolean).join(", ")}
-          {booking.property && (
-            <>
-              <br />
-              <Link href={`/properties/${booking.property.slug}`} className="text-sm font-semibold text-primary-ink hover:underline">
-                View listing
-              </Link>
-            </>
-          )}
-        </Detail>
-        <Detail icon={User} label="Property assistant">
-          {booking.status === "confirmed" || isAdmin
-            ? (booking.assistant?.name ?? "Being assigned")
-            : "Assigned when your booking is confirmed"}
-          {isAdmin && booking.assistant?.phone && <span className="block text-sm text-muted-foreground">{booking.assistant.phone}</span>}
-        </Detail>
-        <Detail icon={Car} label="Transport">
-          {!booking.needsTransport ? (
-            "Not needed"
-          ) : transport ? (
-            <>
-              {transport.categoryName} for {transport.passengers} · {TRANSPORT_STATUS_LABELS[transport.status]}
-              <span className="block text-sm text-muted-foreground">Pickup: {transport.pickupDetails}</span>
-              {transport.driverName && ["arranged", "en_route"].includes(transport.status) && (
-                <span className="block text-sm">
-                  Driver: {transport.driverName}, <a href={`tel:${transport.driverPhone}`} className="font-semibold underline">{transport.driverPhone}</a>
-                  {transport.vehicleDetails && ` · ${transport.vehicleDetails}`}
+      <section className="panel overflow-hidden" aria-labelledby="booking-title">
+        <div className="space-y-5 p-5 sm:p-7">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+            <h1 id="booking-title" className="font-display text-2xl font-extrabold">
+              {stepThree ? "Secure your booking" : "Your booking"}
+            </h1>
+            <span className="whitespace-nowrap text-xs text-muted-foreground">Ref. {booking.reference}</span>
+          </div>
+
+          <div className="flex gap-4">
+            <div className="relative size-24 shrink-0 overflow-hidden rounded-2xl bg-muted sm:size-28">
+              {booking.property?.image ? (
+                <Image src={booking.property.image.url} alt={booking.property.image.alt} fill sizes="112px" className="object-cover" />
+              ) : (
+                <span className="grid size-full place-items-center text-muted-foreground">
+                  <Home className="size-8" aria-hidden="true" />
                 </span>
               )}
-              {transport.note && ["arranged", "en_route"].includes(transport.status) && (
-                <span className="block text-sm text-muted-foreground">{transport.note}</span>
-              )}
-              <span className="block text-sm text-muted-foreground">
-                {TRANSPORT_STATUS_HELP[transport.status]}
-                {transport.refundStatus === "due" && " The transport part will be refunded."}
-                {transport.refundStatus === "refunded" && " The transport part was refunded."}
+            </div>
+            <div className="min-w-0 space-y-1.5">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <InspectionStatusBadge status={booking.status} />
+                <PaymentBadge status={booking.paymentStatus} />
+              </div>
+              <p className="font-display text-lg font-bold leading-snug">{booking.property?.title ?? "Inspection"}</p>
+              <p className="text-sm text-muted-foreground">
+                <span className="font-semibold text-primary-ink">● {booking.type?.name ?? "Inspection"}</span>
+                {booking.property?.district && ` · ${booking.property.district}, Abuja`}
+              </p>
+            </div>
+          </div>
+
+          {holdLive && (
+            <div className="flex items-center justify-between gap-4 rounded-2xl bg-primary/15 px-4 py-3">
+              <div>
+                <p className="font-semibold">Your time is held</p>
+                <p className="text-xs text-muted-foreground">
+                  {booking.totalPrice === 0 || payLater ? "Confirm" : "Pay"} before the timer ends, or it&apos;s released for others.
+                </p>
+              </div>
+              <span className="text-primary-ink">
+                <HoldCountdown until={booking.holdExpiresAt!} />
               </span>
-              {isAdmin && booking.vehicle && <span className="block text-sm text-muted-foreground">Company vehicle: {booking.vehicle.name}</span>}
-            </>
-          ) : isCustomer ? (
-            <>Pickup: {booking.pickupDetails}</>
-          ) : (
-            "Requested (pickup details are private)"
+            </div>
           )}
-        </Detail>
-        {booking.customerNote && (
-          <div className="sm:col-span-2">
-            <Detail icon={MessageSquare} label={booking.customerId === account.userId ? "Your note for the visit" : "Customer's note"}>
-              {booking.customerNote}
-            </Detail>
+
+          <dl className="divide-y border-y">
+            <Row icon={CalendarCheck} label="When" detail="Abuja time">
+              {when}
+            </Row>
+            <Row icon={virtual ? Video : MapPin} label={virtual ? "How" : "Where"}>
+              {virtual ? "Live video call with an OCHWORLD property assistant" : [booking.property?.address, booking.property?.district, "Abuja"].filter(Boolean).join(", ")}
+              {booking.property && (
+                <Link href={`/properties/${booking.property.slug}`} className="mt-0.5 block text-sm font-semibold text-primary-ink hover:underline">
+                  View listing
+                </Link>
+              )}
+            </Row>
+            <Row icon={User} label="Property assistant">
+              {booking.status === "confirmed" || isAdmin ? (booking.assistant?.name ?? "Being assigned") : "Assigned when your booking is confirmed"}
+              {isAdmin && booking.assistant?.phone && <span className="block text-sm text-muted-foreground">{booking.assistant.phone}</span>}
+            </Row>
+            {!virtual && (
+              <Row icon={Car} label="Ride">
+                {!booking.needsTransport ? (
+                  "Your own way"
+                ) : transport ? (
+                  <>
+                    {transport.categoryName}
+                    {transport.passengers > 1 ? ` for ${transport.passengers}` : ""} · {TRANSPORT_STATUS_LABELS[transport.status]}
+                    <span className="block text-sm text-muted-foreground">Pickup: {transport.pickupDetails}</span>
+                    {transport.driverName && ["arranged", "en_route"].includes(transport.status) && (
+                      <span className="block text-sm">
+                        Driver: {transport.driverName},{" "}
+                        <a href={`tel:${transport.driverPhone}`} className="font-semibold underline">
+                          {transport.driverPhone}
+                        </a>
+                        {transport.vehicleDetails && ` · ${transport.vehicleDetails}`}
+                      </span>
+                    )}
+                    {transport.note && ["arranged", "en_route"].includes(transport.status) && (
+                      <span className="block text-sm text-muted-foreground">{transport.note}</span>
+                    )}
+                    <span className="block text-xs text-muted-foreground">
+                      {TRANSPORT_STATUS_HELP[transport.status]}
+                      {transport.refundStatus === "due" && " The transport part will be refunded."}
+                      {transport.refundStatus === "refunded" && " The transport part was refunded."}
+                    </span>
+                    {isAdmin && booking.vehicle && <span className="block text-xs text-muted-foreground">Company vehicle: {booking.vehicle.name}</span>}
+                  </>
+                ) : isCustomer ? (
+                  <>Pickup: {booking.pickupDetails}</>
+                ) : (
+                  "Requested (pickup details are private)"
+                )}
+              </Row>
+            )}
+            {booking.customerNote && (
+              <Row icon={MessageSquare} label={booking.customerId === account.userId ? "Your note" : "Customer's note"}>
+                {booking.customerNote}
+              </Row>
+            )}
+            <Row icon={Phone} label="Booked for">
+              {booking.contactName}, {booking.contactPhone}
+              {isAdmin && booking.contactEmail ? `, ${booking.contactEmail}` : ""}
+            </Row>
+          </dl>
+
+          <div className="space-y-2">
+            <h2 className="font-semibold">Price details</h2>
+            <div className="flex justify-between text-sm">
+              <span className="text-muted-foreground">{booking.type?.name ?? "Inspection"}</span>
+              <span>{fee(booking.inspectionPrice)}</span>
+            </div>
+            {booking.needsTransport && (
+              <div className="flex justify-between text-sm">
+                <span className="text-muted-foreground">Ride</span>
+                <span>{booking.transportPrice === 0 ? "Included" : formatNaira(booking.transportPrice)}</span>
+              </div>
+            )}
+            <div className="flex items-baseline justify-between border-t pt-3">
+              <span className="font-display text-lg font-bold">Total</span>
+              <span className="font-display text-2xl font-extrabold">{fee(booking.totalPrice)}</span>
+            </div>
+          </div>
+        </div>
+
+        {holdLive && (
+          <div className="space-y-2 bg-foreground p-4 text-background sm:p-5">
+            <PayButton bookingId={booking.id} total={booking.totalPrice} payLater={payLater} />
+            <p className="flex justify-center gap-2 text-center text-xs text-background/75">
+              <ShieldCheck className="size-4 shrink-0" aria-hidden="true" />
+              {payLater
+                ? `Online payment isn't available yet. Confirm now and the OCHWORLD team will contact you to arrange payment of ${formatNaira(booking.totalPrice)} before the inspection.`
+                : booking.totalPrice === 0
+                  ? "Nothing to pay."
+                  : "You pay on Paystack's secure page. OCHWORLD never sees your card details."}
+            </p>
           </div>
         )}
-        <dl className="space-y-1 border-t pt-4 text-sm sm:col-span-2">
-          <Price label={booking.type?.name ?? "Inspection"} value={booking.inspectionPrice} />
-          {booking.needsTransport && <Price label="Transport" value={booking.transportPrice} />}
-          <div className="flex justify-between border-t pt-2 font-bold">
-            <dt>Total</dt>
-            <dd>{booking.totalPrice === 0 ? "Free" : formatNaira(booking.totalPrice)}</dd>
-          </div>
-          <p className="pt-1 text-xs text-muted-foreground">
-            Booked for {booking.contactName}, {booking.contactPhone}
-            {isAdmin && booking.contactEmail ? `, ${booking.contactEmail}` : ""}.
-          </p>
-        </dl>
       </section>
 
-      {isCustomer && (canChange || ["held", "confirmed"].includes(booking.status) || (booking.status === "expired" && booking.paymentStatus === "paid")) && (
+      {showChanges && (
         <section className="panel space-y-3 p-5 sm:p-6">
           <h2 className="font-bold">Change or cancel</h2>
           {canChange && booking.property && booking.type && (
-            <RescheduleControl
-              bookingId={booking.id}
-              propertyId={booking.property.id}
-              typeId={booking.type.id}
-              needsTransport={booking.needsTransport}
-            />
+            <RescheduleControl bookingId={booking.id} propertyId={booking.property.id} typeId={booking.type.id} needsTransport={booking.needsTransport} />
           )}
           {booking.status === "confirmed" && insideCutoff && !isAdmin && (
             <p className="text-sm text-muted-foreground">
@@ -278,13 +296,14 @@ export default async function InspectionPage({ params, searchParams }: Props) {
       )}
 
       {events.length > 0 && (
-        <section className="panel space-y-3 p-5 sm:p-6">
+        <section className="panel space-y-4 p-5 sm:p-6">
           <h2 className="font-bold">History</h2>
-          <ol className="space-y-2 text-sm">
+          <ol className="relative space-y-4 border-l-2 border-muted pl-5">
             {events.map((e) => (
-              <li key={e.id} className="flex flex-wrap justify-between gap-2 border-b pb-2 last:border-0">
-                <span>{describeEvent(e)}</span>
-                <time className="text-muted-foreground" dateTime={e.createdAt}>
+              <li key={e.id} className="relative">
+                <span aria-hidden="true" className="absolute -left-[1.6rem] top-1.5 size-2.5 rounded-full bg-primary ring-4 ring-card" />
+                <p className="text-sm font-semibold">{describeEvent(e)}</p>
+                <time className="text-xs text-muted-foreground" dateTime={e.createdAt}>
                   {formatInspectionDate(e.createdAt)}, {formatInspectionTime(e.createdAt)}
                 </time>
               </li>
@@ -320,25 +339,15 @@ function describeEvent(e: InspectionEvent): string {
   }
 }
 
-function Detail({ icon: Icon, label, children }: { icon: typeof MapPin; label: string; children: React.ReactNode }) {
+function Row({ icon: Icon, label, detail, children }: { icon: typeof MapPin; label: string; detail?: string; children: React.ReactNode }) {
   return (
-    <div className="flex gap-3">
-      <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-muted text-primary-ink">
-        <Icon className="size-4" aria-hidden="true" />
-      </span>
-      <div>
-        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{label}</p>
-        <div className="font-medium">{children}</div>
+    <div className="flex gap-3 py-3.5">
+      <Icon className="mt-0.5 size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
+      <div className="min-w-0">
+        <dt className="font-semibold">{label}</dt>
+        <dd className="text-sm">{children}</dd>
+        {detail && <dd className="text-xs text-muted-foreground">{detail}</dd>}
       </div>
-    </div>
-  );
-}
-
-function Price({ label, value }: { label: string; value: number }) {
-  return (
-    <div className="flex justify-between">
-      <dt className="text-muted-foreground">{label}</dt>
-      <dd className="font-semibold">{value === 0 ? "Free" : formatNaira(value)}</dd>
     </div>
   );
 }

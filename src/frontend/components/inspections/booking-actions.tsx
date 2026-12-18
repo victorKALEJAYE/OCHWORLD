@@ -22,7 +22,7 @@ export function HoldCountdown({ until }: { until: string }) {
     if (left <= 0) router.refresh();
   }, [left <= 0, router]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
-    <span className="font-display text-2xl font-extrabold tabular-nums" aria-live="off">
+    <span className="font-display text-2xl font-extrabold tabular-nums" aria-live="off" suppressHydrationWarning>
       {formatCountdown(until, now)}
     </span>
   );
@@ -34,7 +34,8 @@ export function PayButton({ bookingId, total, payLater = false }: { bookingId: s
   return (
     <div className="space-y-2">
       <Button
-        className="w-full"
+        size="lg"
+        className="h-14 w-full text-base"
         disabled={pending}
         onClick={() =>
           start(async () => {
@@ -47,7 +48,7 @@ export function PayButton({ bookingId, total, payLater = false }: { bookingId: s
         {total === 0 || payLater ? "Confirm booking" : `Pay ${formatNaira(total)} with Paystack`}
       </Button>
       {message && (
-        <p role="alert" className="text-sm text-destructive">
+        <p role="alert" className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">
           {message}
         </p>
       )}

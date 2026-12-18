@@ -93,9 +93,16 @@ const BOOKING_COLUMNS = `id, reference, customer_id, status, payment_status, sta
   pickup_details, contact_name, contact_phone, contact_email, inspection_price, transport_price, total_price,
   needs_attention, cancel_reason, customer_note, created_at,
   type:inspection_types(id, name),
-  property:properties(id, title, slug, address, district:districts(name), organization:organizations(name)),
+  property:properties(id, title, slug, address, district:districts(name), organization:organizations(name), property_images(url, alt, position)),
   assistant:inspection_assistants(id, name, phone),
   vehicle:inspection_vehicles(id, name)`;
+
+/** The listing's first photo, when the visitor may see it (RLS: published listings, or their own). */
+function firstPhoto(images: unknown): { url: string; alt: string } | undefined {
+  const list = Array.isArray(images) ? (images as Row[]) : [];
+  const first = [...list].sort((x, y) => Number(x.position ?? 0) - Number(y.position ?? 0))[0];
+  return first?.url ? { url: first.url as string, alt: str(first.alt) ?? "" } : undefined;
+}
 
 function toBooking(r: Row): InspectionBooking {
   const p = r.property as Row | null;
@@ -132,6 +139,7 @@ function toBooking(r: Row): InspectionBooking {
           address: str(p.address),
           district: str((p.district as Row | null)?.name),
           organizationName: str((p.organization as Row | null)?.name),
+          image: firstPhoto(p.property_images),
         }
       : null,
     assistant: a ? { id: a.id as string, name: a.name as string, phone: str(a.phone) } : null,
