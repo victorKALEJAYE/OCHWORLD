@@ -17,7 +17,11 @@ export type InspectionType = {
   price: number;
   isActive: boolean;
   sortOrder: number;
+  /** Physical: the customer visits. Virtual: a live video call with an assistant (migration 31). */
+  mode: InspectionMode;
 };
+
+export type InspectionMode = "physical" | "virtual";
 
 export type InspectionSettings = {
   timeZone: string;

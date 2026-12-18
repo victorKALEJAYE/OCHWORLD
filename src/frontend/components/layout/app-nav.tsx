@@ -25,7 +25,8 @@ const ITEMS = [
 export function AppNav() {
   const pathname = usePathname() ?? "/";
   const active = navSection(pathname, useSearchParams());
-  const onPropertyPage = /^\/properties\/[^/]+$/.test(pathname);
+  // Property pages have their own contact bar; booking has its own bottom sheet.
+  const onPropertyPage = /^\/properties\/[^/]+(\/inspect)?$/.test(pathname);
 
   return (
     <nav

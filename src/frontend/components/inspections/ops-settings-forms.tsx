@@ -134,7 +134,7 @@ export function TypeForm({ type }: { type?: InspectionType }) {
         </label>
         <NumberField name="duration_minutes" label="Minutes" value={type?.durationMinutes ?? 45} min={10} max={480} />
         <NumberField name="prep_minutes" label="Prep minutes" value={type?.prepMinutes ?? 15} max={240} />
-        <NumberField name="price" label="Price (₦)" value={type?.price ?? 10000} />
+        <NumberField name="price" label="Fee (₦)" value={type?.price ?? 10000} />
       </div>
       <label className="block space-y-1 text-sm font-semibold">
         Description
@@ -142,6 +142,7 @@ export function TypeForm({ type }: { type?: InspectionType }) {
       </label>
       <div className="flex flex-wrap items-center gap-4">
         <input type="hidden" name="sort_order" value={type?.sortOrder ?? 0} />
+        <input type="hidden" name="mode" value={type?.mode ?? "physical"} />
         <Check name="is_active" label="Offered to customers" defaultChecked={type?.isActive ?? true} />
         <Save pending={pending} label={type ? "Save" : "Add type"} />
         <Status state={state} />

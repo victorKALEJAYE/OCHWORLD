@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { CalendarCheck, Car, MapPin, MessageSquare, ShieldCheck, User } from "lucide-react";
 import { rankAssistants, type RankedAssistant } from "@/algorithms/assignment";
 import { AssistantSuggestions } from "@/frontend/components/inspections/assistant-suggestions";
-import { BookingSteps } from "@/frontend/components/inspections/booking-steps";
+import { BookingSteps, bookingStepsFor } from "@/frontend/components/inspections/booking-steps";
 import { CancelButton, HoldCountdown, PayButton, RescheduleControl } from "@/frontend/components/inspections/booking-actions";
 import { InspectionStatusBadge, PaymentBadge } from "@/frontend/components/inspections/status-badge";
 import { requireOnboardedAccount } from "@/backend/auth/account";
@@ -71,12 +71,12 @@ export default async function InspectionPage({ params, searchParams }: Props) {
     booking.type &&
     ((booking.status === "confirmed" && (isAdmin || !insideCutoff)) || (booking.status === "expired" && booking.paymentStatus === "paid"));
 
-  // Step 3 of the booking flow: the customer's own held booking.
+  // Last step of the booking flow ("Confirm"): the customer's own held booking.
   const stepThree = holdLive && booking.customerId === account.userId;
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
-      {stepThree && <BookingSteps current={3} />}
+      {stepThree && <BookingSteps steps={bookingStepsFor(!booking.needsTransport && /video|virtual/i.test(booking.type?.name ?? ""))} current="Confirm" />}
       <div className="space-y-2">
         <Link href={isAdmin ? "/dashboard/operations" : "/dashboard/inspections"} className="text-sm font-semibold text-primary-ink hover:underline">
           ← {isAdmin ? "Operations" : "My inspections"}

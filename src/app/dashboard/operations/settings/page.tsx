@@ -77,17 +77,17 @@ export default async function OperationsSettingsPage() {
         <SettingsForm settings={data.settings} />
       </Section>
 
-      <Section title="Inspection types and prices">
+      {/* Owner, 18 Dec 2026: only Physical and Virtual; the fee includes the ride. Land is retired. */}
+      <Section title="Inspection fees">
         <div className="space-y-3">
-          {data.types.map((t) => (
-            <TypeForm key={t.id} type={t} />
-          ))}
-          <details>
-            <summary className="cursor-pointer text-sm font-semibold">Add an inspection type</summary>
-            <div className="mt-3">
-              <TypeForm />
-            </div>
-          </details>
+          <p className="text-sm text-muted-foreground">
+            The fee is what the customer pays. For a physical inspection it includes the Regular or Comfort ride.
+          </p>
+          {data.types
+            .filter((t) => t.slug !== "land")
+            .map((t) => (
+              <TypeForm key={t.id} type={t} />
+            ))}
         </div>
       </Section>
 

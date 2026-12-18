@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, CalendarCheck } from "lucide-react";
-import { BookingSteps } from "@/frontend/components/inspections/booking-steps";
+import { BookingSteps, bookingStepsFor } from "@/frontend/components/inspections/booking-steps";
 import { InspectionWizard } from "@/frontend/components/inspections/inspection-wizard";
 import { buttonVariants } from "@/frontend/components/ui/button";
 import { getViewer } from "@/backend/auth/viewer";
@@ -17,7 +17,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return { title: property ? `Schedule an inspection: ${property.title}` : "Schedule an inspection", robots: { index: false } };
 }
 
-/** Steps 1 and 2 of booking an inspection (details, ride). Step 3 is the held booking's page. */
+/** Booking an inspection, one step at a time. The last step (Confirm) is the held booking's page. */
 export default async function InspectPage({ params }: Props) {
   const { slug } = await params;
   const property = await getPropertyBySlug(slug);
@@ -58,11 +58,11 @@ export default async function InspectPage({ params }: Props) {
 
       {!setup || setup[0].length === 0 ? (
         <p className="panel p-6 text-sm text-muted-foreground">
-          Inspections can&apos;t be booked online for this listing yet. Please send the agent a message from the listing page.
+          Inspections can&apos;t be booked online for this listing yet. Please call or WhatsApp OCHWORLD from the listing page.
         </p>
       ) : !viewer ? (
         <>
-          <BookingSteps current={1} />
+          <BookingSteps steps={bookingStepsFor(false)} current="Property" />
           <section className="panel flex flex-wrap items-center justify-between gap-4 p-6">
             <div className="flex items-start gap-3">
               <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary/15 text-primary-ink">
@@ -80,7 +80,14 @@ export default async function InspectPage({ params }: Props) {
         </>
       ) : (
         <InspectionWizard
-          property={{ id: property.id, slug: property.slug, title: property.title, districtSlug: property.districtSlug, districtName: property.district }}
+          property={{
+            id: property.id,
+            slug: property.slug,
+            title: property.title,
+            districtSlug: property.districtSlug,
+            districtName: property.district,
+            image: property.images[0],
+          }}
           types={setup[0]}
           transportTypes={setup[2] ?? []}
           pickupAreas={setup[3]}

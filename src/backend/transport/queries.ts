@@ -20,6 +20,8 @@ function toType(r: Row): TransportType {
     priceNaira: r.price_naira as number,
     isActive: r.is_active as boolean,
     sortOrder: r.sort_order as number,
+    // Before migration 31 there is no vehicle column: one seat means a motorcycle.
+    vehicle: r.vehicle === "motorcycle" || (r.vehicle == null && (r.seats as number) <= 1) ? "motorcycle" : "car",
   };
 }
 
@@ -48,9 +50,9 @@ const REQUEST_COLUMNS =
 export async function getTransportTypes(): Promise<TransportType[] | null> {
   const { data, error } = await untyped(await createClient())
     .from("transport_categories")
-    .select("id, name, description, seats, price_naira, is_active, sort_order")
+    .select("*")
     .order("sort_order")
-    .order("price_naira");
+    .order("name");
   if (error) {
     if (TRANSPORT_NOT_YET.has(error.code)) return null;
     throw new DataLoadError("vehicle types", error);

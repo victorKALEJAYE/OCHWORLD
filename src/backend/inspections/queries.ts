@@ -35,6 +35,8 @@ export function toInspectionType(r: Row): InspectionType {
     price: r.price as number,
     isActive: r.is_active as boolean,
     sortOrder: r.sort_order as number,
+    // Before migration 31 there is no mode column: tell video types by their name.
+    mode: r.mode === "virtual" || (r.mode == null && /video|virtual/i.test(`${r.slug} ${r.name}`)) ? "virtual" : "physical",
   };
 }
 

@@ -83,6 +83,7 @@ const typeSchema = z.object({
   price: int(0, 100_000_000),
   sort_order: int(0, 999),
   is_active: z.boolean(),
+  mode: z.enum(["physical", "virtual"]),
 });
 
 export async function saveInspectionType(_p: AdminFormState, f: FormData): Promise<AdminFormState> {
@@ -95,6 +96,7 @@ export async function saveInspectionType(_p: AdminFormState, f: FormData): Promi
     price: text(f, "price"),
     sort_order: text(f, "sort_order") || "0",
     is_active: f.get("is_active") === "on",
+    mode: text(f, "mode") || "physical",
   });
   if (!parsed.success) return { status: "error", message: "Check the name, minutes and price." };
   const { id, ...row } = parsed.data;

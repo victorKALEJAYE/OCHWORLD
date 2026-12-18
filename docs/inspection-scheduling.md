@@ -6,7 +6,7 @@ Status: **built 10 Dec 2026** (migrations `20261210000013_inspection_booking.sql
 
 1. **Database:** CI applies migration 13 to production on push. Note the "Apply migrations" step was failing on 10 Dec 2026, so check it actually ran. The property page simply hides the booking panel until the tables exist.
 2. **Operations setup** (Dashboard → Operations → Settings, platform admins only):
-   - Set the real **prices**. The two inspection types (Standard ₦10,000, Land ₦20,000) are placeholders. Transport prices are per vehicle type, under **Dashboard → Transport** (migration 22; Car starts at the old ₦5,000).
+   - Set the real **fees** under **Operations → Settings → Inspection fees**: Physical (₦10,000 to start) and Virtual (starts at the same amount). Since migration 31 the fee includes the ride; ride options (Regular, Comfort) have no price of their own.
    - Check opening hours: Mon–Fri 9:00–17:00, Sat 10:00–15:00, Sun closed.
    - Add at least one **property assistant**: no assistant means no free times are shown.
    - Company **vehicles** are optional: since migration 22 transport never blocks a time. A free company vehicle is still reserved if there is one; otherwise the trip is arranged by hand (see Transport below).
@@ -102,6 +102,8 @@ The simultaneous-booking guarantee comes from the constraint and the lock. The t
 ## Transport (migration 22, Phase 7)
 
 Owner's choices (14 Dec 2026): a flat price per vehicle type (Car, up to 4, to start); the customer pays with the booking; transport never blocks a time; drivers aren't accounts.
+
+**Changed by migration 31 (owner, 18 Dec 2026):** only two inspection types, Physical and Virtual (`inspection_types.mode`; Land is inactive and hidden). A virtual inspection is a live video call with an assistant at the booked time; it uses time slots but never gets a ride (`hold_inspection` ignores a ride request for it). The ride is included in the inspection fee: `transport_categories.price_naira` must be 0 (check constraint) and bookings get `transport_price = 0`. The two ride options are **Regular** (motorcycle, 1 person) and **Comfort** (car, up to 4), in `transport_categories.vehicle`; the choice is still stored in `transport_requests` for the team. The booking page goes one step at a time: Property → Inspection → Date → Time → Ride (physical only, a bottom sheet) → Review → Confirm (the booking page). Bookings made before keep their old prices.
 
 - **Booking:** the customer ticks "I need transport", says how many people are travelling and, if there is more than one type, picks a vehicle (the cheapest that fits is suggested). `hold_inspection` takes `p_transport_category` and `p_passengers`, freezes the price and creates a row in `transport_requests`.
 - **Arranging:** under **Dashboard → Transport**, the team (all trips) or the booking's assistant (their own) records the driver's name, phone, car and a message (`arrange_transport`), then marks the trip on its way and completed (`set_transport_status`). The list is ordered by urgency (`algorithms/transport-allocation`): refunds and missed pickups first, then trips within 24 hours with no driver.

@@ -12,9 +12,12 @@ export type TransportType = {
   name: string;
   description?: string;
   seats: number;
+  /** Always 0 since migration 31: rides are included in the inspection fee. */
   priceNaira: number;
   isActive: boolean;
   sortOrder: number;
+  /** Regular is a motorcycle, Comfort a car (migration 31). */
+  vehicle: "motorcycle" | "car";
 };
 
 export type TransportRequest = {
@@ -74,7 +77,7 @@ export const transportTypeSchema = z.object({
   name: z.string().trim().min(2, "At least 2 characters.").max(40),
   description: z.string().trim().max(200).optional().transform((v) => v || null),
   seats: z.coerce.number().int().min(1, "At least 1 seat.").max(60),
-  priceNaira: z.coerce.number().int().min(0).max(10_000_000),
+  vehicle: z.enum(["motorcycle", "car"]).default("car"),
   sortOrder: z.coerce.number().int().min(0).max(999).default(0),
   isActive: z.boolean(),
 });

@@ -1,37 +1,42 @@
-import { Check } from "lucide-react";
 import { cn } from "@/shared/utils";
 
-const STEPS = [
-  { title: "Your details", hint: "Time, visitors and pickup" },
-  { title: "Ride", hint: "How you get there" },
-  { title: "Secure time", hint: "Pay and confirm" },
-] as const;
+/** The booking steps (owner, 18 Dec 2026). Virtual inspections skip "Ride". */
+export const BOOKING_STEPS = ["Property", "Inspection", "Date", "Time", "Ride", "Review", "Confirm"] as const;
+export type BookingStep = (typeof BOOKING_STEPS)[number];
 
-/** "1 Your details · 2 Ride · 3 Secure time", from the owner's 15 Dec 2026 designs. */
-export function BookingSteps({ current }: { current: 1 | 2 | 3 }) {
+export function bookingStepsFor(virtual: boolean): BookingStep[] {
+  return BOOKING_STEPS.filter((s) => !(virtual && s === "Ride"));
+}
+
+/**
+ * Progress through the booking: "Step 3 of 7 · Date" with a segmented bar on
+ * every screen, plus the step names on laptops.
+ */
+export function BookingSteps({ steps, current }: { steps: readonly BookingStep[]; current: BookingStep }) {
+  const index = Math.max(0, steps.indexOf(current));
   return (
-    <ol className="panel grid grid-cols-3 gap-2 p-3 sm:p-4" aria-label="Booking steps">
-      {STEPS.map((s, i) => {
-        const n = (i + 1) as 1 | 2 | 3;
-        const done = n < current;
-        const active = n === current;
-        return (
-          <li key={s.title} className="flex items-center gap-3" aria-current={active ? "step" : undefined}>
+    <nav aria-label="Booking progress" className="space-y-2">
+      <p className="text-sm font-semibold">
+        <span className="text-muted-foreground">
+          Step {index + 1} of {steps.length} ·{" "}
+        </span>
+        {current}
+      </p>
+      <ol className="flex gap-1.5">
+        {steps.map((s, i) => (
+          <li key={s} className="min-w-0 flex-1" aria-current={i === index ? "step" : undefined}>
             <span
-              className={cn(
-                "grid size-8 shrink-0 place-items-center rounded-full text-sm font-bold",
-                active ? "bg-black text-brand-gold" : done ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"
-              )}
-            >
-              {done ? <Check className="size-4" aria-hidden="true" /> : n}
-            </span>
-            <span className="min-w-0">
-              <span className={cn("block truncate text-sm font-semibold", !active && "text-muted-foreground")}>{s.title}</span>
-              <span className="hidden truncate text-xs text-muted-foreground sm:block">{s.hint}</span>
+              aria-hidden="true"
+              className={cn("block h-1.5 rounded-full transition-colors", i < index ? "bg-primary" : i === index ? "bg-foreground" : "bg-muted")}
+            />
+            <span className={cn("mt-1.5 hidden truncate text-xs lg:block", i === index ? "font-semibold" : "text-muted-foreground")}>{s}</span>
+            <span className="sr-only">
+              {s}
+              {i < index ? " (done)" : ""}
             </span>
           </li>
-        );
-      })}
-    </ol>
+        ))}
+      </ol>
+    </nav>
   );
 }

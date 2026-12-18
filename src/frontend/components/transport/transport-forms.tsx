@@ -4,6 +4,7 @@ import { useActionState } from "react";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/frontend/components/ui/button";
 import { Input } from "@/frontend/components/ui/input";
+import { Select } from "@/frontend/components/ui/select";
 import { arrangeTrip, saveTransportType, type TransportFormState } from "@/backend/transport/actions";
 import type { TransportRequest, TransportType } from "@/shared/transport";
 import { cn } from "@/shared/utils";
@@ -57,7 +58,7 @@ export function ArrangeTripForm({ trip }: { trip: TransportRequest }) {
   );
 }
 
-/** OCHWORLD team: add or edit a vehicle type and its flat price. */
+/** OCHWORLD team: edit a ride option (Regular or Comfort). Rides are included in the inspection fee. */
 export function TransportTypeForm({ type }: { type?: TransportType }) {
   const [state, action, pending] = useActionState(saveTransportType, IDLE);
   return (
@@ -69,8 +70,11 @@ export function TransportTypeForm({ type }: { type?: TransportType }) {
       <Field label="Seats">
         <Input type="number" name="seats" defaultValue={type?.seats ?? 4} min={1} max={60} required className="h-9" />
       </Field>
-      <Field label="Price (₦)" hint="Flat price, pickup and return.">
-        <Input type="number" name="priceNaira" defaultValue={type?.priceNaira} min={0} step={500} required className="h-9" />
+      <Field label="Vehicle">
+        <Select name="vehicle" defaultValue={type?.vehicle ?? "car"} className="h-9">
+          <option value="motorcycle">Motorcycle</option>
+          <option value="car">Car</option>
+        </Select>
       </Field>
       <Field label="Order in the list">
         <Input type="number" name="sortOrder" defaultValue={type?.sortOrder ?? 0} min={0} max={999} className="h-9" />

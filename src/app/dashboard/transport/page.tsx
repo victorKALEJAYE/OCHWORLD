@@ -98,12 +98,12 @@ export default async function TransportPage() {
       )}
 
       {isAdmin && types && (
-        <DashboardSection title={`Vehicle types (${types.length})`}>
+        <DashboardSection title={`Ride options (${types.length})`}>
           <div className="space-y-4">
             {types.map((t) => (
               <details key={t.id} className="rounded-lg border bg-background p-4 shadow-card">
                 <summary className="cursor-pointer font-semibold">
-                  {t.name} · up to {t.seats} · {t.priceNaira === 0 ? "Free" : formatNaira(t.priceNaira)}{" "}
+                  {t.name} · {t.vehicle === "motorcycle" ? "Motorcycle" : "Car"} · up to {t.seats} · included in the inspection fee{" "}
                   <Badge variant={t.isActive ? "success" : "neutral"}>{t.isActive ? "On offer" : "Off"}</Badge>
                 </summary>
                 <div className="mt-4">
@@ -111,10 +111,7 @@ export default async function TransportPage() {
                 </div>
               </details>
             ))}
-            <div className="rounded-lg border bg-background p-4 shadow-card sm:p-6">
-              <h3 className="mb-3 font-semibold">Add a vehicle type</h3>
-              <TransportTypeForm />
-            </div>
+            {/* Owner, 18 Dec 2026: only Regular and Comfort for now, so no "add" form. */}
           </div>
         </DashboardSection>
       )}
