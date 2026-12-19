@@ -62,7 +62,7 @@ function UnreadBadge({ count }: { count: number }) {
   return (
     <span
       aria-hidden="true"
-      className="absolute -right-1 -top-1 grid min-w-5 place-items-center rounded-full bg-destructive px-1 text-[0.65rem] font-bold leading-5 text-destructive-foreground ring-2 ring-background"
+      className="absolute -right-2 -top-2 grid min-w-[1.1rem] place-items-center rounded-full bg-destructive px-1 text-[0.6rem] font-bold leading-[1.1rem] text-destructive-foreground ring-2 ring-background"
     >
       {count > 99 ? "99+" : count}
     </span>
@@ -126,7 +126,7 @@ export function AccountMenu({ account, unread = 0, className }: { account: Heade
         ref={panelRef}
         id={panelId}
         hidden={!open}
-        className="absolute right-0 top-full z-50 mt-3 max-h-[calc(100dvh-8rem)] w-72 max-w-[calc(100vw-2rem)] overflow-y-auto rounded-xl border glass text-foreground shadow-elevated"
+        className="absolute right-0 top-full z-50 mt-3 max-h-[calc(100dvh-8rem)] w-72 max-w-[calc(100vw-2rem)] overflow-y-auto rounded-xl border bg-card text-foreground shadow-elevated ring-1 ring-black/5"
       >
         <AccountMenuContent account={account} unread={unread} />
       </div>

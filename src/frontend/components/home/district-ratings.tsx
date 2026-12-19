@@ -4,7 +4,6 @@ import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { ChevronRight, MapPin } from "lucide-react";
-import { ScoreBadge } from "@/frontend/components/explore/score-badge";
 import { RATING_CATEGORIES } from "@/shared/explore/constants";
 import type { HomeDistrict } from "@/backend/explore/queries";
 import { pluralize } from "@/shared/format";
@@ -78,24 +77,23 @@ export function DistrictRatingsStrip({ districts }: { districts: HomeDistrict[] 
             })}
           </ul>
 
+          {/* Owner, 19 Dec 2026: condensed; an unrated district shows no score box or "not rated" note. */}
           <div className="rounded-2xl border p-4 sm:p-6">
             <div className="flex items-start justify-between gap-4">
               <div className="min-w-0">
                 {current.phase && <span className="pill">{current.phase}</span>}
                 <h3 className="mt-2 font-display text-xl font-extrabold sm:text-2xl">{current.name}</h3>
-                {current.summary && <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">{current.summary}</p>}
+                {current.summary && <p className="mt-1 line-clamp-1 text-sm text-muted-foreground sm:line-clamp-2">{current.summary}</p>}
               </div>
-              <div className="shrink-0 text-right">
-                <p className="text-xs text-muted-foreground">Overall score</p>
-                {current.score !== null ? (
+              {current.score !== null && (
+                <div className="shrink-0 text-right">
+                  <p className="text-xs text-muted-foreground">Overall score</p>
                   <p className="font-display text-3xl font-extrabold text-primary-ink sm:text-4xl">{current.score.toFixed(1)}</p>
-                ) : (
-                  <ScoreBadge score={null} />
-                )}
-              </div>
+                </div>
+              )}
             </div>
 
-            {scored.length > 0 ? (
+            {scored.length > 0 && (
               <dl className="mt-5 grid gap-x-6 gap-y-4 sm:grid-cols-2">
                 {scored.map(({ value, label }) => {
                   const score = current.ratings[value]!.score;
@@ -112,13 +110,9 @@ export function DistrictRatingsStrip({ districts }: { districts: HomeDistrict[] 
                   );
                 })}
               </dl>
-            ) : (
-              <p className="mt-5 rounded-xl bg-muted px-4 py-3 text-sm text-muted-foreground">
-                The OCHWORLD team hasn&apos;t rated {current.name} yet. See what it&apos;s like on its area page.
-              </p>
             )}
 
-            <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t pt-4">
+            <div className={cn("flex flex-wrap items-center justify-between gap-3", scored.length > 0 ? "mt-5 border-t pt-4" : "mt-3")}>
               <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
                 <MapPin className="size-4 text-primary-ink" aria-hidden="true" /> {pluralize(current.listingCount, "home")} listed
               </p>

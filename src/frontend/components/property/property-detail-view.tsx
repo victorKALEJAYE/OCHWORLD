@@ -14,7 +14,7 @@ import type { TitleDocument } from "@/shared/properties/constants";
 import type { InspectionType } from "@/shared/inspections/types";
 import type { TransportType } from "@/shared/transport";
 import type { DistrictRatings } from "@/backend/explore/queries";
-import { formatListedDate, formatNaira, formatPrice } from "@/shared/format";
+import { formatListedDate, formatNaira } from "@/shared/format";
 import { propertiesHref } from "@/shared/properties/filters";
 import type { PropertyCardData, PropertyDetail } from "@/shared/properties/types";
 import type { Viewer } from "@/backend/auth/viewer";
@@ -255,7 +255,7 @@ export function PropertyDetailView({ property, similar, viewer, saved, ratings =
         </div>
 
         {inspection && inspection.types.length > 0 && (
-          <MobileContactBar price={formatPrice(property.price, property.rentPeriod)} href={`/properties/${property.slug}/inspect`} watchId="inspection" />
+          <MobileContactBar price={`${formatNaira(property.price)}${period ?? ""}`} href={`/properties/${property.slug}/inspect`} watchId="inspection" />
         )}
 
         {similar.length > 0 && (

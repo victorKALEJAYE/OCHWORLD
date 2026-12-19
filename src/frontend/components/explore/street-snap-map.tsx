@@ -27,6 +27,10 @@ import { cn } from "@/shared/utils";
 
 /** Abuja and its satellite towns, with room around them (west, south, east, north). */
 const MAX_BOUNDS: LngLatBoundsLike = [6.75, 8.5, 7.9, 9.55];
+/** The whole Federal Capital Territory, for "Show all of Abuja" (owner, 19 Dec 2026: zoom out to see the Abuja map). */
+const FCT_BOUNDS: LngLatBoundsLike = [6.75, 8.4, 7.65, 9.35];
+/** How far the map may be dragged and zoomed out: Abuja and the states around it. */
+const PAN_BOUNDS: LngLatBoundsLike = [5.6, 7.6, 9.0, 10.4];
 const LOAD_TIMEOUT_MS = 15000;
 const MAP_LABEL = "SnapMap: street map of Abuja areas. Drag to move, pinch or use the buttons to zoom.";
 /** From this zoom every area shows its photo and name, not just the busy ones. */
@@ -197,9 +201,9 @@ export function StreetSnapMap({ areas, landmarks, saved, onFail }: Props) {
           ...(startBounds && isPhone()
             ? { center: centreOf(startBounds), zoom: PHONE_START_ZOOM }
             : { bounds: startBounds ?? undefined, fitBoundsOptions: { padding: fitPadding(70), maxZoom: 13 } }),
-          minZoom: 9,
+          minZoom: 7,
           maxZoom: 17.5,
-          maxBounds: MAX_BOUNDS,
+          maxBounds: PAN_BOUNDS,
           renderWorldCopies: false,
           dragRotate: false,
           pitchWithRotate: false,
@@ -559,11 +563,11 @@ export function StreetSnapMap({ areas, landmarks, saved, onFail }: Props) {
     );
   }
 
+  /** Zoom out to the whole of Abuja (the FCT), on phones too. */
   function resetView() {
     const map = mapRef.current;
-    if (!map || !startBounds) return;
-    if (isPhone()) map.flyTo({ center: centreOf(startBounds), zoom: PHONE_START_ZOOM, duration: 700 });
-    else map.fitBounds(startBounds, { padding: fitPadding(70), maxZoom: 13, duration: 700 });
+    if (!map) return;
+    map.fitBounds(FCT_BOUNDS, { padding: fitPadding(30), duration: 800 });
   }
 
   const cards =
@@ -787,7 +791,7 @@ export function StreetSnapMap({ areas, landmarks, saved, onFail }: Props) {
         <button type="button" onClick={() => mapRef.current?.zoomOut()} aria-label="Zoom out" className="grid size-11 place-items-center border-t border-white/10 hover:bg-white/10">
           <Minus className="size-4" aria-hidden="true" />
         </button>
-        <button type="button" onClick={resetView} aria-label="Back to the starting view" title="Whole city" className="grid size-11 place-items-center border-t border-white/10 hover:bg-white/10">
+        <button type="button" onClick={resetView} aria-label="Show all of Abuja" title="Show all of Abuja" className="grid size-11 place-items-center border-t border-white/10 hover:bg-white/10">
           <Maximize2 className="size-4" aria-hidden="true" />
         </button>
       </div>

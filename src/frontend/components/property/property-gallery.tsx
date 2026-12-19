@@ -2,6 +2,7 @@ import Image from "next/image";
 import { Building2 } from "lucide-react";
 import type { PropertyImage } from "@/shared/properties/types";
 import { cardUrlFor } from "@/shared/media";
+import { MobileGallery } from "@/frontend/components/property/mobile-gallery";
 
 /**
  * One wide photo and up to three smaller ones below (phones: swipe through all). With no photos, a neutral
@@ -44,38 +45,5 @@ export function PropertyGallery({ images, title }: { images: PropertyImage[]; ti
         )}
       </div>
     </>
-  );
-}
-
-/**
- * Phones: every photo, full width, swiped sideways one at a time (edge to
- * edge, like property apps), with a photo count.
- */
-function MobileGallery({ images, title }: { images: PropertyImage[]; title: string }) {
-  return (
-    <div className="relative overflow-hidden rounded-xl md:hidden">
-      <ul
-        className="flex snap-x snap-mandatory overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-        aria-label={`${images.length} photos of ${title}`}
-      >
-        {images.map((img, i) => (
-          <li key={img.url} className="relative aspect-[4/3] w-full shrink-0 snap-center bg-muted">
-            <Image
-              src={img.url}
-              alt={img.alt || (i === 0 ? title : `${title}, photo ${i + 1}`)}
-              fill
-              priority={i === 0}
-              sizes="100vw"
-              className="object-cover"
-            />
-          </li>
-        ))}
-      </ul>
-      {images.length > 1 && (
-        <span className="pointer-events-none absolute bottom-3 right-3 rounded-full bg-black/70 px-2.5 py-1 text-xs font-medium text-white">
-          {images.length} photos · swipe
-        </span>
-      )}
-    </div>
   );
 }

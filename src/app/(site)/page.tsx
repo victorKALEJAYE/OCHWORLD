@@ -61,7 +61,10 @@ export default async function HomePage() {
         <HomesForRent />
       </Suspense>
       <DistrictRatingsStrip districts={homeDistricts} />
-      <PremiumPartners partners={partners} />
+      {/* Owner, 19 Dec 2026: no Premium Partners on phones. */}
+      <div className="hidden sm:block">
+        <PremiumPartners partners={partners} />
+      </div>
       <ClosingCards />
     </main>
   );
