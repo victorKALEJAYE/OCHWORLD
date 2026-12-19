@@ -85,7 +85,7 @@ export function FeaturedPropertiesSkeleton() {
 
 function FeaturedShell({ children }: { children: React.ReactNode }) {
   return (
-    <HomeSection eyebrow="Handpicked residences" title="Featured Properties" href="/properties" linkLabel="View all listings">
+    <HomeSection eyebrow="In the spotlight" title="Featured Properties" href="/properties" linkLabel="View all listings">
       {children}
     </HomeSection>
   );

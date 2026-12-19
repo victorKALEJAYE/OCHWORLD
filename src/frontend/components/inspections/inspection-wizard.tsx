@@ -214,8 +214,7 @@ export function InspectionWizard({ property, types, initialMode = "physical", tr
                 <p className="text-xs text-muted-foreground">
                   {virtual
                     ? `A live video call with an OCHWORLD property assistant, about ${type.durationMinutes} minutes.`
-                    : `Visit with an OCHWORLD property assistant${hasRides ? ", your ride there included" : ""}.`}{" "}
-                  <span className="font-semibold text-foreground">{feeText(type.price)}</span>
+                    : `Visit with an OCHWORLD property assistant${hasRides ? ", your ride there included" : ""}.`}
                 </p>
               )}
             </fieldset>
@@ -240,6 +239,18 @@ export function InspectionWizard({ property, types, initialMode = "physical", tr
                 onClick={() => setSheet("ride")}
                 error={errors.pickup && !rideReady ? "Add where we pick you up" : undefined}
               />
+            )}
+            {/* Owner, 19 Dec 2026: the fee appears once the time and ride are chosen, for the chosen type. */}
+            {type && (
+              <div className="flex items-center justify-between rounded-2xl border border-dashed px-4 py-3" aria-live="polite">
+                <span className="text-sm text-muted-foreground">
+                  {virtual ? "Virtual" : "Physical"} inspection fee
+                  {!virtual && hasRides && ready ? " · ride included" : ""}
+                </span>
+                <span className={ready ? "font-display text-lg font-bold" : "text-xs text-muted-foreground"}>
+                  {ready ? feeText(type.price) : virtual || !hasRides ? "Shown after you pick a time" : "Shown after you choose your ride"}
+                </span>
+              </div>
             )}
             <label className="relative block rounded-2xl border bg-background px-4 pb-3 pt-2.5 focus-within:border-foreground">
               <span className="block text-xs text-muted-foreground">Note (optional)</span>

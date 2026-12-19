@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Building2, CalendarCheck, Heart, Inbox, LayoutDashboard, LogOut, MessageSquare, Plus, Scale, Settings, UserCog } from "lucide-react";
+import { Bell, Building2, CalendarCheck, Heart, Inbox, LayoutDashboard, LogOut, MessageSquare, Plus, Scale, Settings, UserCog } from "lucide-react";
 import type { HeaderAccount } from "@/backend/auth/account";
 import { cn } from "@/shared/utils";
 
@@ -56,11 +56,27 @@ export function AccountAvatar({ initials, className }: { initials: string; class
   );
 }
 
+/** Red count on the account button when there are unread notices (owner, 19 Dec 2026: the bell is gone). */
+function UnreadBadge({ count }: { count: number }) {
+  if (count <= 0) return null;
+  return (
+    <span
+      aria-hidden="true"
+      className="absolute -right-1 -top-1 grid min-w-5 place-items-center rounded-full bg-destructive px-1 text-[0.65rem] font-bold leading-5 text-destructive-foreground ring-2 ring-background"
+    >
+      {count > 99 ? "99+" : count}
+    </span>
+  );
+}
+
 /**
- * Avatar button + dropdown with the user's links and sign out.
- * Closes on outside click, Escape and navigation; focus returns to the button.
+ * Avatar button + dropdown with the user's links and sign out, on every
+ * screen size. Owner, 19 Dec 2026: notifications live here (the header bell
+ * was removed); unread notices show as a red count on the avatar and on the
+ * Notifications row. Closes on outside click, Escape and navigation; focus
+ * returns to the button.
  */
-export function AccountMenu({ account, className }: { account: HeaderAccount; className?: string }) {
+export function AccountMenu({ account, unread = 0, className }: { account: HeaderAccount; unread?: number; className?: string }) {
   const [open, setOpen] = React.useState(false);
   const pathname = usePathname();
   const buttonRef = React.useRef<HTMLButtonElement>(null);
@@ -96,27 +112,30 @@ export function AccountMenu({ account, className }: { account: HeaderAccount; cl
         type="button"
         aria-expanded={open}
         aria-controls={panelId}
-        aria-label={`Account menu for ${account.name}`}
+        aria-label={`Account menu for ${account.name}${unread ? `, ${unread} unread notification${unread === 1 ? "" : "s"}` : ""}`}
         onClick={() => setOpen((v) => !v)}
         className="rounded-full outline-none ring-offset-2 ring-offset-background transition-shadow focus-visible:ring-2 focus-visible:ring-primary aria-expanded:ring-2 aria-expanded:ring-primary"
       >
-        <AccountAvatar initials={account.initials} />
+        <span className="relative block">
+          <AccountAvatar initials={account.initials} />
+          <UnreadBadge count={unread} />
+        </span>
       </button>
 
       <div
         ref={panelRef}
         id={panelId}
         hidden={!open}
-        className="absolute right-0 top-full z-50 mt-3 w-72 overflow-hidden rounded-xl border glass text-foreground shadow-elevated"
+        className="absolute right-0 top-full z-50 mt-3 max-h-[calc(100dvh-8rem)] w-72 max-w-[calc(100vw-2rem)] overflow-y-auto rounded-xl border glass text-foreground shadow-elevated"
       >
-        <AccountMenuContent account={account} />
+        <AccountMenuContent account={account} unread={unread} />
       </div>
     </div>
   );
 }
 
 /** Name, grouped links and sign out. Used inside the dropdown and the mobile menu. */
-export function AccountMenuContent({ account }: { account: HeaderAccount }) {
+export function AccountMenuContent({ account, unread = 0 }: { account: HeaderAccount; unread?: number }) {
   return (
     <div>
       <div className="flex items-center gap-3 border-b p-4">
@@ -125,6 +144,18 @@ export function AccountMenuContent({ account }: { account: HeaderAccount }) {
           <p className="truncate text-sm font-semibold">{account.name}</p>
           {account.email && <p className="truncate text-xs text-muted-foreground">{account.email}</p>}
         </div>
+      </div>
+      <div className="border-b py-2">
+        <Link href="/dashboard/notifications" className="flex items-center gap-3 px-4 py-2.5 text-[0.95rem] font-semibold transition-colors hover:bg-muted">
+          <Bell className="size-[1.1rem] text-primary-ink" aria-hidden="true" />
+          Notifications
+          {unread > 0 && (
+            <span className="ml-auto rounded-full bg-destructive px-2 text-xs font-bold leading-5 text-destructive-foreground">
+              {unread > 99 ? "99+" : unread}
+              <span className="sr-only"> unread</span>
+            </span>
+          )}
+        </Link>
       </div>
       {accountMenuGroups(account).map((group, i) => (
         <div key={i} className="border-b py-2">

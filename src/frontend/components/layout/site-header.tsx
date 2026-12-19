@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { Bell, Home, ShieldCheck, UserRound } from "lucide-react";
+import { Home, ShieldCheck, UserRound } from "lucide-react";
 import { Logo } from "@/frontend/components/brand/logo";
 import { AccountMenu } from "@/frontend/components/layout/account-menu";
 import { HeaderSearch } from "@/frontend/components/search/header-search";
@@ -65,30 +65,17 @@ export function SiteHeaderView({
         <HeaderSearch className="hidden flex-1 lg:flex" id="header-q" />
 
         <div className="ml-auto flex shrink-0 items-center gap-2 lg:gap-4">
-          {account && (
-            <Link
-              href="/dashboard/notifications"
-              aria-label={unread ? `Notifications, ${unread} unread` : "Notifications"}
-              className="relative grid size-10 place-items-center rounded-full border bg-card transition-colors hover:border-primary"
-            >
-              <Bell className="size-5 text-primary-ink" aria-hidden="true" />
-              {unread > 0 && (
-                <span className="absolute -right-1 -top-1 grid min-w-5 place-items-center rounded-full bg-destructive px-1 text-[0.65rem] font-bold leading-5 text-destructive-foreground">
-                  {unread > 99 ? "99+" : unread}
-                </span>
-              )}
-            </Link>
-          )}
+          {/* Owner, 19 Dec 2026: the account button replaces the bell on every screen; notices are inside it. */}
           {account ? (
-            <div className="hidden lg:block">
-              <AccountMenu account={account} />
-            </div>
+            <AccountMenu account={account} unread={unread} />
           ) : (
             <Link
               href="/sign-in"
-              className="hidden items-center gap-2 text-sm font-semibold hover:text-primary-ink lg:inline-flex"
+              aria-label="Account: sign in"
+              className="grid size-10 place-items-center rounded-full border bg-card text-sm font-semibold transition-colors hover:border-primary hover:text-primary-ink lg:inline-flex lg:size-auto lg:items-center lg:gap-2 lg:rounded-none lg:border-0 lg:bg-transparent"
             >
-              <UserRound className="size-5" aria-hidden="true" /> Account
+              <UserRound className="size-5 text-primary-ink lg:text-foreground" aria-hidden="true" />
+              <span className="hidden lg:inline">Account</span>
             </Link>
           )}
           <Link

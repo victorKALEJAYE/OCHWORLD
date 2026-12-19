@@ -3,11 +3,9 @@ import { Building2, CalendarCheck, Car, ChevronRight, CircleCheck, Coffee, Dropl
 import { ScoreBadge } from "@/frontend/components/explore/score-badge";
 import { MobilePageBar } from "@/frontend/components/layout/mobile-page-bar";
 import { buttonVariants } from "@/frontend/components/ui/button";
-import { EnquiryForm } from "@/frontend/components/property/enquiry-form";
 import { featureIcon } from "@/frontend/components/property/feature-icon";
 import { FavouriteButton } from "@/frontend/components/property/favourite-button";
 import { MobileContactBar } from "@/frontend/components/property/mobile-contact-bar";
-import { OrganizationCard } from "@/frontend/components/property/organization-card";
 import { PropertyFacts } from "@/frontend/components/property/property-facts";
 import { PropertyGallery } from "@/frontend/components/property/property-gallery";
 import { PropertyGrid } from "@/frontend/components/property/property-grid";
@@ -81,7 +79,6 @@ export function PropertyDetailView({ property, similar, viewer, saved, ratings =
   const kind: Kind = property.listingType === "sale" ? "sale" : property.rentPeriod === "day" ? "shortlet" : "rent";
   const copy = COPY[kind];
   const location = [property.address, property.district, "Abuja"].filter(Boolean).join(", ");
-  const contactLabel = property.organization.type === "landlord" ? "Contact landlord" : "Contact agent";
   const period = property.rentPeriod ? { year: "/yr", month: "/mo", day: "/night" }[property.rentPeriod] : null;
   // Still being built (the agency's own figure); finished homes show nothing.
   const building = property.completionPercent !== undefined && property.completionPercent < 100;
@@ -212,14 +209,15 @@ export function PropertyDetailView({ property, similar, viewer, saved, ratings =
             {inspection && inspection.types.length > 0 && (
               <div id="inspection" className="panel scroll-mt-20 space-y-4 p-5 sm:p-6 lg:scroll-mt-48">
                 {(() => {
-                  const fee = Math.min(...inspection.types.map((t) => t.price));
                   const rides = inspection.transportTypes.some((t) => t.isActive);
+                  // Owner, 19 Dec 2026: no price here; the booking form shows the fee once the type, time and ride are chosen.
                   return (
                     <>
                       <div>
-                        <h2 className="text-sm font-semibold">{kind === "sale" ? "Schedule an inspection" : "Request a viewing"}</h2>
-                        <p className="font-display text-3xl font-extrabold">{fee === 0 ? "Free" : formatNaira(fee)}</p>
-                        <p className="text-xs text-muted-foreground">Inspection fee, set by OCHWORLD{rides ? ". Your ride there is included." : "."}</p>
+                        <h2 className="font-display text-xl font-bold">{kind === "sale" ? "Schedule an inspection" : "Request a viewing"}</h2>
+                        <p className="text-xs text-muted-foreground">
+                          Choose physical or virtual.{rides ? " Your ride to a physical inspection is included." : ""} You&apos;ll see the fee before you book.
+                        </p>
                       </div>
                       <div className="grid grid-cols-2 divide-x overflow-hidden rounded-2xl border">
                         {inspection.types.map((t) => (
@@ -248,27 +246,17 @@ export function PropertyDetailView({ property, similar, viewer, saved, ratings =
               </div>
             )}
 
-            <div id="contact" className="panel scroll-mt-20 space-y-5 p-5 sm:p-6 lg:scroll-mt-48">
-              <h2 className="text-lg font-bold">{copy.contactTitle}</h2>
-              <OrganizationCard organization={property.organization} />
-              <div className="border-t pt-5">
-                <EnquiryForm
-                  propertyId={property.id}
-                  propertyTitle={property.title}
-                  defaultName={viewer?.name}
-                  defaultEmail={viewer?.email}
-                />
-              </div>
-            </div>
-
+            {/* Owner, 19 Dec 2026: the agent contact card and enquiry form were removed; booking an inspection is the way in. */}
             <FavouriteButton propertyId={property.id} initialFavourite={saved} variant="full" />
             {!viewer && (
-              <p className="text-center text-xs text-muted-foreground">Sign in to keep favourites and track your enquiries.</p>
+              <p className="text-center text-xs text-muted-foreground">Sign in to keep favourites and track your inspections.</p>
             )}
           </aside>
         </div>
 
-        <MobileContactBar price={formatPrice(property.price, property.rentPeriod)} targetId="contact" label={contactLabel} />
+        {inspection && inspection.types.length > 0 && (
+          <MobileContactBar price={formatPrice(property.price, property.rentPeriod)} href={`/properties/${property.slug}/inspect`} watchId="inspection" />
+        )}
 
         {similar.length > 0 && (
           <section className="mt-10 sm:mt-14">
