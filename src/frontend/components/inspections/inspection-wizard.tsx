@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, CalendarDays, CalendarCheck, Car, Check, Clock, Loader2, MapPin, Pencil, ShieldCheck, Video } from "lucide-react";
+import { ArrowLeft, ArrowRight, CalendarDays, CalendarCheck, Car, Check, Clock, Loader2, MapPin, Pencil, PersonStanding, ShieldCheck, Video } from "lucide-react";
 import { BookingSteps } from "@/frontend/components/inspections/booking-steps";
 import { RideArt } from "@/frontend/components/inspections/ride-art";
 import { DayPicker, TimePicker } from "@/frontend/components/inspections/slot-picker";
@@ -418,59 +418,56 @@ export function InspectionWizard({ property, types, initialMode = "physical", tr
         <PickerSheet
           open={sheet === "ride"}
           onClose={() => setSheet(null)}
-          title="Choose your ride"
+          title="Select inspection ride"
           hint="Included in your inspection fee."
           footer={
-            <div className="space-y-2">
-              <Button type="button" size="lg" className="w-full" onClick={rideDone}>
-                Done
-              </Button>
-              <button
-                type="button"
-                onClick={() => setRide(ride === "own" ? rides[0]?.id : "own")}
-                className="w-full text-center text-sm font-semibold text-muted-foreground underline-offset-2 hover:underline"
-              >
-                {ride === "own" ? "I'd like a ride after all" : "I'll make my own way"}
-              </button>
-            </div>
+            <Button type="button" size="lg" className="w-full rounded-full bg-success text-success-foreground hover:bg-success/90" onClick={rideDone}>
+              {ride === "own" ? "Own transport · Continue" : vehicle ? `Select ${vehicle.name} · Continue` : "Continue"}
+            </Button>
           }
         >
+          {/* Owner's mockup, 21 Dec 2026: the trip on top, then one row per ride. No prices or arrival times:
+              rides are included in the fee and we don't track drivers. */}
           <div className="space-y-4">
-            <div className="grid grid-cols-2 gap-3">
+            <RideRoute
+              own={ride === "own"}
+              from={area?.name}
+              to={property.districtName}
+              minutes={ride === "own" ? null : (area?.minutes ?? null)}
+              estimated={area?.estimated ?? true}
+              when={startsAt ? `${day ? formatInspectionDay(day) : formatInspectionDate(startsAt)} · ${formatInspectionTime(startsAt)}` : undefined}
+            />
+
+            <ul className="space-y-3" aria-label="Rides">
               {rides.map((r) => {
                 const selected = r.id === ride;
                 return (
-                  <button
-                    key={r.id}
-                    type="button"
-                    aria-pressed={selected}
-                    onClick={() => setRide(r.id)}
-                    className={cn(
-                      "relative flex flex-col rounded-2xl border-2 bg-background p-3 text-left transition-colors",
-                      selected ? "border-foreground bg-primary/10" : "border-border hover:border-primary"
-                    )}
-                  >
-                    {selected && (
-                      <span className="absolute right-2 top-2 grid size-5 place-items-center rounded-full bg-foreground text-background">
-                        <Check className="size-3.5" aria-hidden="true" />
-                      </span>
-                    )}
-                    <span aria-hidden="true">
-                      <RideArt vehicle={r.vehicle} className="mx-auto max-w-[7.5rem]" />
-                    </span>
-                    <span className="mt-2 font-semibold">{r.name}</span>
-                    <span className="text-xs text-muted-foreground">{r.description ?? (r.vehicle === "motorcycle" ? "Motorcycle, 1 person" : "Car")}</span>
-                  </button>
+                  <li key={r.id}>
+                    <RideRow
+                      selected={selected}
+                      onSelect={() => setRide(r.id)}
+                      icon={<RideArt vehicle={r.vehicle} className="w-10" />}
+                      title={r.name}
+                      detail={r.description ?? (r.vehicle === "motorcycle" ? "Motorcycle · 1 person" : `Car · up to ${r.seats} people`)}
+                      price="Included"
+                    />
+                  </li>
                 );
               })}
-            </div>
+              <li>
+                <RideRow
+                  selected={ride === "own"}
+                  onSelect={() => setRide("own")}
+                  icon={<PersonStanding className="size-6 text-primary-ink" aria-hidden="true" />}
+                  title="Own transport"
+                  detail="Meet our assistant at the gate"
+                />
+              </li>
+            </ul>
 
-            {ride === "own" ? (
-              <p className="rounded-xl bg-muted px-3 py-2 text-sm text-muted-foreground">
-                You&apos;ll make your own way and meet the OCHWORLD property assistant at the gate.
-              </p>
-            ) : (
-              <>
+            {ride !== "own" && (
+              <div className="space-y-3 rounded-2xl border bg-card p-4">
+                <p className="font-semibold">Where should we pick you up?</p>
                 {vehicle && vehicle.seats > 1 && (
                   <div className="flex items-center justify-between gap-3">
                     <label htmlFor="wiz-riders" className="text-sm font-semibold">
@@ -506,13 +503,8 @@ export function InspectionWizard({ property, types, initialMode = "physical", tr
                     />
                   </Field>
                 </div>
-                {area?.minutes != null && (
-                  <p className="text-xs text-muted-foreground">
-                    Usual trip: about {Math.max(5, Math.round(area.minutes / 5) * 5)} minutes{area.estimated ? " (estimate)" : ""}. We pick you up about 45 minutes before
-                    your time.
-                  </p>
-                )}
-              </>
+                <p className="text-xs text-muted-foreground">We pick you up about 45 minutes before your time.</p>
+              </div>
             )}
           </div>
         </PickerSheet>
@@ -595,5 +587,84 @@ function SummaryRow({ label, value, detail, onChange }: { label: string; value: 
         Change <span className="sr-only">{label.toLowerCase()}</span>
       </button>
     </div>
+  );
+}
+
+/**
+ * The trip at the top of the ride chooser (owner's mockup, 21 Dec 2026): a
+ * drawn route over a dotted map pattern, the pickup and the listing's area,
+ * the usual drive time and the inspection time. A drawing, not a real map.
+ */
+function RideRoute({ own, from, to, minutes, estimated, when }: { own: boolean; from?: string; to: string; minutes: number | null; estimated: boolean; when?: string }) {
+  const mins = minutes != null ? `${estimated ? "about " : ""}${Math.max(5, Math.round(minutes / 5) * 5)} mins` : undefined;
+  return (
+    <div className="relative overflow-hidden rounded-3xl bg-muted [background-image:radial-gradient(hsl(var(--foreground)/0.12)_1px,transparent_1px)] [background-size:14px_14px]">
+      {when && (
+        <span className="absolute right-3 top-3 z-10 rounded-full bg-background px-3 py-1 text-xs font-semibold shadow-sm">{when}</span>
+      )}
+      <svg viewBox="0 0 300 110" className="h-28 w-full" aria-hidden="true" preserveAspectRatio="none">
+        <path d="M30 120 C 110 105, 150 40, 262 30" fill="none" className="stroke-success" strokeWidth="5" strokeLinecap="round" />
+        <circle cx="262" cy="30" r="8" className="fill-foreground" />
+      </svg>
+      <div className="relative -mt-6 mx-3 mb-3 space-y-2 rounded-2xl bg-background p-3 shadow-card">
+        <p className="flex items-center gap-2.5 text-sm font-semibold">
+          <span className="size-3 shrink-0 rounded-full bg-success" aria-hidden="true" />
+          <span className="sr-only">From: </span>
+          {own ? (
+            <span className="font-normal text-muted-foreground">Your own way</span>
+          ) : (
+            (from ?? <span className="font-normal text-muted-foreground">Choose where we pick you up</span>)
+          )}
+        </p>
+        <p className="flex items-center gap-2.5 text-sm font-semibold">
+          <span className="size-3 shrink-0 rounded-sm bg-foreground" aria-hidden="true" />
+          <span className="sr-only">To: </span>
+          {to}, Abuja{mins ? <span className="font-normal text-muted-foreground"> · {mins}</span> : null}
+        </p>
+      </div>
+    </div>
+  );
+}
+
+/** One ride option, as a full-width row: icon, name, detail, and "Included" on the right. */
+function RideRow({
+  selected,
+  onSelect,
+  icon,
+  title,
+  detail,
+  price,
+}: {
+  selected: boolean;
+  onSelect: () => void;
+  icon: React.ReactNode;
+  title: string;
+  detail: string;
+  price?: string;
+}) {
+  return (
+    <button
+      type="button"
+      aria-pressed={selected}
+      onClick={onSelect}
+      className={cn(
+        "flex w-full items-center gap-3 rounded-3xl border-2 p-3 text-left transition-colors",
+        selected ? "border-success bg-success/10" : "border-border bg-card hover:border-success/50"
+      )}
+    >
+      <span className={cn("grid size-14 shrink-0 place-items-center rounded-2xl", selected ? "bg-success/20" : "bg-background")}>{icon}</span>
+      <span className="min-w-0 flex-1">
+        <span className="flex items-center gap-2 font-semibold">
+          {title}
+          {selected && (
+            <span className="grid size-5 place-items-center rounded-full bg-success text-success-foreground">
+              <Check className="size-3.5" aria-hidden="true" />
+            </span>
+          )}
+        </span>
+        <span className="block truncate text-sm text-muted-foreground">{detail}</span>
+      </span>
+      {price && <span className="shrink-0 text-sm font-bold text-success">{price}</span>}
+    </button>
   );
 }
