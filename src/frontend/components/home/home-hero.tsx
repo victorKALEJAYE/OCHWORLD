@@ -15,10 +15,11 @@ import { titleCheckHref } from "@/shared/config/site";
 export function HomeHero(_props: { underTwoMillion: number | null }) {
   // Owner, 21 Dec 2026: one message per picture, changing with it.
   const captions = [
-    // Owner, 21 Dec 2026 (later): the "From Maitama to Kubwa" line was removed.
-    { title: "Rent & Acquire Properties in Abuja Without Stress" },
+    // Owner, 21 Dec 2026 (latest wording): gold start, white rest.
+    { title: "Buy. Rent. Invest. Find Your Place in Abuja Without Stress.", accent: "Buy. Rent. Invest." },
     {
-      title: "Our Property Lawyers Review Your Agreement Before You Sign",
+      title: "Legal Support for Every Step of Your Property Journey",
+      accent: "Legal Support",
       text: "For added peace of mind.",
     },
   ];

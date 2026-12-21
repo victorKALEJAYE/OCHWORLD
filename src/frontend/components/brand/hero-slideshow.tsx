@@ -5,8 +5,12 @@ import Image from "next/image";
 import { cn } from "@/shared/utils";
 
 export type HeroSlide = { src: string; alt: string; position?: string };
-/** Words shown with a picture (owner, 21 Dec 2026). The first title is the page's h1. */
-export type HeroCaption = { title: string; text?: string };
+/**
+ * Words shown with a picture (owner, 21 Dec 2026). The first title is the
+ * page's h1. `accent`, the start of the title, is shown in gold on its own line
+ * and the rest in white (owner: "mix white and gold").
+ */
+export type HeroCaption = { title: string; accent?: string; text?: string };
 
 /** Time each picture stays before fading to the next. */
 const SLIDE_MS = 6000;
@@ -70,10 +74,20 @@ export function HeroSlideshow({
                 )}
               >
                 <Title className="max-w-[22ch] text-balance font-display text-[1.45rem] font-extrabold leading-[1.15] tracking-tight drop-shadow-[0_2px_8px_rgba(0,0,0,0.45)] sm:max-w-2xl sm:text-4xl lg:text-[2.75rem]">
-                  {c.title}
+                  {c.accent && c.title.startsWith(c.accent) ? (
+                    <>
+                      <span className="block text-brand-gold">{c.accent}</span>{" "}
+                      {c.title.slice(c.accent.length).trim()}
+                    </>
+                  ) : (
+                    c.title
+                  )}
                 </Title>
                 {c.text && (
-                  <p className="mt-2 text-xs font-bold uppercase tracking-[0.14em] text-brand-gold sm:text-sm">{c.text}</p>
+                  <p className="mt-3 inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.16em] text-brand-gold sm:text-sm">
+                    <span className="h-px w-6 bg-brand-gold" aria-hidden="true" />
+                    {c.text}
+                  </p>
                 )}
               </div>
             );
