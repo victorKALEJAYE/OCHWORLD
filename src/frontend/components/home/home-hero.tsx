@@ -5,7 +5,6 @@ import { MediaBackground } from "@/frontend/components/brand/media-background";
 import { PriceOptions } from "@/frontend/components/search/price-options";
 import { heroPhoto, heroSlides, heroVideo } from "@/shared/config/photos";
 import { titleCheckHref } from "@/shared/config/site";
-import { pluralize } from "@/shared/format";
 
 /**
  * Hero from the owner's 15 Dec 2026 design: one wide photo banner with the
@@ -13,13 +12,11 @@ import { pluralize } from "@/shared/format";
  * GET form to /properties, so it works without JavaScript. Phones keep the
  * header search and a "Browse Listings" button.
  */
-export function HomeHero({ underTwoMillion }: { underTwoMillion: number | null }) {
+export function HomeHero(_props: { underTwoMillion: number | null }) {
   // Owner, 21 Dec 2026: one message per picture, changing with it.
   const captions = [
-    {
-      title: "Rent & Acquire Properties in Abuja Without Stress",
-      text: `From Maitama to Kubwa, with clear naira prices${underTwoMillion ? ` (${pluralize(underTwoMillion, "home")} under ₦2M)` : ""}.`,
-    },
+    // Owner, 21 Dec 2026 (later): the "From Maitama to Kubwa" line was removed.
+    { title: "Rent & Acquire Properties in Abuja Without Stress" },
     {
       title: "Our Property Lawyers Review Your Agreement Before You Sign",
       text: "For added peace of mind.",
@@ -36,7 +33,7 @@ export function HomeHero({ underTwoMillion }: { underTwoMillion: number | null }
         {heroVideo && (
           <>
             <h1 className="max-w-xl font-display text-[1.6rem] font-extrabold leading-[1.12] sm:text-4xl lg:text-5xl">{captions[0].title}</h1>
-            <p className="mt-2 max-w-xl text-sm text-white/85 sm:text-base">{captions[0].text}</p>
+
           </>
         )}
 

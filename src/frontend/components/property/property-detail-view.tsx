@@ -365,18 +365,21 @@ function LocationRating({ district, districtSlug, ratings }: { district: string;
  * Compact black card (owner, 16 Dec 2026): every property is verified by
  * OCHWORLD's lawyers and a registered surveyor, documents can be inspected,
  * and it lists what the lawyers check. A free service, so no button or fee
- * line; it ends with the strapline in gold.
+ * line. Rent: headed "Legal Support Before You Pay"; sale: ends "Buy and Invest Safely".
  */
 function LegalDueDiligence({ listingType }: { listingType: "sale" | "rent" }) {
   const checks =
     listingType === "sale"
       ? ["Seller or developer's authority to sell", "AGIS title and root of title search", "Litigation and encumbrance search", "Survey plan and documents review"]
       : ["Tenancy agreement review", "Landlord's right to let", "Fees, deposit and service charge", "Notice and renewal terms"];
+  // Owner, 21 Dec 2026: rent listings are headed "Legal Support Before You Pay" (no footer line);
+  // sale listings keep "Legal Due Diligence" and end with "Buy and Invest Safely".
+  const rent = listingType === "rent";
   return (
     <section className="rounded-2xl bg-black p-4 text-white shadow-card sm:p-5">
       <div className="flex items-center justify-between gap-3">
-        <h2 className="flex items-center gap-2 font-display text-base font-bold text-brand-gold">
-          <ShieldCheck className="size-5" aria-hidden="true" /> Legal Due Diligence
+        <h2 className="flex min-w-0 items-center gap-2 font-display text-base font-bold leading-tight text-brand-gold">
+          <ShieldCheck className="size-5 shrink-0" aria-hidden="true" /> <span className="text-balance">{rent ? "Legal Support Before You Pay" : "Legal Due Diligence"}</span>
         </h2>
         <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-success px-2.5 py-0.5 text-[0.7rem] font-bold text-success-foreground">
           <CircleCheck className="size-3.5" aria-hidden="true" /> Verified
@@ -391,7 +394,9 @@ function LegalDueDiligence({ listingType }: { listingType: "sale" | "rent" }) {
           </li>
         ))}
       </ul>
-      <p className="mt-3 border-t border-white/15 pt-2.5 text-xs font-bold uppercase tracking-wide text-brand-gold">Legal Support Before You Pay</p>
+      {!rent && (
+        <p className="mt-3 border-t border-white/15 pt-2.5 text-xs font-bold uppercase tracking-wide text-brand-gold">Buy and Invest Safely</p>
+      )}
     </section>
   );
 }

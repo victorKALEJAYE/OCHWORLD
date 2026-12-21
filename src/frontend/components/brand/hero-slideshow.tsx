@@ -69,8 +69,12 @@ export function HeroSlideshow({
                   shown ? "opacity-100" : "pointer-events-none opacity-0"
                 )}
               >
-                <Title className="max-w-xl font-display text-[1.6rem] font-extrabold leading-[1.12] sm:text-4xl lg:text-5xl">{c.title}</Title>
-                {c.text && <p className="mt-2 max-w-xl text-sm text-white/85 sm:text-base">{c.text}</p>}
+                <Title className="max-w-[22ch] text-balance font-display text-[1.45rem] font-extrabold leading-[1.15] tracking-tight drop-shadow-[0_2px_8px_rgba(0,0,0,0.45)] sm:max-w-2xl sm:text-4xl lg:text-[2.75rem]">
+                  {c.title}
+                </Title>
+                {c.text && (
+                  <p className="mt-2 text-xs font-bold uppercase tracking-[0.14em] text-brand-gold sm:text-sm">{c.text}</p>
+                )}
               </div>
             );
           })}
