@@ -4,7 +4,7 @@ import { siteConfig } from "@/shared/config/site";
 
 /**
  * Footer (owner, 21 Dec 2026, laid out like Jumia's): "Back to top", the
- * owner's links centred in three columns (two on narrow phones), a
+ * owner's links centred in even columns (two on phones, four on wider screens), a
  * "Contact us" block with labelled rows, then "All rights reserved".
  * No address row until the owner gives one. Earlier versions are in
  * `_to_delete/footer-2026-12-21/`.
@@ -23,7 +23,7 @@ const links: { label: string; href: string; external?: boolean }[] = [
   { label: "Dispute Resolution Policy", href: "/dispute-resolution" },
 ];
 
-const linkClass = "inline-block py-1 text-[0.8rem] uppercase tracking-wide text-white/85 transition-colors hover:text-white sm:text-sm";
+const linkClass = "inline-block whitespace-nowrap py-1 text-[0.74rem] uppercase tracking-wide text-white/85 transition-colors hover:text-white sm:text-sm";
 
 export function SiteFooter() {
   const rows: { label: string; value: React.ReactNode }[] = [
@@ -52,7 +52,7 @@ export function SiteFooter() {
 
       <div className="mx-auto max-w-content px-4 sm:px-6">
         <nav aria-label="Help and policies" className="py-6">
-          <ul className="grid grid-cols-2 gap-x-4 gap-y-3 text-center min-[420px]:grid-cols-3 lg:flex lg:flex-wrap lg:justify-center lg:gap-x-10">
+          <ul className="mx-auto grid w-fit grid-cols-[repeat(2,max-content)] justify-center gap-x-7 gap-y-3.5 text-center sm:grid-cols-[repeat(4,max-content)] sm:gap-x-10">
             {links.map((l) => (
               <li key={l.label}>
                 {l.external ? (
@@ -73,9 +73,9 @@ export function SiteFooter() {
           <h2 id="footer-contact-title" className="text-center text-sm font-normal uppercase tracking-wide text-white/90 sm:text-base">
             Contact us
           </h2>
-          <dl className="mx-auto mt-2 max-w-md space-y-1.5 px-3 text-sm sm:text-[0.95rem]">
+          <dl className="mx-auto mt-3 w-fit space-y-1.5 text-sm sm:text-[0.95rem]">
             {rows.map((r) => (
-              <div key={r.label} className="flex flex-wrap gap-x-2">
+              <div key={r.label} className="grid grid-cols-[7.5rem_auto] gap-x-3">
                 <dt className="text-white/60">{r.label}</dt>
                 <dd className="text-white">{r.value}</dd>
               </div>

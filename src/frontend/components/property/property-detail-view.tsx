@@ -365,25 +365,31 @@ function LocationRating({ district, districtSlug, ratings }: { district: string;
  * Compact black card (owner, 16 Dec 2026): every property is verified by
  * OCHWORLD's lawyers and a registered surveyor, documents can be inspected,
  * and it lists what the lawyers check. A free service, so no button or fee
- * line. Rent: headed "Legal Support Before You Pay"; sale: ends "Buy and Invest Safely".
+ * line. Rent: "Legal Support" with a gold "Before You Pay" pill; sale: ends "Buy and Invest Safely".
  */
 function LegalDueDiligence({ listingType }: { listingType: "sale" | "rent" }) {
   const checks =
     listingType === "sale"
       ? ["Seller or developer's authority to sell", "AGIS title and root of title search", "Litigation and encumbrance search", "Survey plan and documents review"]
       : ["Tenancy agreement review", "Landlord's right to let", "Fees, deposit and service charge", "Notice and renewal terms"];
-  // Owner, 21 Dec 2026: rent listings are headed "Legal Support Before You Pay" (no footer line);
+  // Owner, 21 Dec 2026: rent listings are headed "Legal Support" with "Before You Pay" where the
+  // Verified badge was (no footer line);
   // sale listings keep "Legal Due Diligence" and end with "Buy and Invest Safely".
   const rent = listingType === "rent";
   return (
     <section className="rounded-2xl bg-black p-4 text-white shadow-card sm:p-5">
       <div className="flex items-center justify-between gap-3">
         <h2 className="flex min-w-0 items-center gap-2 font-display text-base font-bold leading-tight text-brand-gold">
-          <ShieldCheck className="size-5 shrink-0" aria-hidden="true" /> <span className="text-balance">{rent ? "Legal Support Before You Pay" : "Legal Due Diligence"}</span>
+          <ShieldCheck className="size-5 shrink-0" aria-hidden="true" /> <span className="text-balance">{rent ? "Legal Support" : "Legal Due Diligence"}</span>
         </h2>
-        <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-success px-2.5 py-0.5 text-[0.7rem] font-bold text-success-foreground">
-          <CircleCheck className="size-3.5" aria-hidden="true" /> Verified
-        </span>
+        {/* Owner, 21 Dec 2026: on rent listings "Before You Pay" takes the badge's place. */}
+        {rent ? (
+          <span className="shrink-0 whitespace-nowrap rounded-full bg-brand-gold px-2.5 py-0.5 text-[0.7rem] font-bold text-black">Before You Pay</span>
+        ) : (
+          <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-success px-2.5 py-0.5 text-[0.7rem] font-bold text-success-foreground">
+            <CircleCheck className="size-3.5" aria-hidden="true" /> Verified
+          </span>
+        )}
       </div>
       {/* Owner, 18 Dec 2026: the "duly verified… documents available" paragraph was removed. */}
       <p className="mt-3 text-xs font-semibold text-white/90">What our property lawyers check for your added peace of mind:</p>
