@@ -8,6 +8,7 @@ import { HomeHero } from "@/frontend/components/home/home-hero";
 import { HotDeals } from "@/frontend/components/home/hot-deals";
 import { OfferBanners } from "@/frontend/components/home/offer-banners";
 import { PremiumPartners } from "@/frontend/components/home/premium-partners";
+import { AboutOchworld } from "@/frontend/components/home/about-ochworld";
 import { getHomeDistricts } from "@/backend/explore/queries";
 import { countListingsUpTo, getFavouriteIds, getHotDeals, getPremiumPartners, searchProperties } from "@/backend/properties/queries";
 import type { PropertyCardData } from "@/shared/properties/types";
@@ -66,6 +67,7 @@ export default async function HomePage() {
         <PremiumPartners partners={partners} />
       </div>
       <ClosingCards />
+      <AboutOchworld />
     </main>
   );
 }

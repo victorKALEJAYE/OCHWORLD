@@ -4,6 +4,8 @@
  */
 export const siteConfig = {
   name: "OCHWORLD",
+  /** Registered company, shown in the footer (owner, 21 Dec 2026). */
+  companyName: "OCHWORLD NIG Limited",
   tagline: "Buy Smart. Invest Safely",
   /** Line in the black bar at the top of every page. */
   strapline: "Legal Service, Property Acquisition & Management",

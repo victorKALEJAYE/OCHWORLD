@@ -88,7 +88,7 @@ export default function PrivacyPage() {
           </ul>
         </section>
 
-        <section>
+        <section id="cookies" className="scroll-mt-24">
           <h2>Cookies and browser storage</h2>
           <p>We use no advertising or tracking cookies from other companies. We use:</p>
           <ul>
