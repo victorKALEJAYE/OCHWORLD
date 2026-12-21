@@ -7,7 +7,7 @@ export const metadata: Metadata = {
   description: "What OCHWORLD collects, why, who sees it and how long we keep it.",
 };
 
-const UPDATED = "16 December 2026";
+const UPDATED = "21 December 2026";
 
 /**
  * Plain-language privacy notice. Every statement here must match what the
@@ -101,7 +101,10 @@ export default function PrivacyPage() {
               <code>ow_adv</code> and browser storage for the random numbers described above;
             </li>
             <li>
-              <code>ow_loc_session</code> in browser storage until you close the browser, so your area is refreshed at most once per visit.
+              <code>ow_loc_session</code> in browser storage until you close the browser, so your area is refreshed at most once per visit;
+            </li>
+            <li>
+              <code>ow_cookie_notice</code> in browser storage, so the cookie notice isn&apos;t shown again after you press OK.
             </li>
           </ul>
         </section>

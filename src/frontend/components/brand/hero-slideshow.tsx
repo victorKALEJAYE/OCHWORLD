@@ -5,6 +5,8 @@ import Image from "next/image";
 import { cn } from "@/shared/utils";
 
 export type HeroSlide = { src: string; alt: string; position?: string };
+/** Words shown with a picture (owner, 21 Dec 2026). The first title is the page's h1. */
+export type HeroCaption = { title: string; text?: string };
 
 /** Time each picture stays before fading to the next. */
 const SLIDE_MS = 6000;
@@ -15,7 +17,16 @@ const SLIDE_MS = 6000;
  * `relative isolate overflow-hidden`. Visitors who prefer reduced motion see
  * the first picture only. An even black tint keeps white text readable.
  */
-export function HeroSlideshow({ slides, tint = "bg-black/50" }: { slides: HeroSlide[]; tint?: string }) {
+export function HeroSlideshow({
+  slides,
+  captions,
+  tint = "bg-black/50",
+}: {
+  slides: HeroSlide[];
+  /** One per picture, changing with it. All are stacked in one place so the banner doesn't jump. */
+  captions?: HeroCaption[];
+  tint?: string;
+}) {
   const [index, setIndex] = React.useState(0);
 
   React.useEffect(() => {
@@ -45,6 +56,26 @@ export function HeroSlideshow({ slides, tint = "bg-black/50" }: { slides: HeroSl
         />
       ))}
       <div aria-hidden="true" className={cn("absolute inset-0 -z-10", tint)} />
+      {captions && captions.length > 0 && (
+        <div className="grid">
+          {captions.map((c, i) => {
+            const shown = i === index % captions.length;
+            const Title = i === 0 ? "h1" : "p";
+            return (
+              <div
+                key={c.title}
+                className={cn(
+                  "col-start-1 row-start-1 self-end transition-opacity duration-1000 ease-in-out motion-reduce:transition-none",
+                  shown ? "opacity-100" : "pointer-events-none opacity-0"
+                )}
+              >
+                <Title className="max-w-xl font-display text-[1.6rem] font-extrabold leading-[1.12] sm:text-4xl lg:text-5xl">{c.title}</Title>
+                {c.text && <p className="mt-2 max-w-xl text-sm text-white/85 sm:text-base">{c.text}</p>}
+              </div>
+            );
+          })}
+        </div>
+      )}
     </>
   );
 }

@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Bell, Building2, CalendarCheck, Heart, Inbox, LayoutDashboard, LogOut, MessageSquare, Plus, Scale, Settings, UserCog } from "lucide-react";
+import { Bell, Building2, CalendarCheck, Heart, HelpCircle, Inbox, LayoutDashboard, LogOut, MessageSquare, Plus, Scale, Settings, UserCog } from "lucide-react";
 import type { HeaderAccount } from "@/backend/auth/account";
 import { cn } from "@/shared/utils";
 
@@ -24,6 +24,7 @@ export function accountMenuGroups(account: HeaderAccount): { title?: string; lin
       { href: "/dashboard#legal", label: "Legal requests", icon: Scale },
       { href: "/dashboard/inspections", label: "My inspections", icon: CalendarCheck },
       ...(account.onboarded ? [{ href: "/dashboard/account", label: "Account settings", icon: Settings }] : []),
+      { href: "/help", label: "Help Center", icon: HelpCircle },
     ],
   });
   if (account.organizations.length > 0) {

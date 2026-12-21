@@ -15,6 +15,7 @@ import { siteConfig } from "@/shared/config/site";
 const whatsappHref = `https://wa.me/${siteConfig.whatsapp}`;
 
 const links: { label: string; href: string; external?: boolean }[] = [
+  { label: "Help Center", href: "/help" },
   { label: "Chat with us", href: whatsappHref, external: true },
   { label: "Contact us", href: "#footer-contact" },
   { label: "Privacy Notice", href: "/privacy" },

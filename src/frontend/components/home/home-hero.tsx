@@ -14,22 +14,31 @@ import { pluralize } from "@/shared/format";
  * header search and a "Browse Listings" button.
  */
 export function HomeHero({ underTwoMillion }: { underTwoMillion: number | null }) {
+  // Owner, 21 Dec 2026: one message per picture, changing with it.
+  const captions = [
+    {
+      title: "Rent & Acquire Properties in Abuja Without Stress",
+      text: `From Maitama to Kubwa, with clear naira prices${underTwoMillion ? ` (${pluralize(underTwoMillion, "home")} under ₦2M)` : ""}.`,
+    },
+    {
+      title: "Our Property Lawyers Review Your Agreement Before You Sign",
+      text: "For added peace of mind.",
+    },
+  ];
   return (
     <section className="mx-auto max-w-content px-4 pt-4 sm:px-6 sm:pt-6">
       <div className="relative isolate flex min-h-[230px] flex-col justify-end overflow-hidden rounded-3xl bg-black p-5 text-white shadow-card sm:min-h-[340px] sm:p-8 lg:min-h-[400px] lg:p-10">
         {heroVideo ? (
           <MediaBackground photo={heroPhoto} video={heroVideo} tint="bg-black/50" priority />
         ) : (
-          <HeroSlideshow slides={heroSlides} tint="bg-black/55" />
+          <HeroSlideshow slides={heroSlides} captions={captions} tint="bg-black/55" />
         )}
-        <h1 className="max-w-xl font-display text-[1.6rem] font-extrabold leading-[1.12] sm:text-4xl lg:text-5xl">
-          Find Abuja Homes Without Stress
-        </h1>
-        <p className="mt-2 hidden max-w-xl text-sm text-white/85 sm:block sm:text-base">
-          From Maitama to Kubwa, with clear naira prices
-          {underTwoMillion ? ` (${pluralize(underTwoMillion, "home")} under ₦2M)` : ""}, and a property lawyer to check the title before you
-          pay.
-        </p>
+        {heroVideo && (
+          <>
+            <h1 className="max-w-xl font-display text-[1.6rem] font-extrabold leading-[1.12] sm:text-4xl lg:text-5xl">{captions[0].title}</h1>
+            <p className="mt-2 max-w-xl text-sm text-white/85 sm:text-base">{captions[0].text}</p>
+          </>
+        )}
 
         {/* Phones and tablets: buttons (the header has the search box) */}
         <div className="mt-4 flex flex-wrap gap-2 lg:hidden">
