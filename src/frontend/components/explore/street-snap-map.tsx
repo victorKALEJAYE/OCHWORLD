@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import type { FilterSpecification, GeoJSONSource, LngLatBoundsLike, Map as MapLibreMap, Marker } from "maplibre-gl";
-import { ChevronRight, Coffee, Flame, Heart, Loader2, LocateFixed, MapPin, Maximize2, Minus, Plus, Search, Trees, UtensilsCrossed } from "lucide-react";
+import { BedDouble, ChevronRight, Coffee, Flame, GraduationCap, Heart, Hospital, Landmark, Loader2, LocateFixed, MapPin, Maximize2, Minus, Plus, Search, ShoppingBag, Trees, UtensilsCrossed } from "lucide-react";
 import { loadMapHomes } from "@/backend/explore/actions";
 import { MapSheet, type SheetState } from "@/frontend/components/explore/map-sheet";
 import { loadStreetMap } from "@/frontend/components/explore/map-style";
@@ -43,7 +43,7 @@ const fitPadding = (base: number) =>
   window.innerWidth >= 1024 ? { top: 130, bottom: base, left: 440, right: base + 30 } : base;
 
 /** The owner's tabs (16 Dec 2026). Hot deals show as red pins on "All Zones". */
-type Layer = "fct" | "all" | "rating" | "landmarks" | "cadastral" | "parks" | "saved" | "restaurants" | "cafes";
+type Layer = "fct" | "all" | "rating" | "landmarks" | "cadastral" | "parks" | "saved" | "restaurants" | "cafes" | "shops" | "banks" | "health" | "schools" | "hotels";
 
 const LAYERS: { value: Layer; label: string }[] = [
   { value: "fct", label: "The FCT" },
@@ -55,6 +55,12 @@ const LAYERS: { value: Layer; label: string }[] = [
   { value: "saved", label: "Saved" },
   { value: "restaurants", label: "Restaurants" },
   { value: "cafes", label: "Café" },
+  // Owner, 21 Dec 2026: everyday places near a home.
+  { value: "health", label: "Hospitals" },
+  { value: "schools", label: "Schools" },
+  { value: "shops", label: "Shops" },
+  { value: "banks", label: "Banks" },
+  { value: "hotels", label: "Hotels" },
 ];
 
 /**
@@ -62,12 +68,36 @@ const LAYERS: { value: Layer; label: string }[] = [
  * "poi" tiles from zoom 11): no extra service, key or cost. Volunteers keep
  * it up to date, so the page says it may be incomplete.
  */
-type PlaceLayer = "parks" | "restaurants" | "cafes";
-const PLACES: Record<PlaceLayer, { classes: string[]; colour: string; noun: string; icon: typeof Coffee }> = {
-  parks: { classes: ["park"], colour: "#5fb36a", noun: "Park", icon: Trees },
-  restaurants: { classes: ["restaurant", "fast_food"], colour: "#e8833a", noun: "Restaurant", icon: UtensilsCrossed },
-  cafes: { classes: ["cafe"], colour: "#c9a46a", noun: "Café", icon: Coffee },
+type PlaceLayer = "parks" | "restaurants" | "cafes" | "shops" | "banks" | "health" | "schools" | "hotels";
+/** `classes` are OpenMapTiles poi classes; `nouns` names a single place by its class (else `noun`). */
+const PLACES: Record<PlaceLayer, { classes: string[]; colour: string; noun: string; plural: string; icon: typeof Coffee; nouns?: Record<string, string> }> = {
+  parks: { classes: ["park"], colour: "#5fb36a", noun: "Park", plural: "Parks", icon: Trees },
+  restaurants: { classes: ["restaurant", "fast_food"], colour: "#e8833a", noun: "Restaurant", plural: "Restaurants", icon: UtensilsCrossed },
+  cafes: { classes: ["cafe"], colour: "#c9a46a", noun: "Café", plural: "Cafés", icon: Coffee },
+  health: {
+    classes: ["hospital", "pharmacy", "doctors", "dentist", "clinic"],
+    colour: "#e5484d",
+    noun: "Hospital",
+    plural: "Hospitals, clinics and pharmacies",
+    icon: Hospital,
+    nouns: { pharmacy: "Pharmacy", doctors: "Clinic", clinic: "Clinic", dentist: "Dentist" },
+  },
+  schools: { classes: ["school", "college", "kindergarten"], colour: "#5b8def", noun: "School", plural: "Schools", icon: GraduationCap, nouns: { college: "College or university", kindergarten: "Nursery school" } },
+  shops: {
+    classes: ["shop", "grocery", "clothing_store", "department_store", "mall", "bakery", "hardware", "furniture", "mobile_phone", "electronics", "marketplace", "alcohol_shop", "beauty"],
+    colour: "#b57edc",
+    noun: "Shop",
+    plural: "Shops and markets",
+    icon: ShoppingBag,
+    nouns: { grocery: "Supermarket", mall: "Shopping mall", department_store: "Shopping mall", marketplace: "Market" },
+  },
+  banks: { classes: ["bank", "atm"], colour: "#3fb8a5", noun: "Bank", plural: "Banks", icon: Landmark, nouns: { atm: "ATM" } },
+  hotels: { classes: ["lodging"], colour: "#d4a437", noun: "Hotel", plural: "Hotels", icon: BedDouble },
 };
+/** What to call one place, from its tile class. */
+const NOUN_BY_CLASS = new Map<string, string>(
+  Object.values(PLACES).flatMap((p) => p.classes.map((c) => [c, p.nouns?.[c] ?? p.noun] as [string, string]))
+);
 const isPlaceLayer = (l: Layer): l is PlaceLayer => l in PLACES;
 /** Place tabs open at this zoom: the tiles carry every place from 14, and closer in shows too few. */
 const PLACE_ZOOM = 14;
@@ -117,7 +147,7 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, className: string, te
 /** A place from the street map's tiles, named in English where it has one. */
 function toPlace(props: Record<string, unknown>, lng: number, lat: number, noun?: string): Place {
   const kind = String(props.class ?? "");
-  const label = noun ?? (kind === "cafe" ? "Café" : kind === "park" ? "Park" : "Restaurant");
+  const label = NOUN_BY_CLASS.get(kind) ?? noun ?? "Place";
   const name = String(props["name:en"] ?? props.name ?? "") || `Unnamed ${label.toLowerCase()}`;
   return { key: `${name}@${lng.toFixed(5)},${lat.toFixed(5)}`, name, noun: label, at: [lat, lng] };
 }
@@ -233,7 +263,7 @@ export function StreetSnapMap({ areas, landmarks, saved, onFail }: Props) {
               "circle-radius": ["interpolate", ["linear"], ["zoom"], 10, ["*", ["get", "r"], 0.4], 12, ["*", ["get", "r"], 0.85], 14, ["*", ["get", "r"], 1.6], 16, ["*", ["get", "r"], 3]],
             },
           });
-          // Parks, restaurants and cafés from the street map's own tiles, hidden until their tab.
+          // Parks, restaurants, cafés, hospitals, schools, shops, banks and hotels from the street map's own tiles, hidden until their tab.
           if (map!.getSource("openmaptiles")) {
             map!.addLayer({
               id: "place-park-area",
@@ -621,7 +651,7 @@ export function StreetSnapMap({ areas, landmarks, saved, onFail }: Props) {
 
   const panel = "border border-white/10 bg-black/80 text-white shadow-lg shadow-black/40 backdrop-blur-md";
   const layerLabel = LAYERS.find((l) => l.value === layer)?.label ?? "SnapMap";
-  const placeNoun = placeLayer ? (PLACES[layer].noun === "Café" ? "Cafés" : `${PLACES[layer].noun}s`) : "";
+  const placeNoun = placeLayer ? PLACES[layer].plural : "";
   const PlaceIcon = placeLayer ? PLACES[layer].icon : MapPin;
 
   // What the sheet's always-visible strip says: the chosen home, place or area, or the tab.

@@ -9,13 +9,13 @@ import { getMapData, getSavedMapHomes } from "@/backend/explore/queries";
 export const metadata: Metadata = {
   title: "Explore Abuja: SnapMap",
   description:
-    "Abuja on one map: the FCT, every zone with homes listed, district ratings, landmarks, cadastral phases, parks, restaurants and cafés.",
+    "Abuja on one map: the FCT, every zone with homes listed, district ratings, landmarks, cadastral phases, parks, restaurants, cafés, hospitals, schools, shops, banks and hotels.",
 };
 
 /**
  * Explore Abuja is the map (owner, 16 Dec 2026): SnapMap with the tabs The
  * FCT, All Zones, District Rating, Landmarks, Cadastrals, Parks, Saved,
- * Restaurants and Café. The district list and guides are at /areas/districts.
+ * Restaurants, Café, Hospitals, Schools, Shops, Banks and Hotels. The district list and guides are at /areas/districts.
  * Map-first (owner, 18 Dec 2026): nothing around the map; lists, details and
  * notes live in the sheet over it. Home pins load for the part in view.
  */
