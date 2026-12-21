@@ -5,7 +5,41 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import type { FilterSpecification, GeoJSONSource, LngLatBoundsLike, Map as MapLibreMap, Marker } from "maplibre-gl";
-import { BedDouble, ChevronRight, Coffee, Flame, GraduationCap, Heart, Hospital, Landmark, Loader2, LocateFixed, MapPin, Maximize2, Minus, Plus, Search, ShoppingBag, Trees, UtensilsCrossed } from "lucide-react";
+import {
+  Baby,
+  BedDouble,
+  ChevronRight,
+  Coffee,
+  CreditCard,
+  Croissant,
+  Flame,
+  GraduationCap,
+  Hammer,
+  Heart,
+  Hospital,
+  Landmark,
+  Loader2,
+  LocateFixed,
+  MapPin,
+  Maximize2,
+  Minus,
+  Pill,
+  Plus,
+  Sandwich,
+  School,
+  Search,
+  Shirt,
+  ShoppingBag,
+  ShoppingCart,
+  Smartphone,
+  Sofa,
+  Sparkles,
+  Stethoscope,
+  Store,
+  Trees,
+  UtensilsCrossed,
+  Wine,
+} from "lucide-react";
 import { loadMapHomes } from "@/backend/explore/actions";
 import { MapSheet, type SheetState } from "@/frontend/components/explore/map-sheet";
 import { loadStreetMap } from "@/frontend/components/explore/map-style";
@@ -101,7 +135,32 @@ const NOUN_BY_CLASS = new Map<string, string>(
 const isPlaceLayer = (l: Layer): l is PlaceLayer => l in PLACES;
 /** Place tabs open at this zoom: the tiles carry every place from 14, and closer in shows too few. */
 const PLACE_ZOOM = 14;
-type Place = { key: string; name: string; noun: string; at: [number, number] };
+/** Icons for kinds of place that differ from their tab's icon (owner, 21 Dec 2026: an icon per place type in the list). */
+const ICON_BY_CLASS: Record<string, typeof Coffee> = {
+  fast_food: Sandwich,
+  pharmacy: Pill,
+  doctors: Stethoscope,
+  clinic: Stethoscope,
+  dentist: Stethoscope,
+  school: School,
+  kindergarten: Baby,
+  grocery: ShoppingCart,
+  mall: Store,
+  department_store: Store,
+  marketplace: Store,
+  clothing_store: Shirt,
+  bakery: Croissant,
+  hardware: Hammer,
+  furniture: Sofa,
+  mobile_phone: Smartphone,
+  electronics: Smartphone,
+  alcohol_shop: Wine,
+  beauty: Sparkles,
+  atm: CreditCard,
+};
+/** The icon for one place: its own kind's, else its tab's. */
+const iconFor = (kind: string, layer: PlaceLayer) => ICON_BY_CLASS[kind] ?? PLACES[layer].icon;
+type Place = { key: string; name: string; noun: string; kind: string; at: [number, number] };
 
 /** Rating halo: green for well rated, gold for middling, orange below 3, grey before rating. */
 const ratingColour = (score: number | null) =>
@@ -149,7 +208,7 @@ function toPlace(props: Record<string, unknown>, lng: number, lat: number, noun?
   const kind = String(props.class ?? "");
   const label = NOUN_BY_CLASS.get(kind) ?? noun ?? "Place";
   const name = String(props["name:en"] ?? props.name ?? "") || `Unnamed ${label.toLowerCase()}`;
-  return { key: `${name}@${lng.toFixed(5)},${lat.toFixed(5)}`, name, noun: label, at: [lat, lng] };
+  return { key: `${name}@${lng.toFixed(5)},${lat.toFixed(5)}`, name, noun: label, kind, at: [lat, lng] };
 }
 
 /** `saved`: the visitor's saved homes (all slugs, pins for those with a point), or null when signed out. */
@@ -600,13 +659,16 @@ export function StreetSnapMap({ areas, landmarks, saved, onFail }: Props) {
     map.fitBounds(FCT_BOUNDS, { padding: fitPadding(30), duration: 800 });
   }
 
-  const cards =
+  type Card = { key: string; title: string; detail: string; photo?: string; icon?: typeof Coffee; colour?: string; onClick: () => void; active: boolean };
+  const cards: Card[] =
     placeLayer
       ? places.map((p) => ({
           key: p.key,
           title: p.name,
           detail: p.noun,
           photo: undefined as string | undefined,
+          icon: iconFor(p.kind, layer),
+          colour: PLACES[layer].colour,
           onClick: () => {
             setPlace(p);
             mapRef.current?.flyTo({ center: [p.at[1], p.at[0]], zoom: Math.max(mapRef.current.getZoom(), 15.5), duration: 800 });
@@ -652,7 +714,7 @@ export function StreetSnapMap({ areas, landmarks, saved, onFail }: Props) {
   const panel = "border border-white/10 bg-black/80 text-white shadow-lg shadow-black/40 backdrop-blur-md";
   const layerLabel = LAYERS.find((l) => l.value === layer)?.label ?? "SnapMap";
   const placeNoun = placeLayer ? PLACES[layer].plural : "";
-  const PlaceIcon = placeLayer ? PLACES[layer].icon : MapPin;
+  const PlaceIcon = placeLayer ? (place ? iconFor(place.kind, layer) : PLACES[layer].icon) : MapPin;
 
   // What the sheet's always-visible strip says: the chosen home, place or area, or the tab.
   const sheetHeader = home ? (
@@ -960,6 +1022,8 @@ export function StreetSnapMap({ areas, landmarks, saved, onFail }: Props) {
                     <span className="relative size-11 shrink-0 overflow-hidden rounded-full bg-white/10">
                       {c.photo ? (
                         <Image src={c.photo} alt="" fill sizes="44px" className="object-cover" />
+                      ) : c.icon ? (
+                        <c.icon className="absolute inset-0 m-auto size-5" style={{ color: c.colour }} aria-hidden="true" />
                       ) : (
                         <MapPin className="absolute inset-0 m-auto size-5 text-brand-gold" aria-hidden="true" />
                       )}
