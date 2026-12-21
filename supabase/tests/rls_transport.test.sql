@@ -41,7 +41,7 @@ insert into public.inspection_assistants (id, user_id, name, is_active) values
 update public.inspection_operating_hours set opens_at = '09:00', closes_at = '17:00';
 update public.inspection_settings set slot_step_minutes = 30, min_notice_hours = 12, max_advance_days = 30, online_payment_required = false;
 insert into public.transport_categories (id, name, seats, price_naira, sort_order)
-values ('7c000000-0000-4000-a000-00000000007c', 'Test minibus', 12, 0, 9);
+values ('7c000000-0000-4000-a000-00000000007c', 'Test minibus', 12, 3000, 9);
 insert into ids values
   ('day', ((now() at time zone 'Africa/Lagos')::date + 14)::text),
   ('type', (select id::text from public.inspection_types where slug = 'standard')),
@@ -53,10 +53,10 @@ $$ select ((select v from ids where k = 'day')::date + hhmm::time) at time zone 
 create or replace function pg_temp.id(key text) returns uuid language sql as $$ select v::uuid from ids where k = key $$;
 grant execute on function pg_temp.at(text), pg_temp.id(text) to anon, authenticated;
 
--- Migration 31: Regular (motorcycle) and Comfort (car), both included in the fee.
-select pg_temp.check('Regular and Comfort are the ride options, at no extra charge',
-  (select seats = 4 and price_naira = 0 and vehicle = 'car' and is_active from public.transport_categories where name = 'Comfort')
-  and (select seats = 1 and price_naira = 0 and vehicle = 'motorcycle' and is_active from public.transport_categories where name = 'Regular'));
+-- Migration 31: Regular (motorcycle) and Comfort (car); migration 36 gives them prices.
+select pg_temp.check('Regular and Comfort are the ride options, with their prices',
+  (select seats = 4 and price_naira = 5800 and vehicle = 'car' and is_active from public.transport_categories where name = 'Comfort')
+  and (select seats = 1 and price_naira = 4200 and vehicle = 'motorcycle' and is_active from public.transport_categories where name = 'Regular'));
 select pg_temp.check('free times offer transport while a type is on offer',
   (select bool_and(transport_available) from public.inspection_available_slots(pg_temp.id('prop'), pg_temp.id('type'), (select v from ids where k = 'day')::date)));
 
@@ -79,10 +79,10 @@ set role authenticated;
 select set_config('request.jwt.claim.sub', 'c1000000-0000-4000-a000-0000000000c1', false);
 insert into ids select 'b1', public.hold_inspection(pg_temp.id('prop'), pg_temp.id('type'), pg_temp.at('10:00'), true,
   'Jabi Lake Mall gate 2', 'Customer One', '08030000001', gen_random_uuid(), '7c000000-0000-4000-a000-00000000007c', 6)::text;
-select pg_temp.check('the ride adds nothing to the booking price',
-  (select transport_price = 0 and total_price = inspection_price from public.inspection_bookings where id = pg_temp.id('b1')));
+select pg_temp.check('the ride''s price is added to the booking price',
+  (select transport_price = 3000 and total_price = inspection_price + 3000 from public.inspection_bookings where id = pg_temp.id('b1')));
 select pg_temp.check('a transport request is created with a snapshot',
-  (select category_name = 'Test minibus' and passengers = 6 and price_naira = 0 and status = 'requested'
+  (select category_name = 'Test minibus' and passengers = 6 and price_naira = 3000 and status = 'requested'
      and pickup_details = 'Jabi Lake Mall gate 2'
    from public.transport_requests where booking_id = pg_temp.id('b1')));
 insert into ids select 'r1', id::text from public.transport_requests where booking_id = pg_temp.id('b1');

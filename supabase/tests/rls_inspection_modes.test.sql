@@ -1,5 +1,6 @@
 -- Physical and virtual inspections (migration 31): only the two types are
--- offered, the team alone sets the fee, rides are included (never charged),
+-- offered, the team alone sets the fee and ride prices (migration 36: the fee
+-- plus the chosen ride's price),
 -- virtual bookings never get a ride, and two people can't hold one time.
 -- Rolls back.
 \set ON_ERROR_STOP 0
@@ -52,9 +53,9 @@ select pg_temp.check('guests are offered exactly Physical and Virtual',
 select pg_temp.check('the types say which is virtual',
   (select mode from public.inspection_types where slug = 'virtual') = 'virtual'
   and (select mode from public.inspection_types where slug = 'standard') = 'physical');
-select pg_temp.check('the ride options are Regular (motorcycle) and Comfort (car), both free',
+select pg_temp.check('the ride options are Regular (motorcycle) and Comfort (car), with their starting prices',
   (select array_agg(name || ':' || vehicle || ':' || price_naira order by sort_order) from public.transport_categories where is_active)
-    = array['Regular:motorcycle:0', 'Comfort:car:0']);
+    = array['Regular:motorcycle:4200', 'Comfort:car:5800']);
 select pg_temp.check('virtual inspections have free times too',
   exists (select 1 from public.inspection_available_slots(pg_temp.id('prop'), pg_temp.id('virtual'), (select v from ids where k = 'day')::date)));
 reset role;
@@ -65,13 +66,19 @@ select set_config('request.jwt.claim.sub', 'f3100000-0000-4000-a000-0000000000f1
 update public.inspection_types set price = 1 where slug = 'standard';
 select pg_temp.check('a listing owner cannot change the inspection fee',
   (select price from public.inspection_types where slug = 'standard') <> 1);
+update public.transport_categories set price_naira = 1 where name = 'Regular';
+select pg_temp.check('a listing owner cannot change a ride price',
+  (select price_naira from public.transport_categories where name = 'Regular') = 4200);
 select set_config('request.jwt.claim.sub', 'd3100000-0000-4000-a000-00000000000d', false);
 update public.inspection_types set price = 12500 where slug = 'standard';
 select pg_temp.check('the team changes the inspection fee', (select price from public.inspection_types where slug = 'standard') = 12500);
+update public.transport_categories set price_naira = 6000 where name = 'Comfort';
+select pg_temp.check('the team sets a ride price (migration 36)',
+  (select price_naira from public.transport_categories where name = 'Comfort') = 6000);
 do $$ begin
-  update public.transport_categories set price_naira = 3000 where name = 'Comfort';
-  perform pg_temp.check('not even the team can put a price on a ride', false);
-exception when check_violation then perform pg_temp.check('not even the team can put a price on a ride', true); end $$;
+  update public.transport_categories set price_naira = -1 where name = 'Comfort';
+  perform pg_temp.check('a ride price cannot be negative', false);
+exception when check_violation then perform pg_temp.check('a ride price cannot be negative', true); end $$;
 reset role;
 
 -- ── Customer 1: physical with a Regular ride ──
@@ -84,11 +91,11 @@ do $$ begin
 exception when others then perform pg_temp.check('land inspections can no longer be booked', sqlerrm = 'unknown_inspection_type'); end $$;
 insert into ids select 'b1', public.hold_inspection(pg_temp.id('prop'), pg_temp.id('physical'), pg_temp.at('10:00'), true,
   'Jabi Lake Mall', 'Customer One', '08030000001', gen_random_uuid(), pg_temp.id('regular'), 1)::text;
-select pg_temp.check('the customer pays the fee set by the team, nothing for the ride',
-  (select inspection_price = 12500 and transport_price = 0 and total_price = 12500 and needs_transport
+select pg_temp.check('the customer pays the fee plus the chosen ride''s price',
+  (select inspection_price = 12500 and transport_price = 4200 and total_price = 16700 and needs_transport
    from public.inspection_bookings where id = pg_temp.id('b1')));
 select pg_temp.check('the ride choice is recorded for the team',
-  (select category_name = 'Regular' and price_naira = 0 and pickup_details = 'Jabi Lake Mall'
+  (select category_name = 'Regular' and price_naira = 4200 and pickup_details = 'Jabi Lake Mall'
    from public.transport_requests where booking_id = pg_temp.id('b1')));
 do $$ begin
   perform public.hold_inspection(pg_temp.id('prop'), pg_temp.id('physical'), pg_temp.at('14:00'), true,

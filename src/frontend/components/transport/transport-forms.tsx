@@ -58,14 +58,17 @@ export function ArrangeTripForm({ trip }: { trip: TransportRequest }) {
   );
 }
 
-/** OCHWORLD team: edit a ride option (Regular or Comfort). Rides are included in the inspection fee. */
+/** OCHWORLD team: edit a ride option (Regular or Comfort) and its price, added to the inspection fee. */
 export function TransportTypeForm({ type }: { type?: TransportType }) {
   const [state, action, pending] = useActionState(saveTransportType, IDLE);
   return (
-    <form action={action} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+    <form action={action} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
       {type && <input type="hidden" name="id" value={type.id} />}
       <Field label="Name">
         <Input name="name" defaultValue={type?.name} placeholder="e.g. SUV" required minLength={2} maxLength={40} className="h-9" />
+      </Field>
+      <Field label="Price (₦, added to the fee)">
+        <Input type="number" name="priceNaira" defaultValue={type?.priceNaira ?? 0} min={0} max={10000000} step={1} required className="h-9" />
       </Field>
       <Field label="Seats">
         <Input type="number" name="seats" defaultValue={type?.seats ?? 4} min={1} max={60} required className="h-9" />
@@ -79,12 +82,12 @@ export function TransportTypeForm({ type }: { type?: TransportType }) {
       <Field label="Order in the list">
         <Input type="number" name="sortOrder" defaultValue={type?.sortOrder ?? 0} min={0} max={999} className="h-9" />
       </Field>
-      <div className="sm:col-span-2 lg:col-span-3">
+      <div className="sm:col-span-2 lg:col-span-5">
         <Field label="Description (optional)">
           <Input name="description" defaultValue={type?.description} maxLength={200} className="h-9" />
         </Field>
       </div>
-      <div className="flex flex-wrap items-center gap-4 sm:col-span-2 lg:col-span-4">
+      <div className="flex flex-wrap items-center gap-4 sm:col-span-2 lg:col-span-5">
         <label className="flex items-center gap-2 text-sm">
           <input type="checkbox" name="isActive" defaultChecked={type?.isActive ?? true} className="size-4" /> On offer
         </label>

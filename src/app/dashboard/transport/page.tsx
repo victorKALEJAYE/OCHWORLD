@@ -103,7 +103,7 @@ export default async function TransportPage() {
             {types.map((t) => (
               <details key={t.id} className="rounded-lg border bg-background p-4 shadow-card">
                 <summary className="cursor-pointer font-semibold">
-                  {t.name} · {t.vehicle === "motorcycle" ? "Motorcycle" : "Car"} · up to {t.seats} · included in the inspection fee{" "}
+                  {t.name} · {t.vehicle === "motorcycle" ? "Motorcycle" : "Car"} · up to {t.seats} · {t.priceNaira === 0 ? "free" : `${formatNaira(t.priceNaira)} on top of the fee`}{" "}
                   <Badge variant={t.isActive ? "success" : "neutral"}>{t.isActive ? "On offer" : "Off"}</Badge>
                 </summary>
                 <div className="mt-4">

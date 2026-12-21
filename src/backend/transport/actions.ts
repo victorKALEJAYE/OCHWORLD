@@ -36,14 +36,15 @@ export async function saveTransportType(_prev: TransportFormState, formData: For
     name: formData.get("name"),
     description: formData.get("description") ?? undefined,
     seats: formData.get("seats"),
+    priceNaira: formData.get("priceNaira") || 0,
     vehicle: formData.get("vehicle") || undefined,
     sortOrder: formData.get("sortOrder") || 0,
     isActive: formData.get("isActive") === "on",
   });
   if (!parsed.success) return { status: "error", message: parsed.error.issues[0]?.message ?? "Check the details." };
   const v = parsed.data;
-  // Rides are included in the inspection fee (migration 31): never a price of their own.
-  const row = { name: v.name, description: v.description, seats: v.seats, vehicle: v.vehicle, price_naira: 0, sort_order: v.sortOrder, is_active: v.isActive };
+  // The ride's price is added to the inspection fee (migration 36). RLS lets only the team save it.
+  const row = { name: v.name, description: v.description, seats: v.seats, vehicle: v.vehicle, price_naira: v.priceNaira, sort_order: v.sortOrder, is_active: v.isActive };
   const db = untyped(await createClient());
   const { error } = v.id ? await db.from("transport_categories").update(row).eq("id", v.id) : await db.from("transport_categories").insert(row);
   if (error) return failed("saveTransportType", error);

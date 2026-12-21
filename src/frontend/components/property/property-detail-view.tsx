@@ -216,7 +216,7 @@ export function PropertyDetailView({ property, similar, viewer, saved, ratings =
                       <div>
                         <h2 className="font-display text-xl font-bold">{kind === "sale" ? "Schedule an inspection" : "Request a viewing"}</h2>
                         <p className="text-xs text-muted-foreground">
-                          Choose physical or virtual.{rides ? " Your ride to a physical inspection is included." : ""} You&apos;ll see the fee before you book.
+                          Choose physical or virtual.{rides ? " A ride there is available for an extra fee." : ""} You&apos;ll see the fee before you book.
                         </p>
                       </div>
                       <div className="grid grid-cols-2 divide-x overflow-hidden rounded-2xl border">

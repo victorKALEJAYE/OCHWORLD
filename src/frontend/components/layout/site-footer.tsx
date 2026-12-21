@@ -27,65 +27,59 @@ export function SiteFooter() {
     <footer className="dark bg-black text-white pb-[env(safe-area-inset-bottom)]">
       <BackToTop />
 
-      <nav aria-label="Help and policies" className="mx-auto max-w-content px-4 py-6 sm:px-6">
-        <ul className="grid grid-cols-2 gap-x-4 gap-y-4 text-center max-sm:[&>li:last-child:nth-child(odd)]:col-span-2 sm:grid-cols-3 lg:grid-cols-5">
-          {links.map((l) => (
-            <li key={l.label}>
-              {l.external ? (
-                <a href={l.href} target="_blank" rel="noopener noreferrer" className="text-xs font-semibold uppercase tracking-wide text-white/80 hover:text-white sm:text-sm">
-                  {l.label}
-                </a>
-              ) : (
-                <Link href={l.href} className="text-xs font-semibold uppercase tracking-wide text-white/80 hover:text-white sm:text-sm">
-                  {l.label}
-                </Link>
-              )}
-            </li>
-          ))}
-        </ul>
-      </nav>
-
-      {/* Owner, 21 Dec 2026: phone and WhatsApp as icons, no company name. */}
-      <div className="border-t border-white/10">
-        <div id="footer-contact" className="mx-auto flex max-w-content scroll-mt-24 flex-col items-center gap-4 px-4 py-8 text-center sm:px-6 md:flex-row md:justify-between md:text-left">
-          <div className="flex flex-col items-center gap-1 md:items-start">
+      <div className="mx-auto max-w-content px-4 sm:px-6">
+        {/* Owner, 21 Dec 2026 ("choose the best one"): compact rows. Logo with call and WhatsApp on one line. */}
+        <div id="footer-contact" className="flex scroll-mt-24 items-center justify-between gap-4 border-b border-white/10 py-5">
+          <div className="min-w-0">
             <Logo />
-            <p className="text-sm text-white/60">{siteConfig.tagline}</p>
+            <p className="mt-1 text-xs text-white/60">{siteConfig.tagline}</p>
           </div>
-          <div className="flex flex-col items-center gap-3 md:items-end">
-            <h2 className="text-sm font-semibold uppercase tracking-wide text-brand-gold">Contact Us</h2>
-            <ul className="flex gap-3">
-              <li>
-                <a
-                  href={`tel:${siteConfig.phone}`}
-                  aria-label={`Call OCHWORLD on ${siteConfig.phoneDisplay}`}
-                  title="Call us"
-                  className="grid size-12 place-items-center rounded-full bg-white/10 text-brand-gold transition-colors hover:bg-white/20"
-                >
-                  <Phone className="size-5" aria-hidden="true" />
-                </a>
-              </li>
-              <li>
-                <a
-                  href={whatsappHref}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label="Chat with OCHWORLD on WhatsApp"
-                  title="WhatsApp"
-                  className="grid size-12 place-items-center rounded-full bg-[#25D366] text-white transition-opacity hover:opacity-90"
-                >
-                  <WhatsAppIcon className="size-6" />
-                </a>
-              </li>
-            </ul>
-          </div>
+          <ul className="flex shrink-0 gap-2.5" aria-label="Contact us">
+            <li>
+              <a
+                href={`tel:${siteConfig.phone}`}
+                aria-label={`Call OCHWORLD on ${siteConfig.phoneDisplay}`}
+                title="Call us"
+                className="grid size-11 place-items-center rounded-full bg-white/10 text-brand-gold transition-colors hover:bg-white/20"
+              >
+                <Phone className="size-5" aria-hidden="true" />
+              </a>
+            </li>
+            <li>
+              <a
+                href={whatsappHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Chat with OCHWORLD on WhatsApp"
+                title="WhatsApp"
+                className="grid size-11 place-items-center rounded-full bg-[#25D366] text-white transition-opacity hover:opacity-90"
+              >
+                <WhatsAppIcon className="size-6" />
+              </a>
+            </li>
+          </ul>
         </div>
-      </div>
 
-      <div className="border-t border-white/10">
-        <p className="mx-auto max-w-content px-4 py-5 text-center text-xs text-white/60 sm:px-6 sm:text-sm">
-          © {new Date().getFullYear()} {siteConfig.name}. All rights reserved.
-        </p>
+        {/* Links in two left-aligned columns on phones, one row on laptops. */}
+        <nav aria-label="Help and policies" className="border-b border-white/10 py-5">
+          <ul className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-3 lg:flex lg:flex-wrap lg:gap-x-8">
+            {links.map((l) => (
+              <li key={l.label}>
+                {l.external ? (
+                  <a href={l.href} target="_blank" rel="noopener noreferrer" className="text-sm text-white/75 transition-colors hover:text-white">
+                    {l.label}
+                  </a>
+                ) : (
+                  <Link href={l.href} className="text-sm text-white/75 transition-colors hover:text-white">
+                    {l.label}
+                  </Link>
+                )}
+              </li>
+            ))}
+          </ul>
+        </nav>
+
+        <p className="py-4 text-xs text-white/50">© {new Date().getFullYear()} {siteConfig.name}. All rights reserved.</p>
       </div>
     </footer>
   );

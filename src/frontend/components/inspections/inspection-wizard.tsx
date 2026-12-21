@@ -160,6 +160,9 @@ export function InspectionWizard({ property, types, initialMode = "physical", tr
   }
 
   const when = startsAt ? `${formatInspectionDate(startsAt)}, ${formatInspectionTime(startsAt)}` : undefined;
+  // Migration 36: the chosen ride's price is added to the inspection fee (own transport adds nothing).
+  const ridePrice = rideWanted && vehicle ? vehicle.priceNaira : 0;
+  const total = (type?.price ?? 0) + ridePrice;
   const rideSummary = rideWanted && vehicle ? `${vehicle.name}${pickupText ? ` from ${pickupText}` : ""}${riders > 1 ? ` · ${riders} people` : ""}` : "Your own way";
 
   return (
@@ -214,7 +217,7 @@ export function InspectionWizard({ property, types, initialMode = "physical", tr
                 <p className="text-xs text-muted-foreground">
                   {virtual
                     ? `A live video call with an OCHWORLD property assistant, about ${type.durationMinutes} minutes.`
-                    : `Visit with an OCHWORLD property assistant${hasRides ? ", your ride there included" : ""}.`}
+                    : `Visit with an OCHWORLD property assistant${hasRides ? ", with a ride there if you'd like one" : ""}.`}
                 </p>
               )}
             </fieldset>
@@ -232,7 +235,7 @@ export function InspectionWizard({ property, types, initialMode = "physical", tr
             />
             {hasRides && (
               <FieldBox
-                label="Ride (included)"
+                label="Ride"
                 value={ride === "own" ? "I'll make my own way" : vehicle ? `${vehicle.name}${pickupText ? ` · from ${pickupText}` : ""}` : undefined}
                 placeholder="Choose your ride"
                 icon={Car}
@@ -244,11 +247,10 @@ export function InspectionWizard({ property, types, initialMode = "physical", tr
             {type && (
               <div className="flex items-center justify-between rounded-2xl border border-dashed px-4 py-3" aria-live="polite">
                 <span className="text-sm text-muted-foreground">
-                  {virtual ? "Virtual" : "Physical"} inspection fee
-                  {!virtual && hasRides && ready ? " · ride included" : ""}
+                  {ready && ridePrice > 0 ? "Total, with your ride" : `${virtual ? "Virtual" : "Physical"} inspection fee`}
                 </span>
                 <span className={ready ? "font-display text-lg font-bold" : "text-xs text-muted-foreground"}>
-                  {ready ? feeText(type.price) : virtual || !hasRides ? "Shown after you pick a time" : "Shown after you choose your ride"}
+                  {ready ? feeText(total) : virtual || !hasRides ? "Shown after you pick a time" : "Shown after you choose your ride"}
                 </span>
               </div>
             )}
@@ -339,12 +341,12 @@ export function InspectionWizard({ property, types, initialMode = "physical", tr
               {hasRides && (
                 <div className="flex justify-between text-sm">
                   <span className="text-muted-foreground">Ride</span>
-                  <span>{rideWanted ? "Included" : "Not needed"}</span>
+                  <span>{rideWanted ? feeText(ridePrice) : "Not needed"}</span>
                 </div>
               )}
               <div className="flex items-baseline justify-between border-t pt-3">
                 <span className="font-display text-lg font-bold">Total</span>
-                <span className="font-display text-2xl font-extrabold">{feeText(type.price)}</span>
+                <span className="font-display text-2xl font-extrabold">{feeText(total)}</span>
               </div>
             </div>
           </div>
@@ -419,15 +421,15 @@ export function InspectionWizard({ property, types, initialMode = "physical", tr
           open={sheet === "ride"}
           onClose={() => setSheet(null)}
           title="Select inspection ride"
-          hint="Included in your inspection fee."
+          hint={type ? `Prices include the ${feeText(type.price)} inspection fee.` : undefined}
           footer={
             <Button type="button" size="lg" className="w-full rounded-full bg-success text-success-foreground hover:bg-success/90" onClick={rideDone}>
-              {ride === "own" ? "Own transport · Continue" : vehicle ? `Select ${vehicle.name} · Continue` : "Continue"}
+              {ride === "own" ? `Own transport · ${feeText(type?.price ?? 0)}` : vehicle ? `Select ${vehicle.name} · ${feeText(total)}` : "Continue"}
             </Button>
           }
         >
-          {/* Owner's mockup, 21 Dec 2026: the trip on top, then one row per ride. No prices or arrival times:
-              rides are included in the fee and we don't track drivers. */}
+          {/* Owner's mockup, 21 Dec 2026: the trip on top, then one row per ride with what you'd pay in all
+              (fee + that ride's price, set by the team). No arrival times: we don't track drivers. */}
           <div className="space-y-4">
             <RideRoute
               own={ride === "own"}
@@ -449,7 +451,8 @@ export function InspectionWizard({ property, types, initialMode = "physical", tr
                       icon={<RideArt vehicle={r.vehicle} className="w-10" />}
                       title={r.name}
                       detail={r.description ?? (r.vehicle === "motorcycle" ? "Motorcycle · 1 person" : `Car · up to ${r.seats} people`)}
-                      price="Included"
+                      price={feeText((type?.price ?? 0) + r.priceNaira)}
+                      priceNote={r.priceNaira > 0 ? `ride ${formatNaira(r.priceNaira)}` : "ride free"}
                     />
                   </li>
                 );
@@ -460,7 +463,9 @@ export function InspectionWizard({ property, types, initialMode = "physical", tr
                   onSelect={() => setRide("own")}
                   icon={<PersonStanding className="size-6 text-primary-ink" aria-hidden="true" />}
                   title="Own transport"
-                  detail="Meet our assistant at the gate"
+                  detail="Meet us at the gate"
+                  price={feeText(type?.price ?? 0)}
+                  priceNote="no ride"
                 />
               </li>
             </ul>
@@ -626,7 +631,7 @@ function RideRoute({ own, from, to, minutes, estimated, when }: { own: boolean; 
   );
 }
 
-/** One ride option, as a full-width row: icon, name, detail, and "Included" on the right. */
+/** One ride option, as a full-width row: icon, name, detail, and the total on the right. */
 function RideRow({
   selected,
   onSelect,
@@ -634,6 +639,7 @@ function RideRow({
   title,
   detail,
   price,
+  priceNote,
 }: {
   selected: boolean;
   onSelect: () => void;
@@ -641,6 +647,7 @@ function RideRow({
   title: string;
   detail: string;
   price?: string;
+  priceNote?: string;
 }) {
   return (
     <button
@@ -664,7 +671,12 @@ function RideRow({
         </span>
         <span className="block truncate text-sm text-muted-foreground">{detail}</span>
       </span>
-      {price && <span className="shrink-0 text-sm font-bold text-success">{price}</span>}
+      {price && (
+        <span className="shrink-0 text-right">
+          <span className="block font-display text-base font-bold">{price}</span>
+          {priceNote && <span className="block text-[0.7rem] text-muted-foreground">{priceNote}</span>}
+        </span>
+      )}
     </button>
   );
 }

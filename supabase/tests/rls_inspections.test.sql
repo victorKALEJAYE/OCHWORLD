@@ -221,8 +221,8 @@ select set_config('request.jwt.claim.sub', 'c2000000-0000-4000-a000-0000000000c2
 insert into ids select 'b3', public.hold_inspection((select v::uuid from ids where k = 'insp-test-two'),
   (select v::uuid from ids where k = 'type'), pg_temp.at('10:00'), true, 'Jabi Lake Mall', 'Customer Two', '08030000002', gen_random_uuid())::text;
 select pg_temp.check('transport is booked when a vehicle is free',
-  -- Migration 31: the ride is included in the inspection fee.
-  (select vehicle_id is not null and transport_price = 0 and total_price = 10000
+  -- Migration 36: the fee plus the ride's price (the first ride that fits: Regular).
+  (select vehicle_id is not null and transport_price = 4200 and total_price = 14200
    from public.inspection_bookings where id = (select v::uuid from ids where k = 'b3')));
 reset role;
 
