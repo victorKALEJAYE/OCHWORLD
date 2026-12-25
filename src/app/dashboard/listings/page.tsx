@@ -5,16 +5,17 @@ import { FormAlert } from "@/frontend/components/auth/form-alert";
 import { DashboardPageHeader } from "@/frontend/components/dashboard/page-header";
 import { EmptyState } from "@/frontend/components/feedback/empty-state";
 import { ErrorState } from "@/frontend/components/feedback/error-state";
-import { LISTING_STATUS_LABELS, ManagedListingList } from "@/frontend/components/listings/managed-listing-list";
+import { ManagedListingList } from "@/frontend/components/listings/managed-listing-list";
 import { Button } from "@/frontend/components/ui/button";
 import { requireOnboardedAccount } from "@/backend/auth/account";
 import { activeMembership, canDeleteListings } from "@/backend/auth/permissions";
 import { getManagedListings, type ListingStatus, type ManagedListing } from "@/backend/listings/queries";
+import { LISTING_STATUS_LABELS, STATUS_RESULTS } from "@/shared/listings/status";
 import { cn } from "@/shared/utils";
 
 export const metadata: Metadata = { title: "Your listings" };
 
-type Props = { searchParams: Promise<{ org?: string; status?: string; deleted?: string; error?: string }> };
+type Props = { searchParams: Promise<{ org?: string; status?: string; deleted?: string; error?: string; result?: string }> };
 
 const FILTERS: (ListingStatus | undefined)[] = [undefined, "published", "draft", "archived"];
 
@@ -60,6 +61,15 @@ export default async function ListingsPage({ searchParams }: Props) {
       {params.error === "delete" && (
         <FormAlert state={{ type: "error", message: "That listing couldn't be deleted. Only owners and admins can delete listings." }} />
       )}
+      {params.error === "in-use" && (
+        <FormAlert
+          state={{
+            type: "error",
+            message: "That listing can't be deleted because it has an inspection coming up, or payments on record. Archive it instead: it disappears from the marketplace and the records stay safe.",
+          }}
+        />
+      )}
+      {params.result && STATUS_RESULTS[params.result] && <FormAlert state={STATUS_RESULTS[params.result]} />}
       {params.error === "duplicate" && (
         <FormAlert state={{ type: "error", message: "That property couldn't be duplicated. Check that it still belongs to this organization and try again." }} />
       )}
@@ -97,7 +107,7 @@ export default async function ListingsPage({ searchParams }: Props) {
           }
         />
       ) : (
-        <ManagedListingList listings={listings} organizationId={membership.id} canDelete={canDeleteListings(membership)} />
+        <ManagedListingList listings={listings} organizationId={membership.id} canDelete={canDeleteListings(membership)} backTo={href(status)} />
       )}
     </>
   );

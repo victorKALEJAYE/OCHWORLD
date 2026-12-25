@@ -99,7 +99,7 @@ and `success`.
 | Component | File | Notes |
 |---|---|---|
 | Button | `frontend/components/ui/button.tsx` | `primary` (gold, one per view), `secondary`, `outline`, `ghost`, `destructive`, `link` |
-| Input, Select | `frontend/components/ui/input.tsx`, `select.tsx` | Select is a styled native `<select>` (accessible, works without JS, uses the phone's picker) |
+| Input, Select | `frontend/components/ui/input.tsx`, `select.tsx` | Select takes native `<select>` props and options. A real `<select>` stays underneath (forms, no-JS); the visible button opens a gold-trimmed panel on laptops and a bottom sheet on phones, with search above 10 choices. Don't use a bare `<select>` |
 | Checkbox, Label, Separator | `frontend/components/ui/*` | Radix primitives |
 | Badge | `frontend/components/ui/badge.tsx` | `solid` for listing type, `brand` for Featured |
 | Card | `frontend/components/ui/card.tsx` | `CardTitle` is `h3` by default; pass `as="h1"` for page-level cards |

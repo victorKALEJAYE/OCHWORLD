@@ -3,6 +3,7 @@ import { ArrowRight, Search } from "lucide-react";
 import { HeroSlideshow } from "@/frontend/components/brand/hero-slideshow";
 import { MediaBackground } from "@/frontend/components/brand/media-background";
 import { PriceOptions } from "@/frontend/components/search/price-options";
+import { Select } from "@/frontend/components/ui/select";
 import { heroPhoto, heroSlides, heroVideo } from "@/shared/config/photos";
 import { titleCheckHref } from "@/shared/config/site";
 
@@ -77,18 +78,18 @@ export function HomeHero(_props: { underTwoMillion: number | null }) {
           <label htmlFor="hero-listing" className="sr-only">
             Buy or rent
           </label>
-          <select id="hero-listing" name="listing" defaultValue="" className="h-10 bg-transparent px-2 text-sm font-medium outline-none">
+          <Select id="hero-listing" name="listing" defaultValue="" className="h-10 w-36 border-transparent bg-transparent px-2 hover:border-transparent">
             <option value="">Buy or rent</option>
             <option value="sale">Buy (own a home)</option>
             <option value="rent">Rent</option>
-          </select>
+          </Select>
           <span className="h-6 w-px bg-border" aria-hidden="true" />
           <label htmlFor="hero-budget" className="sr-only">
             Budget
           </label>
-          <select id="hero-budget" name="maxPrice" defaultValue="" className="h-10 bg-transparent px-2 text-sm font-medium outline-none">
+          <Select id="hero-budget" name="maxPrice" defaultValue="" className="h-10 w-36 border-transparent bg-transparent px-2 hover:border-transparent">
             <PriceOptions anyLabel="Any budget" />
-          </select>
+          </Select>
           <button
             type="submit"
             className="h-11 shrink-0 rounded-full bg-black px-7 text-sm font-bold text-brand-gold transition-colors hover:bg-black/85"

@@ -104,7 +104,7 @@ export const listingSchema = z
   })
   .refine((v) => v.listingType === "sale" || v.rentPeriod, {
     path: ["rentPeriod"],
-    message: "Choose per year or per month",
+    message: "Choose per year, per month or per night",
   });
 
 export type ListingValues = z.infer<typeof listingSchema>;

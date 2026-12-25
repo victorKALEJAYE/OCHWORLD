@@ -3,6 +3,7 @@
 import { useRef } from "react";
 import { useFormStatus } from "react-dom";
 import { updateEnquiryStatus } from "@/backend/enquiries/actions";
+import { Select } from "@/frontend/components/ui/select";
 import { cn } from "@/shared/utils";
 
 const OPTIONS = [
@@ -32,23 +33,19 @@ function StatusField({ status, onPick }: { status: string; onPick: () => void })
   return (
     <label className="relative">
       <span className="sr-only">Status</span>
-      <select
+      <Select
         name="status"
         defaultValue={status}
         onChange={onPick}
         disabled={pending}
-        className={cn(
-          "h-8 rounded-sm border bg-background px-2 text-xs font-semibold",
-          status === "new" && "border-primary",
-          pending && "opacity-60"
-        )}
+        className={cn("h-9 w-36 rounded-full text-xs", status === "new" && "border-primary")}
       >
         {OPTIONS.map((o) => (
           <option key={o.value} value={o.value}>
             {o.label}
           </option>
         ))}
-      </select>
+      </Select>
     </label>
   );
 }

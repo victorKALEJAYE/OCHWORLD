@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ExternalLink, Heart, Inbox, MessageSquare, Plus } from "lucide-react";
+import { ExternalLink, Heart, MessageSquare, Plus } from "lucide-react";
 import { EnquiryStatusSelect } from "@/frontend/components/dashboard/enquiry-status-select";
 import { EmptyState } from "@/frontend/components/feedback/empty-state";
 import { PropertyGrid } from "@/frontend/components/property/property-grid";
@@ -49,10 +49,13 @@ export function OrganizationPanel({
   membership,
   stats,
   enquiries,
+  upcomingInspections,
 }: {
   membership: Membership;
   stats: OrganizationStats;
   enquiries: EnquirySummary[];
+  /** Confirmed inspections still to come; null when they can't be loaded. */
+  upcomingInspections: number | null;
 }) {
   const isLandlord = membership.type === "landlord";
 
@@ -70,7 +73,7 @@ export function OrganizationPanel({
       <dl className="grid grid-cols-3 divide-x border-b">
         <Stat label={isLandlord ? "Live properties" : "Published listings"} value={stats.published} />
         <Stat label={isLandlord ? "Property drafts" : "Drafts"} value={stats.drafts} />
-        <Stat label="New enquiries" value={stats.newEnquiries} highlight={stats.newEnquiries > 0} />
+        <Stat label="Upcoming inspections" value={upcomingInspections ?? "–"} highlight={Boolean(upcomingInspections)} />
       </dl>
 
       <div className="flex flex-wrap gap-2 border-b p-4 sm:px-6">
@@ -95,31 +98,26 @@ export function OrganizationPanel({
         )}
       </div>
 
-      <div className="space-y-3 p-6">
-        <div className="flex items-center justify-between gap-4">
-          <h3 className="text-base font-bold">Latest enquiries</h3>
-          {enquiries.length > 0 && (
+      {/* People now book an inspection instead of sending an enquiry (owner, 19 Dec 2026); past enquiries still show. */}
+      {enquiries.length > 0 && (
+        <div className="space-y-3 p-6">
+          <div className="flex items-center justify-between gap-4">
+            <h3 className="text-base font-bold">
+              Latest enquiries
+              {stats.newEnquiries > 0 && <span className="ml-2 text-sm font-semibold text-primary-ink">{stats.newEnquiries} new</span>}
+            </h3>
             <Link href={`/dashboard/enquiries?org=${membership.id}`} className="link text-sm">
               Open inbox
             </Link>
-          )}
-        </div>
-        {enquiries.length === 0 ? (
-          <EmptyState
-            icon={Inbox}
-            title="No enquiries yet"
-            description="Messages from people interested in your listings will appear here."
-            className="py-8"
-          />
-        ) : (
+          </div>
           <EnquiryList enquiries={enquiries} showSender />
-        )}
-      </div>
+        </div>
+      )}
     </div>
   );
 }
 
-function Stat({ label, value, highlight = false }: { label: string; value: number; highlight?: boolean }) {
+function Stat({ label, value, highlight = false }: { label: string; value: number | string; highlight?: boolean }) {
   return (
     <div className="p-4 sm:p-6">
       <dt className="text-xs text-muted-foreground sm:text-sm">{label}</dt>

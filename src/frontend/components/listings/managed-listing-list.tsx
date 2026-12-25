@@ -8,15 +8,10 @@ import { Building2, Copy, ExternalLink, Pencil, Trash2 } from "lucide-react";
 import { FormAlert, type AlertState } from "@/frontend/components/auth/form-alert";
 import { Badge } from "@/frontend/components/ui/badge";
 import { Button } from "@/frontend/components/ui/button";
+import { LISTING_STATUS_LABELS } from "@/shared/listings/status";
 import { formatPrice } from "@/shared/format";
 import { bulkSetListingStatus, deleteListing, duplicateListing, setListingStatus } from "@/backend/listings/actions";
 import type { ListingStatus, ManagedListing } from "@/backend/listings/queries";
-
-export const LISTING_STATUS_LABELS: Record<ListingStatus, string> = {
-  draft: "Draft",
-  published: "Live",
-  archived: "Archived",
-};
 
 const STATUS_BADGE: Record<ListingStatus, "success" | "neutral" | "outline"> = {
   published: "success",
@@ -31,10 +26,13 @@ export function ManagedListingList({
   listings,
   organizationId,
   canDelete,
+  backTo,
 }: {
   listings: ManagedListing[];
   organizationId: string;
   canDelete: boolean;
+  /** This page's address with its filter, so a status change comes back here. */
+  backTo: string;
 }) {
   const router = useRouter();
   const [selected, setSelected] = useState<string[]>([]);
@@ -113,7 +111,10 @@ export function ManagedListingList({
                 {l.title}
               </Link>
               {l.viewCount !== undefined && l.enquiryCount !== undefined && (
-                <p className="text-xs text-muted-foreground">{l.viewCount.toLocaleString()} views / {l.enquiryCount.toLocaleString()} enquiries</p>
+                <p className="text-xs text-muted-foreground">
+                  {l.viewCount.toLocaleString()} {l.viewCount === 1 ? "view" : "views"}
+                  {l.enquiryCount > 0 && ` · ${l.enquiryCount.toLocaleString()} ${l.enquiryCount === 1 ? "enquiry" : "enquiries"}`}
+                </p>
               )}
               <p className="text-sm text-muted-foreground">
                 {formatPrice(l.price, l.rentPeriod)} · {l.district} · Updated {updated.format(new Date(l.updatedAt))}
@@ -139,12 +140,12 @@ export function ManagedListingList({
                     <ExternalLink /> View
                   </Link>
                 </Button>
-                <StatusButton id={l.id} status="draft" label="Unpublish" />
+                <StatusButton id={l.id} status="draft" label="Unpublish" backTo={backTo} />
               </>
             ) : (
-              <StatusButton id={l.id} status="published" label="Publish" primary />
+              <StatusButton id={l.id} status="published" label="Publish" primary backTo={backTo} />
             )}
-            {l.status !== "archived" && <StatusButton id={l.id} status="archived" label="Archive" />}
+            {l.status !== "archived" && <StatusButton id={l.id} status="archived" label="Archive" backTo={backTo} />}
             {canDelete && <DeleteListingButton id={l.id} organizationId={organizationId} title={l.title} />}
           </div>
         </li>
@@ -153,11 +154,12 @@ export function ManagedListingList({
   );
 }
 
-function StatusButton({ id, status, label, primary }: { id: string; status: ListingStatus; label: string; primary?: boolean }) {
+function StatusButton({ id, status, label, primary, backTo }: { id: string; status: ListingStatus; label: string; primary?: boolean; backTo: string }) {
   return (
     <form action={setListingStatus}>
       <input type="hidden" name="propertyId" value={id} />
       <input type="hidden" name="status" value={status} />
+      <input type="hidden" name="from" value={backTo} />
       <Button type="submit" size="sm" variant={primary ? "primary" : "ghost"}>
         {label}
       </Button>

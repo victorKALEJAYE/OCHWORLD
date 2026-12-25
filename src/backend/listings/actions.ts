@@ -9,6 +9,7 @@ import { untyped } from "@/backend/db/untyped";
 import { LISTING_PHOTO_RULES, PROPERTY_TYPE_CATEGORY, listingPinSchema, listingSchema } from "@/shared/validation/listing";
 import { geocodeAbujaAddress, geocodingConfigured } from "@/backend/integrations/geocoding";
 import { photoFilePaths } from "@/shared/media";
+import { getOrganizationInspections } from "@/backend/inspections/queries";
 
 /**
  * Listing management for organization members. Every write runs as the
@@ -163,10 +164,10 @@ export async function saveListing(_prev: ListingFormState, formData: FormData): 
       .select("id, slug")
       .single();
     if (error) return { status: "error", message: friendlyError(error) };
-    if (pin.data) await savePin(supabase, data.id, pin.data);
+    const pinSaved = pin.data ? await savePin(supabase, data.id, pin.data) : true;
     refreshPublicPages(data.slug);
     // Straight on to photos.
-    redirect(`/dashboard/listings/${data.id}/edit?created=1`);
+    redirect(`/dashboard/listings/${data.id}/edit?created=1${pinSaved ? "" : "&pin=error"}`);
   }
 
   const update = intent === "publish" ? { ...fields, status: "published" as const } : fields;
@@ -179,7 +180,9 @@ export async function saveListing(_prev: ListingFormState, formData: FormData): 
   if (error) return { status: "error", message: friendlyError(error) };
   if (!data) return { status: "error", message: "You can't edit this listing." };
 
-  const pinSaved = await savePin(supabase, propertyId, pin.data);
+  // Remove the pin only when the form had one to remove: if the saved pin
+  // couldn't be loaded, the form is empty and must not wipe it.
+  const pinSaved = pin.data || formData.get("hadPin") === "1" ? await savePin(supabase, propertyId, pin.data) : true;
   refreshPublicPages(data.slug);
   const saved = intent === "publish" ? "Published. The listing is now live." : "Changes saved.";
   return { status: "saved", message: pinSaved ? saved : `${saved} The map pin couldn't be saved; please try again.` };
@@ -230,18 +233,25 @@ export async function suggestListingPin(input: { organizationId: string; distric
 
 const STATUSES = ["draft", "published", "archived"] as const;
 
-/** Publish, unpublish (back to draft) or archive. Used by plain form buttons. */
+/**
+ * Publish, unpublish (back to draft) or archive. Used by plain form buttons,
+ * so the result goes back in the URL and the page says what happened.
+ */
 export async function setListingStatus(formData: FormData): Promise<void> {
   const id = uuid.safeParse(formData.get("propertyId"));
   const status = z.enum(STATUSES).safeParse(formData.get("status"));
   if (!id.success || !status.success) return;
+  const from = formData.get("from");
+  // Only ever back to a listings page of ours.
+  const back = typeof from === "string" && /^\/dashboard\/listings(\/[0-9a-f-]{36}\/edit)?(\?[\w=&-]*)?$/i.test(from) ? from : "/dashboard/listings";
+  const done = (result: string) => redirect(`${back}${back.includes("?") ? "&" : "?"}result=${result}`);
 
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("properties")
     .update({ status: status.data })
     .eq("id", id.data)
-    .select("slug")
+    .select("slug, organization_id")
     .maybeSingle();
   if (error) {
     console.error("setListingStatus failed", error);
@@ -250,7 +260,15 @@ export async function setListingStatus(formData: FormData): Promise<void> {
       redirect(`/dashboard/setup?org=${row?.organization_id ?? ""}&limit=reached`);
     }
   }
-  refreshPublicPages(data?.slug);
+  if (error || !data) return done("error");
+
+  refreshPublicPages(data.slug);
+  if (status.data === "published") return done("published");
+  // Customers may still be booked to view it: the database has told the team (migration 37).
+  const booked = await getOrganizationInspections(data.organization_id)
+    .then((list) => list?.some((i) => i.propertySlug === data.slug && i.status === "confirmed" && new Date(i.startsAt).getTime() > Date.now()))
+    .catch(() => false);
+  return done(booked ? "hidden-booked" : "hidden");
 }
 
 /** Change several listings together; the database checks membership for every id atomically. */
@@ -349,7 +367,9 @@ export async function deleteListing(formData: FormData): Promise<void> {
     }
     refreshPublicPages(deleted.slug);
   }
-  redirect(`/dashboard/listings?org=${typeof org === "string" ? encodeURIComponent(org) : ""}&${deleted ? "deleted=1" : "error=delete"}`);
+  // OCH03: it has inspections to come or payments on record (migration 37).
+  const outcome = deleted ? "deleted=1" : error?.code === "OCH03" ? "error=in-use" : "error=delete";
+  redirect(`/dashboard/listings?org=${typeof org === "string" ? encodeURIComponent(org) : ""}&${outcome}`);
 }
 
 export async function removeListingPhoto(imageId: string): Promise<ActionResult> {

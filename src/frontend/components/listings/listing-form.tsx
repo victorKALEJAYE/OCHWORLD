@@ -64,6 +64,7 @@ export function ListingForm({ organizationId, districts, listing, canSuggestPin 
     <form onSubmit={onSubmit} className="space-y-8" noValidate>
       <input type="hidden" name="organizationId" value={organizationId} />
       {listing && <input type="hidden" name="propertyId" value={listing.id} />}
+      {listing?.pin && <input type="hidden" name="hadPin" value="1" />}
 
       {state.status === "error" && <FormAlert state={{ type: "error", message: state.message }} />}
       {state.status === "saved" && <FormAlert state={{ type: "success", message: state.message }} />}

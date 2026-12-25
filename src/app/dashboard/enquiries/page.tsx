@@ -73,7 +73,7 @@ export default async function EnquiriesPage({ searchParams }: Props) {
           title={status === "new" ? "You're all caught up" : "Nothing here"}
           description={
             status === "new"
-              ? "New messages from people interested in your listings will appear here."
+              ? "People now book an inspection straight from your listing. Upcoming ones are on your dashboard overview."
               : "No enquiries with this status."
           }
         />

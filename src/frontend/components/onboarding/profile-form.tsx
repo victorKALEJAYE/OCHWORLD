@@ -34,7 +34,11 @@ export function ProfileForm({ org, readOnly }: { org: OrgOnboarding; readOnly?: 
       const saved = JSON.parse(sessionStorage.getItem(draftKey) ?? "{}") as Record<string, string>;
       for (const name of DRAFT_FIELDS) {
         const el = form.elements.namedItem(name) as HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement | null;
-        if (el && typeof saved[name] === "string" && saved[name]) el.value = saved[name];
+        if (el && typeof saved[name] === "string" && saved[name]) {
+          el.value = saved[name];
+          // <Select> shows its value on a button, so tell it.
+          if (el instanceof HTMLSelectElement) el.dispatchEvent(new Event("change", { bubbles: true }));
+        }
       }
     } catch {
       /* ignore a broken draft */

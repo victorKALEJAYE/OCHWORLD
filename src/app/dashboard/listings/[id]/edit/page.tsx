@@ -5,7 +5,7 @@ import { ArrowLeft, ExternalLink } from "lucide-react";
 import { FormAlert } from "@/frontend/components/auth/form-alert";
 import { DashboardPageHeader } from "@/frontend/components/dashboard/page-header";
 import { ListingForm } from "@/frontend/components/listings/listing-form";
-import { DeleteListingButton, LISTING_STATUS_LABELS } from "@/frontend/components/listings/managed-listing-list";
+import { DeleteListingButton } from "@/frontend/components/listings/managed-listing-list";
 import { PhotoManager } from "@/frontend/components/listings/photo-manager";
 import { Badge } from "@/frontend/components/ui/badge";
 import { Button } from "@/frontend/components/ui/button";
@@ -15,17 +15,18 @@ import { setListingAgent, setListingStatus } from "@/backend/listings/actions";
 import { canDeleteListings, canManageTeam } from "@/backend/auth/permissions";
 import { canWorkOnListing, getDistrictOptions, getEditableListing, getListingAgents, type ListingAgent } from "@/backend/listings/queries";
 import { getAgentRestriction } from "@/backend/team/queries";
+import { LISTING_STATUS_LABELS, STATUS_RESULTS } from "@/shared/listings/status";
 
 export const metadata: Metadata = { title: "Edit listing" };
 
 type Props = {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ created?: string; duplicated?: string; agents?: string }>;
+  searchParams: Promise<{ created?: string; duplicated?: string; agents?: string; result?: string; pin?: string }>;
 };
 
 export default async function EditListingPage({ params, searchParams }: Props) {
   const { id } = await params;
-  const { created, duplicated, agents: agentsResult } = await searchParams;
+  const { created, duplicated, agents: agentsResult, result, pin } = await searchParams;
   const account = await requireOnboardedAccount(`/dashboard/listings/${id}/edit`);
   const [listing, districts] = await Promise.all([getEditableListing(id), getDistrictOptions()]);
 
@@ -73,7 +74,8 @@ export default async function EditListingPage({ params, searchParams }: Props) {
         }
       />
 
-      {created && (
+      {/* The welcome note is only true until it is published. */}
+      {created && listing.status === "draft" && !result && (
         <FormAlert
           state={{
             type: "success",
@@ -82,6 +84,14 @@ export default async function EditListingPage({ params, searchParams }: Props) {
               : "Draft saved. Add photos below, then publish when you're ready.",
           }}
         />
+      )}
+
+      {result && STATUS_RESULTS[result] && <FormAlert state={STATUS_RESULTS[result]} />}
+      {pin === "error" && !listing.pin && (
+        <FormAlert state={{ type: "error", message: "The map pin couldn't be saved. Place it again below and save." }} />
+      )}
+      {isPublished && listing.photos.length === 0 && (
+        <FormAlert state={{ type: "error", message: "This listing is live without photos. Add some below so people can see the property." }} />
       )}
 
       <PhotoManager organizationId={listing.organizationId} propertyId={listing.id} photos={listing.photos} />
@@ -140,13 +150,16 @@ export default async function EditListingPage({ params, searchParams }: Props) {
           <p className="text-sm text-muted-foreground">
             {isPublished
               ? "Unpublishing hides it from search straight away. You can publish it again any time."
-              : "Archive listings that are sold or let, to keep your list tidy."}
+              : listing.status === "archived"
+                ? "This listing is archived. Restore it to drafts to work on it, or publish it again above."
+                : "Archive listings that are sold or let, to keep your list tidy."}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
           <form action={setListingStatus}>
             <input type="hidden" name="propertyId" value={listing.id} />
             <input type="hidden" name="status" value={listing.status === "draft" ? "archived" : "draft"} />
+            <input type="hidden" name="from" value={`/dashboard/listings/${listing.id}/edit`} />
             <Button type="submit" variant="outline" size="sm">
               {isPublished ? "Unpublish" : listing.status === "draft" ? "Archive" : "Restore to drafts"}
             </Button>

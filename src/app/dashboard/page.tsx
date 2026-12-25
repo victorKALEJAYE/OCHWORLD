@@ -98,7 +98,12 @@ export default async function DashboardPage() {
         <>
           {data[0].map(({ membership, stats, enquiries, inspections }) => (
             <div key={membership.id} className="space-y-6">
-              <OrganizationPanel membership={membership} stats={stats} enquiries={enquiries} />
+              <OrganizationPanel
+                membership={membership}
+                stats={stats}
+                enquiries={enquiries}
+                upcomingInspections={inspections && inspections.filter((i) => i.status === "confirmed" && new Date(i.endsAt).getTime() > Date.now()).length}
+              />
               {inspections && <OrganizationInspections organizationId={membership.id} organizationName={membership.name} inspections={inspections} />}
             </div>
           ))}

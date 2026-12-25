@@ -153,7 +153,7 @@ export function PhotoManager({ organizationId, propertyId, photos }: PhotoManage
         >
           <ImagePlus className="size-6" aria-hidden="true" />
           <span className="font-semibold text-foreground">Add photos</span>
-          Listings with good photos get far more enquiries.
+          Good, bright photos help people choose your property.
         </button>
       ) : (
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">

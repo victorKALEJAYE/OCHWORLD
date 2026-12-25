@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { getHeaderAccount } from "@/backend/auth/account";
 import { Button } from "@/frontend/components/ui/button";
 
 export const metadata: Metadata = {
@@ -10,14 +11,16 @@ export const metadata: Metadata = {
 const steps = [
   { title: "Create your landlord account", text: "Set up your profile in a few minutes. It's free to get started." },
   { title: "Add your property", text: "Share the price, district, photos and details people need." },
-  { title: "Manage enquiries", text: "Keep messages from interested buyers and tenants in your dashboard." },
+  { title: "Follow your inspections", text: "People book a visit online, an OCHWORLD property assistant shows the property, and you see every booking in your dashboard." },
 ];
 
 /**
  * Entry point for private landlords. Registration happens here because
  * listing requires an account; browsing never does.
  */
-export default function ListPropertyPage() {
+export default async function ListPropertyPage() {
+  // Someone who already lists here goes straight to adding a property.
+  const canList = Boolean((await getHeaderAccount())?.organizations.length);
   return (
     <>
       <main className="mx-auto max-w-content px-4 py-16 sm:px-6">
@@ -25,7 +28,7 @@ export default function ListPropertyPage() {
           <p className="eyebrow">For landlords</p>
           <h1 className="mt-2 text-4xl font-bold sm:text-5xl">Rent or sell your property on OCHWORLD</h1>
           <p className="mt-4 text-lg text-muted-foreground">
-            Reach people looking for homes, offices and land across Abuja. Manage your listing and enquiries in one place.
+            Reach people looking for homes, offices and land across Abuja. Manage your listings and follow every inspection in one place.
           </p>
         </div>
 
@@ -42,12 +45,25 @@ export default function ListPropertyPage() {
         </ol>
 
         <div className="mt-10 flex flex-wrap items-center gap-3">
-          <Button asChild size="lg">
-            <Link href="/sign-up?type=landlord">Create a landlord account</Link>
-          </Button>
-          <Button asChild size="lg" variant="outline">
-            <Link href="/sign-up?type=agent">I manage properties for clients</Link>
-          </Button>
+          {canList ? (
+            <>
+              <Button asChild size="lg">
+                <Link href="/dashboard/listings/new">Add a property</Link>
+              </Button>
+              <Button asChild size="lg" variant="outline">
+                <Link href="/dashboard/listings">Your listings</Link>
+              </Button>
+            </>
+          ) : (
+            <>
+              <Button asChild size="lg">
+                <Link href="/sign-up?type=landlord">Create a landlord account</Link>
+              </Button>
+              <Button asChild size="lg" variant="outline">
+                <Link href="/sign-up?type=agent">I manage properties for clients</Link>
+              </Button>
+            </>
+          )}
         </div>
       </main>
     </>
