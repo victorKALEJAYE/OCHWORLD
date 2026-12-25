@@ -195,11 +195,18 @@ exception when insufficient_privilege then perform pg_temp.check('the audit log 
 
 -- ── Publish limit for unverified organizations ──
 insert into ids select 'district', id::text from public.districts where slug = 'jabi';
+-- Every listing gets 5 photos, the least needed to publish (migration 38).
+create or replace function pg_temp.photos(s text) returns void language sql security definer as $$
+  insert into public.property_images (property_id, url, position)
+  select p.id, 'https://example.com/' || gen_random_uuid() || '.jpg', g from public.properties p, generate_series(1, 5) g where p.slug = s
+$$;
 create or replace function pg_temp.listing(org text, slug text, st text) returns void language sql as $$
   insert into public.properties (organization_id, district_id, slug, title, listing_type, category, property_type, price, rent_period, status)
-  values (pg_temp.id(org), (select v::smallint from ids where k = 'district'), slug, 'Onboarding test listing ' || slug, 'rent', 'residential', 'apartment', 1000000, 'year', st::public.listing_status)
+  values (pg_temp.id(org), (select v::smallint from ids where k = 'district'), slug, 'Onboarding test listing ' || slug, 'rent', 'residential', 'apartment', 1000000, 'year', 'draft');
+  select pg_temp.photos(slug);
+  update public.properties p set status = st::public.listing_status where p.slug = $2 and st <> 'draft'
 $$;
-grant execute on function pg_temp.listing(text, text, text) to authenticated;
+grant execute on function pg_temp.listing(text, text, text), pg_temp.photos(text) to authenticated;
 
 set role authenticated;
 select pg_temp.as_user('e3000000-0000-4000-a000-0000000000e3');

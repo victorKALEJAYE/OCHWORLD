@@ -16,6 +16,7 @@ import { canDeleteListings, canManageTeam } from "@/backend/auth/permissions";
 import { canWorkOnListing, getDistrictOptions, getEditableListing, getListingAgents, type ListingAgent } from "@/backend/listings/queries";
 import { getAgentRestriction } from "@/backend/team/queries";
 import { LISTING_STATUS_LABELS, STATUS_RESULTS } from "@/shared/listings/status";
+import { LISTING_PHOTO_RULES } from "@/shared/validation/listing";
 
 export const metadata: Metadata = { title: "Edit listing" };
 
@@ -80,8 +81,8 @@ export default async function EditListingPage({ params, searchParams }: Props) {
           state={{
             type: "success",
             message: duplicated
-              ? "Draft duplicated. Add photos below, then publish when you're ready."
-              : "Draft saved. Add photos below, then publish when you're ready.",
+              ? "Draft duplicated. Add at least 5 photos below, then publish when you're ready."
+              : "Draft saved. Add at least 5 photos below, then publish when you're ready.",
           }}
         />
       )}
@@ -90,8 +91,13 @@ export default async function EditListingPage({ params, searchParams }: Props) {
       {pin === "error" && !listing.pin && (
         <FormAlert state={{ type: "error", message: "The map pin couldn't be saved. Place it again below and save." }} />
       )}
-      {isPublished && listing.photos.length === 0 && (
-        <FormAlert state={{ type: "error", message: "This listing is live without photos. Add some below so people can see the property." }} />
+      {isPublished && listing.photos.length < LISTING_PHOTO_RULES.minPhotos && (
+        <FormAlert
+          state={{
+            type: "error",
+            message: `This listing is live with fewer than ${LISTING_PHOTO_RULES.minPhotos} photos. Add more before you unpublish it: it can't be published again until it has ${LISTING_PHOTO_RULES.minPhotos}.`,
+          }}
+        />
       )}
 
       <PhotoManager organizationId={listing.organizationId} propertyId={listing.id} photos={listing.photos} />

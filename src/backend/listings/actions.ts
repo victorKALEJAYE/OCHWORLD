@@ -60,11 +60,20 @@ function publishLimitMessage(message?: string) {
   return `Until your account is verified you can have ${limit} published listings. Save this as a draft, or verify your account (Dashboard → Setup) to publish more.`;
 }
 
+/** The database's photo rule (migration 38): "min_photos: 5" when publishing, "live_min_photos: 5" when removing. */
+function photoRuleMessage(message?: string) {
+  const min = /(\d+)/.exec(message ?? "")?.[1] ?? LISTING_PHOTO_RULES.minPhotos;
+  return message?.includes("live_min_photos")
+    ? `A live listing needs at least ${min} photos. Add a new photo first, then remove this one.`
+    : `Add at least ${min} photos before you publish. Your other changes weren't saved: press Save changes to keep them.`;
+}
+
 function friendlyError(error: { code?: string; message?: string }) {
   console.error("listing action failed", error);
   if (error.code === "42501") return "You don't have permission to do that for this organization.";
   if (error.code === "23514") return "Some details don't meet the listing rules. Check the form and try again.";
   if (error.code === "OCH01") return publishLimitMessage(error.message);
+  if (error.code === "OCH04") return photoRuleMessage(error.message);
   return "Something went wrong saving your changes. Please try again.";
 }
 
@@ -259,6 +268,7 @@ export async function setListingStatus(formData: FormData): Promise<void> {
       const { data: row } = await supabase.from("properties").select("organization_id").eq("id", id.data).maybeSingle();
       redirect(`/dashboard/setup?org=${row?.organization_id ?? ""}&limit=reached`);
     }
+    if (error.code === "OCH04") return done("photos");
   }
   if (error || !data) return done("error");
 
@@ -293,7 +303,9 @@ export async function bulkSetListingStatus(propertyIds: string[], status: Listin
           ? "You don't have access to every selected listing."
           : error.code === "OCH01"
             ? publishLimitMessage(error.message)
-            : "The selected listings couldn't be updated.",
+            : error.code === "OCH04"
+              ? `Nothing was changed: at least one of these has fewer than ${LISTING_PHOTO_RULES.minPhotos} photos. Add photos to it, or leave it out.`
+              : "The selected listings couldn't be updated.",
     };
   }
 

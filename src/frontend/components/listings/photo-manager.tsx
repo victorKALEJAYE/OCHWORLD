@@ -13,6 +13,7 @@ import { makePhotoFiles, runQueue, uploadListingPhoto, type UploadApi } from "@/
 import { cancelUpload, finishUpload, startUpload } from "@/backend/media/actions";
 import { LISTING_PHOTO_RULES } from "@/shared/validation/listing";
 import { cardUrlFor } from "@/shared/media";
+import { cn } from "@/shared/utils";
 
 const UPLOAD_API: UploadApi = { startUpload, finishUpload, cancelUpload };
 
@@ -120,11 +121,11 @@ export function PhotoManager({ organizationId, propertyId, photos }: PhotoManage
     <section className="space-y-4 rounded-lg border bg-background p-4 shadow-card sm:p-6" aria-labelledby="photos-heading">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 id="photos-heading" className="text-base font-bold">
+          <h2 id="photos-heading" className="scroll-mt-28 text-base font-bold lg:scroll-mt-48">
             Photos
           </h2>
           <p className="text-sm text-muted-foreground">
-            Drag photos to reorder them; the first photo is the cover. Up to {LISTING_PHOTO_RULES.maxPhotos}; photos are resized on your device before upload, and location data is removed.
+            Add {LISTING_PHOTO_RULES.minPhotos} to {LISTING_PHOTO_RULES.maxPhotos} photos; a listing needs at least {LISTING_PHOTO_RULES.minPhotos} to go live. Drag to reorder: the first is the cover. Photos are resized on your device before upload, and location data is removed.
           </p>
         </div>
         <Button type="button" variant="outline" onClick={() => inputRef.current?.click()} disabled={!!progress || remaining <= 0}>
@@ -142,6 +143,19 @@ export function PhotoManager({ organizationId, propertyId, photos }: PhotoManage
           onChange={(e) => e.target.files && upload(Array.from(e.target.files))}
         />
       </div>
+
+      {photos.length < LISTING_PHOTO_RULES.minPhotos && (
+        <div className="space-y-1.5" role="status">
+          <div className="flex gap-1.5" aria-hidden="true">
+            {Array.from({ length: LISTING_PHOTO_RULES.minPhotos }, (_, i) => (
+              <span key={i} className={cn("h-1.5 flex-1 rounded-full", i < photos.length ? "bg-primary" : "bg-muted-foreground/20")} />
+            ))}
+          </div>
+          <p className="text-sm font-medium">
+            {photos.length} of {LISTING_PHOTO_RULES.minPhotos} photos. Add {LISTING_PHOTO_RULES.minPhotos - photos.length} more to publish.
+          </p>
+        </div>
+      )}
 
       <FormAlert state={alert} />
 

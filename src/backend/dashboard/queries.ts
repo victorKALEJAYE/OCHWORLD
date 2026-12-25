@@ -1,7 +1,7 @@
 import { CARD_COLUMNS, toPropertyCard } from "@/backend/properties/mappers";
 import { DataLoadError } from "@/backend/db/errors";
 import type { PropertyCardData } from "@/shared/properties/types";
-import { getMyListingIds } from "@/backend/listings/queries";
+import { getListingLikes, getMyListingIds } from "@/backend/listings/queries";
 import { createClient } from "@/backend/db/server";
 
 /**
@@ -14,6 +14,8 @@ export type OrganizationStats = {
   published: number;
   drafts: number;
   newEnquiries: number;
+  /** Times people saved the listings this person works on; null when it can't be loaded. */
+  likes: number | null;
 };
 
 /** Listings this user saved, newest first. Listings unpublished since are left out by RLS. */
@@ -44,7 +46,7 @@ export async function getOrganizationStats(organizationId: string): Promise<Orga
     .select("id", { count: "exact", head: true })
     .eq("organization_id", organizationId)
     .eq("status", "published");
-  const [publishedCount, drafts, newEnquiries] = await Promise.all([
+  const [publishedCount, drafts, newEnquiries, likes] = await Promise.all([
     count(mine ? published.in("id", mine) : published),
     count(
       supabase
@@ -60,6 +62,12 @@ export async function getOrganizationStats(organizationId: string): Promise<Orga
         .eq("organization_id", organizationId)
         .eq("status", "new")
     ),
+    getListingLikes(organizationId),
   ]);
-  return { published: publishedCount, drafts, newEnquiries };
+  return {
+    published: publishedCount,
+    drafts,
+    newEnquiries,
+    likes: likes && [...likes.values()].reduce((sum, n) => sum + n, 0),
+  };
 }

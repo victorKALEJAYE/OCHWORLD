@@ -27,6 +27,9 @@ export type ManagedListing = {
   updatedAt: string;
   viewCount?: number;
   enquiryCount?: number;
+  photoCount: number;
+  /** People who saved it (the heart button). Undefined when it can't be loaded. */
+  likeCount?: number;
 };
 
 type ManagedRow = Pick<
@@ -55,11 +58,13 @@ export async function getManagedListings(organizationId: string, status?: Listin
   const { data, error } = await query
     .order("updated_at", { ascending: false })
     .order("position", { referencedTable: "property_images" })
-    .limit(1, { referencedTable: "property_images" })
     .limit(200);
   if (error) throw new DataLoadError("your listings", error);
 
-  const { data: analytics, error: analyticsError } = await supabase.rpc("get_listing_analytics", { org_uuid: organizationId });
+  const [{ data: analytics, error: analyticsError }, likes] = await Promise.all([
+    supabase.rpc("get_listing_analytics", { org_uuid: organizationId }),
+    getListingLikes(organizationId),
+  ]);
   if (analyticsError) console.error("Listing analytics are temporarily unavailable", analyticsError);
   const statsById = new Map((analytics ?? []).map((item) => [item.property_id, item] as const));
 
@@ -77,7 +82,22 @@ export async function getManagedListings(organizationId: string, status?: Listin
     updatedAt: row.updated_at,
     viewCount: statsById.get(row.id)?.view_count,
     enquiryCount: statsById.get(row.id)?.enquiry_count,
+    photoCount: row.property_images.length,
+    likeCount: likes?.get(row.id),
   }));
+}
+
+/**
+ * How many people saved each listing this person works on: a number, never who
+ * (migration 38). Null when it can't be loaded; it never breaks the page.
+ */
+export async function getListingLikes(organizationId: string): Promise<Map<string, number> | null> {
+  const { data, error } = await untyped(await createClient()).rpc("listing_likes", { p_org: organizationId });
+  if (error) {
+    console.error("Listing likes are temporarily unavailable", error);
+    return null;
+  }
+  return new Map((data as { property_id: string; likes: number }[]).map((r) => [r.property_id, Number(r.likes)]));
 }
 
 export type ListingPhoto = { id: string; url: string; storagePath: string | null; position: number };

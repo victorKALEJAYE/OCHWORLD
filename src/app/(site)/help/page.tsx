@@ -109,8 +109,8 @@ const sections: { title: string; id: string; items: QA[] }[] = [
         q: "How do I list my property?",
         a: (
           <>
-            Create an account, choose whether you own the properties or manage them for owners, then add your listing with photos from your
-            dashboard. See <Link href="/list-property">List a property</Link> for the details.
+            Create an account, choose whether you own the properties or manage them for owners, then add your listing with at least 5 photos
+            from your dashboard. See <Link href="/list-property">List a property</Link> for the details.
           </>
         ),
       },

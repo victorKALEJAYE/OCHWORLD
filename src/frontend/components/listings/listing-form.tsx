@@ -14,7 +14,7 @@ import type { DistrictOption, EditableListing } from "@/backend/listings/queries
 import { PROPERTY_TYPE_LABELS, TITLE_DOCUMENT_LABELS } from "@/shared/properties/constants";
 import type { PropertyType } from "@/shared/properties/types";
 import { cn } from "@/shared/utils";
-import { PROPERTY_TYPE_CATEGORY } from "@/shared/validation/listing";
+import { LISTING_PHOTO_RULES, PROPERTY_TYPE_CATEGORY } from "@/shared/validation/listing";
 
 type ListingFormProps = {
   organizationId: string;
@@ -52,6 +52,7 @@ export function ListingForm({ organizationId, districts, listing, canSuggestPin 
   const priceNumber = Number(price.replace(/[,\s₦]/g, ""));
   const isNew = !listing;
   const isPublished = listing?.status === "published";
+  const photosNeeded = Math.max(0, LISTING_PHOTO_RULES.minPhotos - (listing?.photos.length ?? 0));
 
   function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -286,8 +287,13 @@ export function ListingForm({ organizationId, districts, listing, canSuggestPin 
             <Button type="submit" name="intent" value="save" variant={isPublished ? "primary" : "outline"} disabled={pending}>
               Save changes
             </Button>
+            {!isPublished && photosNeeded > 0 && (
+              <a href="#photos-heading" className="link order-first mr-auto text-sm">
+                Add {photosNeeded} more photo{photosNeeded === 1 ? "" : "s"} to publish
+              </a>
+            )}
             {!isPublished && (
-              <Button type="submit" name="intent" value="publish" disabled={pending}>
+              <Button type="submit" name="intent" value="publish" disabled={pending || photosNeeded > 0}>
                 Save and publish
               </Button>
             )}

@@ -29,8 +29,8 @@ export default async function NewListingPage({ searchParams }: Props) {
         title={isLandlord ? "Add a property" : "Add a listing"}
         description={
           isLandlord
-            ? "Step 1 of 2: add your property details. Upload photos next, then publish when you're ready."
-            : "Step 1 of 2: the details. You'll add photos next, then publish when you're ready."
+            ? "Step 1 of 2: add your property details. Upload at least 5 photos next, then publish when you're ready."
+            : "Step 1 of 2: the details. You'll add at least 5 photos next, then publish when you're ready."
         }
       />
       <ListingForm organizationId={membership.id} districts={districts} canSuggestPin={geocodingConfigured()} />

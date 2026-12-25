@@ -43,6 +43,11 @@ select pg_temp.check('agent creates a draft listing for own org',
 select pg_temp.check('agent cannot feature on insert',
   (select is_featured from public.properties where id = (select v::uuid from ids where k = 'listing')) = false);
 
+reset role;
+-- 5 photos: the least a listing needs to be published (migration 38).
+insert into public.property_images (property_id, url, position)
+select (select v::uuid from ids where k = 'listing'), 'https://example.com/' || gen_random_uuid() || '.jpg', g from generate_series(1, 5) g;
+set role authenticated;
 update public.properties set status = 'published' where id = (select v::uuid from ids where k = 'listing');
 select pg_temp.check('agent publishes; published_at set',
   (select published_at is not null from public.properties where id = (select v::uuid from ids where k = 'listing')));

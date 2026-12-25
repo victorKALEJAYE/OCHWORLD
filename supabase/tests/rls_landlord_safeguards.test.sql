@@ -92,6 +92,9 @@ select pg_temp.check('...and writes it in the history', exists (select 1 from pu
 update public.inspection_bookings set status = 'confirmed', hold_expires_at = null where id = pg_temp.id('b4');
 select pg_temp.check('a hold confirmed after the listing was hidden is flagged too',
   (select needs_attention = 'listing_withdrawn' from public.inspection_bookings where id = pg_temp.id('b4')));
+-- 5 photos: the least a listing needs to be published (migration 38).
+insert into public.property_images (property_id, url, position)
+select pg_temp.id('ll-booked'), 'https://example.com/' || gen_random_uuid() || '.jpg', g from generate_series(1, 5) g;
 update public.properties set status = 'published' where id = pg_temp.id('ll-booked');
 select pg_temp.check('publishing it again clears the flag',
   (select bool_and(needs_attention is null) from public.inspection_bookings where property_id = pg_temp.id('ll-booked')));

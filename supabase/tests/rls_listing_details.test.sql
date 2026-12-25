@@ -27,11 +27,17 @@ select set_config('request.jwt.claim.sub', 'f9000000-0000-4000-a000-0000000000f9
 with p as (
   insert into public.properties (organization_id, district_id, slug, title, listing_type, category, property_type, price, status,
                                  title_document, land_size_sqm, completion_percent, development_note)
-  select '00000000-0000-4000-a000-000000000001', d.id, 'ld-duplex', 'LD duplex', 'sale', 'residential', 'duplex', 135000000, 'published',
+  select '00000000-0000-4000-a000-000000000001', d.id, 'ld-duplex', 'LD duplex', 'sale', 'residential', 'duplex', 135000000, 'draft',
          'c_of_o', 500, 89, 'Light fittings and exterior finishing left.'
   from public.districts d where d.slug = 'jabi'
   returning id)
 insert into ids select 'P', id::text from p;
+reset role;
+-- 5 photos: the least a listing needs to be published (migration 38).
+insert into public.property_images (property_id, url, position)
+select pg_temp.id('P'), 'https://example.com/' || gen_random_uuid() || '.jpg', g from generate_series(1, 5) g;
+set role authenticated;
+update public.properties set status = 'published' where id = pg_temp.id('P');
 select pg_temp.check('the agency saves the new details', (select completion_percent from public.properties where id = pg_temp.id('P')) = 89);
 
 do $$ begin

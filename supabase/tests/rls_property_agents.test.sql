@@ -46,6 +46,9 @@ with p as (
   returning id)
 insert into ids select 'D1', id::text from p;
 reset role;
+-- 5 photos: the least a listing needs to be published (migration 38).
+insert into public.property_images (property_id, url, position)
+select pg_temp.id('P1'), 'https://example.com/' || gen_random_uuid() || '.jpg', g from generate_series(1, 5) g;
 update public.properties set status = 'published', published_at = now() where id = pg_temp.id('P1');
 insert into public.enquiries (property_id, name, email, message)
 values (pg_temp.id('P1'), 'Guest One', 'guest1@example.com', 'Is the PA published flat available?');

@@ -112,5 +112,7 @@ export type ListingValues = z.infer<typeof listingSchema>;
 export const LISTING_PHOTO_RULES = {
   maxBytes: 5 * 1024 * 1024,
   types: ["image/jpeg", "image/png", "image/webp"],
+  /** Needed to publish; the database enforces it (migration 38, listing_min_photos()). */
+  minPhotos: 5,
   maxPhotos: 20,
 } as const;

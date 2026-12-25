@@ -4,12 +4,13 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Building2, Copy, ExternalLink, Pencil, Trash2 } from "lucide-react";
+import { Building2, Copy, ExternalLink, Heart, ImagePlus, Pencil, Trash2 } from "lucide-react";
 import { FormAlert, type AlertState } from "@/frontend/components/auth/form-alert";
 import { Badge } from "@/frontend/components/ui/badge";
 import { Button } from "@/frontend/components/ui/button";
 import { LISTING_STATUS_LABELS } from "@/shared/listings/status";
 import { formatPrice } from "@/shared/format";
+import { LISTING_PHOTO_RULES } from "@/shared/validation/listing";
 import { bulkSetListingStatus, deleteListing, duplicateListing, setListingStatus } from "@/backend/listings/actions";
 import type { ListingStatus, ManagedListing } from "@/backend/listings/queries";
 
@@ -105,7 +106,11 @@ export function ManagedListingList({
               <div className="flex flex-wrap items-center gap-2">
                 <Badge variant={STATUS_BADGE[l.status]}>{LISTING_STATUS_LABELS[l.status]}</Badge>
                 {l.isFeatured && <Badge variant="brand">Featured</Badge>}
-                {!l.imageUrl && <span className="text-xs text-muted-foreground">No photos</span>}
+                {l.photoCount < LISTING_PHOTO_RULES.minPhotos && (
+                  <span className="text-xs font-medium text-primary-ink">
+                    {l.photoCount} of {LISTING_PHOTO_RULES.minPhotos} photos
+                  </span>
+                )}
               </div>
               <Link href={`/dashboard/listings/${l.id}/edit`} className="line-clamp-1 font-semibold hover:underline">
                 {l.title}
@@ -114,6 +119,12 @@ export function ManagedListingList({
                 <p className="text-xs text-muted-foreground">
                   {l.viewCount.toLocaleString()} {l.viewCount === 1 ? "view" : "views"}
                   {l.enquiryCount > 0 && ` · ${l.enquiryCount.toLocaleString()} ${l.enquiryCount === 1 ? "enquiry" : "enquiries"}`}
+                </p>
+              )}
+              {l.likeCount !== undefined && (
+                <p className="flex items-center gap-1.5 text-xs font-medium">
+                  <Heart className={l.likeCount > 0 ? "size-3.5 fill-primary text-primary" : "size-3.5 text-muted-foreground"} aria-hidden="true" />
+                  {l.likeCount.toLocaleString()} {l.likeCount === 1 ? "like" : "likes"}
                 </p>
               )}
               <p className="text-sm text-muted-foreground">
@@ -142,6 +153,12 @@ export function ManagedListingList({
                 </Button>
                 <StatusButton id={l.id} status="draft" label="Unpublish" backTo={backTo} />
               </>
+            ) : l.photoCount < LISTING_PHOTO_RULES.minPhotos ? (
+              <Button asChild size="sm">
+                <Link href={`/dashboard/listings/${l.id}/edit#photos-heading`}>
+                  <ImagePlus /> Add photos
+                </Link>
+              </Button>
             ) : (
               <StatusButton id={l.id} status="published" label="Publish" primary backTo={backTo} />
             )}

@@ -113,6 +113,8 @@ do $$ begin
   values ('00000000-0000-4000-a000-000000000001', 1, 'rent-without-period', 'Rent no period', 'rent', 'residential', 'apartment', 100);
   perform pg_temp.check('rent without rent_period rejected', false);
 exception when check_violation then perform pg_temp.check('rent without rent_period rejected', true); end $$;
+-- As a server job (nobody signed in), so the 5-photo rule of migration 38 doesn't apply.
+select set_config('request.jwt.claim.sub', '', false);
 -- Since migration 3 a trigger fills published_at when a listing is published.
 insert into properties (organization_id, district_id, slug, title, listing_type, category, property_type, price, status)
 values ('00000000-0000-4000-a000-000000000001', 1, 'pub-no-date', 'Published no date', 'sale', 'residential', 'apartment', 100, 'published');

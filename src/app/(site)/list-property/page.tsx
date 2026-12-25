@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 
 const steps = [
   { title: "Create your landlord account", text: "Set up your profile in a few minutes. It's free to get started." },
-  { title: "Add your property", text: "Share the price, district, photos and details people need." },
+  { title: "Add your property", text: "Share the price, district and details people need, with at least 5 photos." },
   { title: "Follow your inspections", text: "People book a visit online, an OCHWORLD property assistant shows the property, and you see every booking in your dashboard." },
 ];
 

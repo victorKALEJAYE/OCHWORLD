@@ -33,10 +33,16 @@ set role authenticated;
 select set_config('request.jwt.claim.sub', 'fb000000-0000-4000-a000-0000000000fb', false);
 with p as (
   insert into public.properties (organization_id, district_id, slug, title, listing_type, category, property_type, price, status, map_lat, map_lng)
-  select '00000000-0000-4000-a000-000000000001', d.id, 'loc-flat', 'Location test flat', 'sale', 'residential', 'apartment', 40000000, 'published', 9.0, 7.4
+  select '00000000-0000-4000-a000-000000000001', d.id, 'loc-flat', 'Location test flat', 'sale', 'residential', 'apartment', 40000000, 'draft', 9.0, 7.4
   from public.districts d where d.slug = 'jabi'
   returning id)
 insert into ids select 'P', id::text from p;
+reset role;
+-- 5 photos: the least a listing needs to be published (migration 38).
+insert into public.property_images (property_id, url, position)
+select pg_temp.id('P'), 'https://example.com/' || gen_random_uuid() || '.jpg', g from generate_series(1, 5) g;
+set role authenticated;
+update public.properties set status = 'published' where id = pg_temp.id('P');
 select pg_temp.check('a new listing cannot set its own public point',
   (select map_lat is null and map_lng is null from public.properties where id = pg_temp.id('P')));
 

@@ -52,6 +52,9 @@ export default function PrivacyPage() {
               verification.
             </li>
             <li>
+              <strong>Homes you save:</strong> property managers and owners see how many people saved each of their listings, never who.
+            </li>
+            <li>
               <strong>Where a listed home is:</strong> a property manager or owner can place a pin on a map for each listing. Only their team and the
               OCHWORLD team see the exact pin. SnapMap shows visitors an approximate spot, 150 to 350 metres away, never the building itself.
             </li>

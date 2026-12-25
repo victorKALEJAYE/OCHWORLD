@@ -70,10 +70,11 @@ export function OrganizationPanel({
         <Badge variant="outline">Your role: {ROLE_LABELS[membership.role]}</Badge>
       </div>
 
-      <dl className="grid grid-cols-3 divide-x border-b">
+      <dl className="grid grid-cols-2 gap-px border-b bg-border sm:grid-cols-4 [&>*]:bg-background">
         <Stat label={isLandlord ? "Live properties" : "Published listings"} value={stats.published} />
         <Stat label={isLandlord ? "Property drafts" : "Drafts"} value={stats.drafts} />
         <Stat label="Upcoming inspections" value={upcomingInspections ?? "–"} highlight={Boolean(upcomingInspections)} />
+        <Stat label="Likes" value={stats.likes?.toLocaleString() ?? "–"} highlight={Boolean(stats.likes)} />
       </dl>
 
       <div className="flex flex-wrap gap-2 border-b p-4 sm:px-6">
