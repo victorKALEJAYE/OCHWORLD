@@ -126,11 +126,11 @@ export function MapSheet({ state, onState, header, reopenLabel, label, children 
     return (
       <div ref={root} className="contents">
         {state === "closed" ? (
-          <ReopenButton label={reopenLabel} onClick={() => onState("half")} className="left-4 top-[8.25rem]" />
+          <ReopenButton label={reopenLabel} onClick={() => onState("half")} className="left-4 top-[4.5rem]" />
         ) : (
           <section
             aria-label={label}
-            className="absolute bottom-4 left-4 top-[8.25rem] z-20 flex w-[24rem] flex-col overflow-hidden rounded-3xl border border-white/10 bg-[#1c1a17]/95 text-white shadow-2xl shadow-black/50 backdrop-blur-md"
+            className="absolute bottom-4 left-4 top-[4.5rem] z-20 flex w-[24rem] flex-col overflow-hidden rounded-3xl border border-white/10 bg-[#1c1a17]/95 text-white shadow-2xl shadow-black/50 backdrop-blur-md"
           >
             <div className="flex items-start gap-2 border-b border-white/10 px-5 py-4">
               <div className="min-w-0 flex-1">{header}</div>
@@ -145,7 +145,7 @@ export function MapSheet({ state, onState, header, reopenLabel, label, children 
 
   return (
     <div ref={root} className="contents">
-      {state === "closed" && drag === null && <ReopenButton label={reopenLabel} onClick={() => onState("peek")} className="bottom-4 left-1/2 -translate-x-1/2" />}
+      {state === "closed" && drag === null && <ReopenButton label={reopenLabel} onClick={() => onState("peek")} className="bottom-[calc(1rem+env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2" />}
       <section
         aria-label={label}
         aria-hidden={state === "closed" && drag === null ? true : undefined}
@@ -159,7 +159,7 @@ export function MapSheet({ state, onState, header, reopenLabel, label, children 
         {/* Handle: drag it, or tap to open and close. */}
         <div
           ref={handle}
-          className="shrink-0 touch-none select-none px-5 pb-3 pt-2"
+          className="shrink-0 touch-none select-none px-5 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-2"
           style={{ minHeight: PEEK_PX }}
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}

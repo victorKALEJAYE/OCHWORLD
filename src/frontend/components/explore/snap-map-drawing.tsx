@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { ChevronRight, Flame, Landmark, Minus, Plus, Search, LocateFixed, MapPin } from "lucide-react";
+import { ChevronRight, Flame, Landmark, Minus, Plus, LocateFixed, MapPin } from "lucide-react";
 import { MAP_SIZE, bubbleRadius, landmarkOffset, projectCentres, type MapArea, type MapLandmark, type MapPhase } from "@/shared/explore/map";
 import { propertiesHref } from "@/shared/properties/filters";
 import { cn } from "@/shared/utils";
@@ -43,7 +43,6 @@ const PHONE_START_ZOOM = 1.9;
 export function SnapMapDrawing({ areas, landmarks }: { areas: MapArea[]; landmarks: MapLandmark[] }) {
   const [layer, setLayer] = useState<Layer>("all");
   const [selected, setSelected] = useState<string | undefined>(areas.find((a) => a.listingCount > 0)?.slug);
-  const [query, setQuery] = useState("");
   // Start a little zoomed in: the central areas are close together.
   const [view, setView] = useState({ zoom: START_ZOOM, x: MAP_SIZE / 2, y: MAP_SIZE / 2 });
   const [size, setSize] = useState({ w: 1000, h: 600 });
@@ -90,9 +89,6 @@ export function SnapMapDrawing({ areas, landmarks }: { areas: MapArea[]; landmar
   const zoomBy = (f: number) => setView((v) => ({ ...v, zoom: Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, v.zoom * f)) }));
 
   const visible = areas.filter((a) => (layer === "deals" ? a.dealCount > 0 : true));
-  const matches = query.trim()
-    ? areas.filter((a) => a.name.toLowerCase().includes(query.trim().toLowerCase())).slice(0, 5)
-    : [];
   const current = selected ? bySlug.get(selected) : undefined;
   const landmarksByArea = useMemo(() => {
     const m = new Map<string, MapLandmark[]>();
@@ -125,10 +121,10 @@ export function SnapMapDrawing({ areas, landmarks }: { areas: MapArea[]; landmar
         }));
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 bg-background pb-6 [&>:not(:first-child)]:mx-4">
       <div
         ref={box}
-        className="relative h-[68dvh] min-h-[420px] touch-none select-none overflow-hidden rounded-3xl border bg-background shadow-card sm:h-[72dvh]"
+        className="relative h-[85dvh] touch-none select-none overflow-hidden border-b bg-background"
         style={{
           backgroundImage: "radial-gradient(hsl(var(--muted-foreground) / 0.28) 1.2px, transparent 1.3px)",
           backgroundSize: `${28 * Math.sqrt(view.zoom)}px ${28 * Math.sqrt(view.zoom)}px`,
@@ -259,53 +255,9 @@ export function SnapMapDrawing({ areas, landmarks }: { areas: MapArea[]; landmar
             });
           })}
 
-        {/* Search */}
-        <div className="absolute left-3 right-3 top-3 z-50 sm:left-5 sm:right-5 sm:top-5 lg:right-auto lg:w-[24rem]">
-          <form
-            role="search"
-            onSubmit={(e) => {
-              e.preventDefault();
-              if (matches[0]) {
-                focus(matches[0].slug);
-                setQuery("");
-              }
-            }}
-            className="flex items-center gap-2 rounded-full border bg-card py-1.5 pl-4 pr-1.5 shadow-card"
-            onPointerDown={(e) => e.stopPropagation()}
-          >
-            <Search className="size-4 shrink-0 text-primary-ink" aria-hidden="true" />
-            <input
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search Maitama, Wuse II, Jabi…"
-              aria-label="Find an area"
-              className="min-w-0 flex-1 bg-transparent py-1.5 text-sm outline-none placeholder:text-muted-foreground"
-            />
-          </form>
-          {matches.length > 0 && (
-            <ul className="mt-2 overflow-hidden rounded-2xl border bg-card shadow-card" onPointerDown={(e) => e.stopPropagation()}>
-              {matches.map((m) => (
-                <li key={m.slug}>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      focus(m.slug);
-                      setQuery("");
-                    }}
-                    className="flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left text-sm hover:bg-muted"
-                  >
-                    <span className="font-semibold">{m.name}</span>
-                    <span className="text-xs text-muted-foreground">{m.listingCount} listings</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-
         {/* Layers */}
         <div
-          className="absolute left-3 right-3 top-[4.25rem] z-40 overflow-x-auto [scrollbar-width:none] sm:left-5 sm:right-5 sm:top-[4.75rem] lg:left-auto lg:top-5 lg:text-right [&::-webkit-scrollbar]:hidden"
+          className="absolute left-[4.25rem] right-0 top-[calc(0.75rem+env(safe-area-inset-top))] z-40 overflow-x-auto pr-3 [scrollbar-width:none] sm:left-[4.75rem] [&::-webkit-scrollbar]:hidden"
           onPointerDown={(e) => e.stopPropagation()}
         >
           <div role="group" aria-label="Map layers" className="inline-flex gap-1 rounded-full border bg-card p-1 shadow-card">

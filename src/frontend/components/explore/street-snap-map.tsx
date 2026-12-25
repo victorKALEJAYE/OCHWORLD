@@ -27,7 +27,6 @@ import {
   Plus,
   Sandwich,
   School,
-  Search,
   Shirt,
   ShoppingBag,
   ShoppingCart,
@@ -50,7 +49,7 @@ import { cn } from "@/shared/utils";
 /**
  * SnapMap on a real street map (Phase 19, owner's choice on 16 Dec 2026):
  * MapLibre GL JS (open source) drawing OpenFreeMap's free dark style, with our
- * area bubbles, layers and search on top, and everything else in a sheet over
+ * area bubbles and layers on top, and everything else in a sheet over
  * the map (map-first, owner 18 Dec 2026). No key, no account, no cookies, no
  * bill. "My location" asks the browser only when tapped and only moves the
  * map: the position is never sent or stored. Listing
@@ -74,7 +73,7 @@ const PHONE_START_ZOOM = 11.3;
 const isPhone = () => window.innerWidth < 640;
 /** Room around a fitted view; on laptops the side panel covers the left, so keep areas clear of it. */
 const fitPadding = (base: number) =>
-  window.innerWidth >= 1024 ? { top: 130, bottom: base, left: 440, right: base + 30 } : base;
+  window.innerWidth >= 1024 ? { top: 90, bottom: base, left: 440, right: base + 30 } : base;
 
 /** The owner's tabs (16 Dec 2026). Hot deals show as red pins on "All Zones". */
 type Layer = "fct" | "all" | "rating" | "landmarks" | "cadastral" | "parks" | "saved" | "restaurants" | "cafes" | "shops" | "banks" | "health" | "schools" | "hotels";
@@ -231,7 +230,6 @@ const homePinSvg = (fill: string, stroke: string) =>
 export function StreetSnapMap({ areas, landmarks, saved, onFail }: Props) {
   const [layer, setLayer] = useState<Layer>("all");
   const [selected, setSelected] = useState<string | undefined>(areas.find((a) => a.listingCount > 0)?.slug);
-  const [query, setQuery] = useState("");
   const [ready, setReady] = useState(false);
   const [detail, setDetail] = useState(false);
   const [homeSlug, setHomeSlug] = useState<string>();
@@ -262,7 +260,6 @@ export function StreetSnapMap({ areas, landmarks, saved, onFail }: Props) {
   const filteredInView = useMemo(() => (homeFilter === "all" ? inView : inView.filter((h) => h.listingType === homeFilter)), [inView, homeFilter]);
   const shownHomes = useMemo(() => (layer === "all" ? filteredInView : layer === "saved" ? savedHomes : []), [filteredInView, layer, savedHomes]);
   const placeLayer = isPlaceLayer(layer);
-  const matches = query.trim() ? areas.filter((a) => a.name.toLowerCase().includes(query.trim().toLowerCase())).slice(0, 5) : [];
 
   // Start the map once. The library loads only on this page, in the browser.
   useEffect(() => {
@@ -646,7 +643,7 @@ export function StreetSnapMap({ areas, landmarks, saved, onFail }: Props) {
       },
       (err) => {
         setLocating(false);
-        say(err.code === err.PERMISSION_DENIED ? "Location is blocked in your browser. You can still search for an area." : "We couldn't get your location just now.");
+        say(err.code === err.PERMISSION_DENIED ? "Location is blocked in your browser. You can still pick an area from the list." : "We couldn't get your location just now.");
       },
       { enableHighAccuracy: false, maximumAge: 5 * 60 * 1000, timeout: 10_000 }
     );
@@ -790,8 +787,8 @@ export function StreetSnapMap({ areas, landmarks, saved, onFail }: Props) {
     cn("whitespace-nowrap rounded-full px-3.5 py-1.5 text-sm font-semibold transition-colors", on ? "bg-brand-gold text-black" : "bg-white/10 text-white/80 hover:bg-white/15 hover:text-white");
 
   return (
-    // Map-first (owner, 18 Dec 2026): edge to edge on phones, filling the screen; lists and details live in the sheet on top.
-    <div className="relative -mx-4 h-[calc(100dvh-10rem-env(safe-area-inset-bottom))] min-h-[460px] overflow-clip bg-[#26231f] text-white sm:mx-0 sm:rounded-3xl sm:shadow-card lg:h-[calc(100dvh-12rem)] lg:min-h-[620px] [&_.maplibregl-ctrl-attrib]:!bg-black/70 [&_.maplibregl-ctrl-attrib]:text-[0.65rem] [&_.maplibregl-ctrl-attrib]:text-white/70 [&_.maplibregl-ctrl-attrib_a]:!text-white/80 [&_.maplibregl-ctrl-bottom-right]:lg:mr-14">
+    // The map is the whole page (owner, 25 Dec 2026): it fills the screen; lists and details live in the sheet on top.
+    <div className="relative h-dvh overflow-clip bg-[#26231f] text-white [&_.maplibregl-ctrl-attrib]:!bg-black/70 [&_.maplibregl-ctrl-attrib]:text-[0.65rem] [&_.maplibregl-ctrl-attrib]:text-white/70 [&_.maplibregl-ctrl-attrib_a]:!text-white/80 [&_.maplibregl-ctrl-bottom-right]:lg:mr-14 max-lg:[&_.maplibregl-ctrl-bottom-right]:bottom-[calc(8.5rem+env(safe-area-inset-bottom))]">
       {/* Full size, not absolute: MapLibre's stylesheet makes its container position: relative. */}
       <div ref={container} className="size-full" role="region" aria-label={MAP_LABEL} />
       {!ready && (
@@ -800,51 +797,8 @@ export function StreetSnapMap({ areas, landmarks, saved, onFail }: Props) {
         </p>
       )}
 
-      {/* Search */}
-      <div className="absolute left-3 right-3 top-3 z-30 sm:left-4 sm:right-4 sm:top-4 lg:right-auto lg:w-[24rem]">
-        <form
-          role="search"
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (matches[0]) {
-              focusArea(matches[0].slug);
-              setQuery("");
-            }
-          }}
-          className={cn("flex items-center gap-2 rounded-full py-1.5 pl-4 pr-1.5", panel)}
-        >
-          <Search className="size-4 shrink-0 text-brand-gold" aria-hidden="true" />
-          <input
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search Maitama, Wuse II, Jabi…"
-            aria-label="Find an area"
-            className="min-w-0 flex-1 bg-transparent py-1.5 text-sm text-white outline-none placeholder:text-white/50"
-          />
-        </form>
-        {matches.length > 0 && (
-          <ul className={cn("mt-2 overflow-hidden rounded-2xl", panel)}>
-            {matches.map((m) => (
-              <li key={m.slug}>
-                <button
-                  type="button"
-                  onClick={() => {
-                    focusArea(m.slug);
-                    setQuery("");
-                  }}
-                  className="flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left text-sm hover:bg-white/10"
-                >
-                  <span className="font-semibold">{m.name}</span>
-                  <span className="text-xs text-white/60">{plural(m.listingCount, "listing")}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
-
-      {/* Tabs */}
-      <div className="absolute left-3 right-3 top-[4.25rem] z-20 overflow-x-auto [scrollbar-width:none] sm:left-4 sm:right-4 sm:top-[4.5rem] [&::-webkit-scrollbar]:hidden">
+      {/* Tabs, beside the page's back button */}
+      <div className="absolute left-[4.25rem] right-0 top-[calc(0.75rem+env(safe-area-inset-top))] z-20 overflow-x-auto pr-3 [scrollbar-width:none] sm:left-[4.75rem] sm:pr-4 [&::-webkit-scrollbar]:hidden">
         <div role="group" aria-label="Map tabs" className={cn("inline-flex gap-1 rounded-full p-1", panel)}>
           {LAYERS.map((l) => (
             <button
@@ -867,7 +821,7 @@ export function StreetSnapMap({ areas, landmarks, saved, onFail }: Props) {
       </div>
 
       {toast && (
-        <p role="status" className={cn("absolute left-1/2 top-[7.5rem] z-30 w-[min(22rem,calc(100%-1.5rem))] -translate-x-1/2 rounded-2xl px-4 py-2.5 text-center text-sm", panel)}>
+        <p role="status" className={cn("absolute left-1/2 top-[calc(4.5rem+env(safe-area-inset-top))] z-30 w-[min(22rem,calc(100%-1.5rem))] -translate-x-1/2 rounded-2xl px-4 py-2.5 text-center text-sm", panel)}>
           {toast}
         </p>
       )}
