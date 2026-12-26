@@ -22,7 +22,7 @@ export type NavItem = { label: string; href: string };
 
 /**
  * Public navigation: the icon menu row under the header on laptops
- * (components/layout/category-nav.tsx) and the phone dropdown menu.
+ * (components/layout/category-nav.tsx). Phones use the bottom bar (app-nav.tsx).
  */
 export const mainNav: NavItem[] = [
   { label: "Rent a Home", href: "/properties?listing=rent" },

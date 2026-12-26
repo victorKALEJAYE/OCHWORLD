@@ -18,9 +18,9 @@ const ITEMS = [
 /**
  * Phone and tablet bottom bar. Owner, 19 Dec 2026: the six buttons are back
  * (Home, Rent, Buy, Shortlet, Explore, Legal; Rent always before Buy) in a
- * smaller pill than before, replacing the 18 Dec "More" sheet. Mortgage
- * assistance, saved homes and account links are in the ☰ menu and the account
- * button. The current item is gold with a dot. Floats above the screen edge
+ * smaller pill than before, replacing the 18 Dec "More" sheet. Saved
+ * homes and account links are in the ☰ menu and the account button; Mortgage
+ * is on the Legal page and Commercial is a search filter. The current item is gold with a dot. Floats above the screen edge
  * (safe-area aware); hidden on laptops (menu row) and on property and booking
  * pages, where the contact bar takes the bottom of the screen.
  */

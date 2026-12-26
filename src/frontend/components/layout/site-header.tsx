@@ -7,7 +7,7 @@ import { HeaderSearch } from "@/frontend/components/search/header-search";
 import { CategoryNav, CategoryNavFallback } from "@/frontend/components/layout/category-nav";
 import { MobileNav } from "@/frontend/components/layout/mobile-nav";
 import { LocationPrompt } from "@/frontend/components/location/location-prompt";
-import { mainNav, siteConfig } from "@/shared/config/site";
+import { siteConfig } from "@/shared/config/site";
 import { getHeaderAccount, type HeaderAccount } from "@/backend/auth/account";
 import { scheduleEmailDelivery } from "@/backend/notifications/delivery";
 import { getUnreadCount } from "@/backend/notifications/queries";
@@ -87,7 +87,7 @@ export function SiteHeaderView({
           </Link>
           {/* Phones: everything else lives in the ☰ menu. */}
           <Suspense fallback={null}>
-            <MobileNav className="lg:hidden" items={mainNav} account={account} listHref={listHref} />
+            <MobileNav className="lg:hidden" account={account} listHref={listHref} />
           </Suspense>
         </div>
       </div>

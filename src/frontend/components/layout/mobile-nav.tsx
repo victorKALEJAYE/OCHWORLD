@@ -2,29 +2,26 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { usePathname, useSearchParams } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { Heart, LogOut, Menu, MessageCircle, Phone, X } from "lucide-react";
 import { AccountAvatar, accountMenuGroups } from "@/frontend/components/layout/account-menu";
-import { NAV_META } from "@/frontend/components/layout/category-nav";
-import { navSection } from "@/frontend/components/layout/nav-section";
 import { Button } from "@/frontend/components/ui/button";
-import { siteConfig, type NavItem } from "@/shared/config/site";
+import { siteConfig } from "@/shared/config/site";
 import type { HeaderAccount } from "@/backend/auth/account";
 import { cn } from "@/shared/utils";
 
 /**
  * The phone ☰ menu (owner, 16 Dec 2026: keep the phone header to the logo,
  * the bell and this button). Holds the account links (or Sign in), saved
- * homes, the site sections, "List a property" and the phone/WhatsApp line.
+ * homes, "List a property" and the phone/WhatsApp line. The site sections are
+ * in the bottom bar only (owner, 26 Dec 2026: repeating them here was redundant).
  * Closes on navigation and on Escape.
  */
 export function MobileNav({
-  items,
   className,
   account,
   listHref = "/list-property",
 }: {
-  items: NavItem[];
   className?: string;
   account?: HeaderAccount | null;
   listHref?: string;
@@ -32,7 +29,6 @@ export function MobileNav({
   const signedIn = Boolean(account);
   const [open, setOpen] = React.useState(false);
   const pathname = usePathname();
-  const active = navSection(pathname ?? "/", useSearchParams());
   const panelId = React.useId();
 
   React.useEffect(() => setOpen(false), [pathname]);
@@ -101,34 +97,6 @@ export function MobileNav({
             Saved homes (sign in)
           </Link>
         )}
-        <nav aria-label="Mobile">
-          <ul className="flex flex-col gap-0.5">
-            {items.map((item, i) => {
-              const meta = NAV_META[i];
-              const Icon = meta?.icon;
-              const current = meta && active === meta.section;
-              return (
-                <li key={item.href}>
-                  <Link
-                    href={item.href}
-                    aria-current={current ? "page" : undefined}
-                    className={cn(
-                      "flex items-center gap-3 rounded-lg px-2 py-2.5 text-[0.95rem] font-semibold text-foreground transition-colors",
-                      current ? "bg-black text-brand-gold" : "hover:bg-muted"
-                    )}
-                  >
-                    {Icon && (
-                      <span className={cn("grid size-9 place-items-center rounded-lg", current ? "text-brand-gold" : "bg-muted text-primary-ink")}>
-                        <Icon className="size-[1.1rem]" aria-hidden="true" />
-                      </span>
-                    )}
-                    {item.label}
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        </nav>
         <div className={cn("mt-5 grid gap-3", signedIn ? "grid-cols-1" : "grid-cols-2")}>
           {!signedIn && (
             <Button asChild variant="outline">
