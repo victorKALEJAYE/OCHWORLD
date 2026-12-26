@@ -1,176 +1,270 @@
 #!/usr/bin/env node
 /**
- * Abuja travel times from Google Maps, written as a database migration.
+ * Abuja travel times from OpenStreetMap roads, written as a database migration.
  *
- *   npm run maps:travel-times -- --dry-run   # what it would ask Google; no key, no cost
- *   npm run maps:travel-times                # asks Google, writes the files below
+ *   npm run maps:travel-times -- --dry-run   # work out and print; write nothing
+ *   npm run maps:travel-times                # work out, write the files below
+ *
+ * Free: no key, no account. Abuja's roads come from OpenStreetMap through the
+ * public Overpass service (four small requests, kept in your temp folder for a
+ * week), and the routes are worked out on your own computer. Google is not used:
+ * its terms don't allow storing travel times (checked 25 Dec 2026).
  *
  * What it does
- *   1. Finds a centre for every area in supabase/data/abuja-areas.json that has
- *      none yet (Google Geocoding API), and checks it is inside the FCT.
- *   2. Asks the Google Routes API for driving times between every pair of
- *      areas, twice: a weekday at 11:00 (off-peak) and at 08:00 (morning peak).
- *   3. Writes
- *        supabase/data/abuja-areas.json          (centres filled in)
- *        supabase/data/abuja-travel-times.json   (the matrix, for review and tests)
- *        supabase/migrations/<next>_district_travel_times.sql
- *      It does NOT touch any database. The migration goes live like every
- *      other one: review it, commit, push (CI applies it).
+ *   1. Finds the quickest drive between every pair of areas in
+ *      supabase/data/abuja-areas.json, at usual speeds for each kind of road. Each area is five points (its centre and
+ *      four about 400 m away) and the middle of the 25 answers is used, so one
+ *      point landing on the wrong side of a dual carriageway doesn't matter.
+ *   2. Adds a safety margin. Those times assume clear roads; bookings use these
+ *      minutes as the gap between an assistant's inspections.
+ *   3. Writes supabase/data/abuja-travel-times.json and
+ *      supabase/migrations/<next>_district_travel_times.sql. It does NOT touch
+ *      any database: review the migration, commit, push.
  *
- * Needs GOOGLE_MAPS_API_KEY in .env.local (never in git or chat), from a
- * Google Cloud project with the "Routes API" and "Geocoding API" enabled.
- * Restrict the key to those two APIs. Run it again (for example every few
- * months) to refresh; rows the team typed in by hand are never overwritten.
- *
- * Cost: one run asks for 33 × 32 × 2 = 2,112 route elements and up to 33
- * geocodes, which should fall inside Google's free monthly allowance. Check
- * https://developers.google.com/maps/billing-and-pricing/pricing before running.
+ * There is no rush-hour data, so peak_minutes stays null (readers then use
+ * minutes). Rows the team typed in by hand are never overwritten.
  */
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
 const AREAS_FILE = path.join(ROOT, "supabase/data/abuja-areas.json");
 const MATRIX_FILE = path.join(ROOT, "supabase/data/abuja-travel-times.json");
 const MIGRATIONS = path.join(ROOT, "supabase/migrations");
-const FCT = { minLat: 8.3, maxLat: 9.6, minLng: 6.7, maxLng: 7.9 }; // same box as migration 16
-const ORIGINS_PER_REQUEST = 11; // 11 origins + 33 destinations ≤ 50 waypoints, 363 ≤ 625 elements
-const MAX_MINUTES = 480;
+const OFFSET = 0.0036; // degrees, about 400 m
 
-const dryRun = process.argv.includes("--dry-run");
-const key = process.env.GOOGLE_MAPS_API_KEY;
+/** Safety margin: half as long again plus 5 minutes, rounded up to 5, never under 15. */
+const MARGIN = { factor: 1.5, extraMinutes: 5, roundTo: 5, minMinutes: 15, maxMinutes: 480 };
+function withMargin(clearRoadMinutes) {
+  const m = Math.ceil((clearRoadMinutes * MARGIN.factor + MARGIN.extraMinutes) / MARGIN.roundTo) * MARGIN.roundTo;
+  return Math.min(MARGIN.maxMinutes, Math.max(MARGIN.minMinutes, m));
+}
 
 function fail(message) {
   console.error(`\n✖ ${message}\n`);
   process.exit(1);
 }
 
-const areasDoc = JSON.parse(fs.readFileSync(AREAS_FILE, "utf8"));
-const areas = areasDoc.areas;
+const dryRun = process.argv.includes("--dry-run");
+const areas = JSON.parse(fs.readFileSync(AREAS_FILE, "utf8")).areas;
 const missing = areas.filter((a) => !a.centre);
-const pairs = areas.length * (areas.length - 1);
-const requests = Math.ceil(areas.length / ORIGINS_PER_REQUEST) * 2;
-
-console.log(`${areas.length} areas, ${missing.length} without a centre (${missing.map((a) => a.name).join(", ") || "none"}).`);
-console.log(`Google calls: ${missing.length} geocodes + ${requests} route-matrix requests (${pairs * 2} elements).`);
-if (dryRun) {
-  console.log("Dry run: nothing sent, nothing written.");
-  process.exit(0);
-}
-if (!key) fail("GOOGLE_MAPS_API_KEY is missing from .env.local (Google Cloud → APIs & Services → Credentials).");
-
-/** Google error text without echoing the key. */
-async function readError(response) {
-  const text = await response.text();
-  return text.replaceAll(key, "<key>").slice(0, 500);
-}
+if (missing.length) fail(`Set a centre first for: ${missing.map((a) => a.name).join(", ")} (${path.relative(ROOT, AREAS_FILE)}).`);
 
 // ---------------------------------------------------------------------------
-// 1. Centres for new areas
+// 1. Abuja's roads
 // ---------------------------------------------------------------------------
-for (const area of missing) {
-  const url = new URL("https://maps.googleapis.com/maps/api/geocode/json");
-  url.searchParams.set("address", `${area.name}, Abuja, Federal Capital Territory, Nigeria`);
-  url.searchParams.set("components", "country:NG");
-  url.searchParams.set("key", key);
-  const response = await fetch(url);
-  if (!response.ok) fail(`Geocoding ${area.name} failed: HTTP ${response.status} ${await readError(response)}`);
-  const body = await response.json();
-  if (body.status !== "OK") fail(`Geocoding ${area.name} failed: ${body.status} ${body.error_message ?? ""}`);
-  const { lat, lng } = body.results[0].geometry.location;
-  if (lat < FCT.minLat || lat > FCT.maxLat || lng < FCT.minLng || lng > FCT.maxLng) {
-    fail(`Google placed ${area.name} at ${lat}, ${lng}, outside the FCT. Set its centre by hand in ${path.relative(ROOT, AREAS_FILE)}.`);
-  }
-  area.centre = [Math.round(lat * 1e5) / 1e5, Math.round(lng * 1e5) / 1e5];
-  console.log(`  ${area.name}: ${area.centre.join(", ")} (${body.results[0].formatted_address})`);
-}
+// Usual km/h with a clear road, close to OSRM's car profile. A lower signed limit wins.
+const SPEEDS = {
+  motorway: 90, trunk: 85, primary: 65, secondary: 55, tertiary: 40, unclassified: 25, residential: 25, living_street: 10,
+  motorway_link: 45, trunk_link: 40, primary_link: 30, secondary_link: 25, tertiary_link: 20,
+};
+const [SOUTH, WEST, NORTH, EAST] = [8.6, 6.95, 9.35, 7.75];
+const [MID_LAT, MID_LNG] = [9.04, 7.42];
+const TILES = [
+  [SOUTH, WEST, MID_LAT, MID_LNG], [SOUTH, MID_LNG, MID_LAT, EAST],
+  [MID_LAT, WEST, NORTH, MID_LNG], [MID_LAT, MID_LNG, NORTH, EAST],
+];
+const CACHE = path.join(os.tmpdir(), "ochworld-roads");
+const WEEK = 7 * 24 * 60 * 60 * 1000;
 
-// ---------------------------------------------------------------------------
-// 2. Travel-time matrix
-// ---------------------------------------------------------------------------
-/** Next Wednesday at the given Abuja hour (WAT = UTC+1), as an RFC 3339 string. */
-function nextWednesday(hourWAT) {
-  const d = new Date();
-  d.setUTCDate(d.getUTCDate() + ((3 - d.getUTCDay() + 7) % 7 || 7));
-  d.setUTCHours(hourWAT - 1, 0, 0, 0);
-  return d.toISOString();
-}
-
-const waypoint = (a) => ({ waypoint: { location: { latLng: { latitude: a.centre[0], longitude: a.centre[1] } } } });
-
-async function matrix(departureTime) {
-  const minutes = new Map(); // "from|to" -> minutes
-  for (let start = 0; start < areas.length; start += ORIGINS_PER_REQUEST) {
-    const origins = areas.slice(start, start + ORIGINS_PER_REQUEST);
-    const response = await fetch("https://routes.googleapis.com/distanceMatrix/v2:computeRouteMatrix", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "X-Goog-Api-Key": key,
-        "X-Goog-FieldMask": "originIndex,destinationIndex,duration,condition",
-      },
-      body: JSON.stringify({
-        origins: origins.map(waypoint),
-        destinations: areas.map(waypoint),
-        travelMode: "DRIVE",
-        routingPreference: "TRAFFIC_AWARE",
-        departureTime,
-      }),
-    });
-    if (!response.ok) fail(`Routes API failed: HTTP ${response.status} ${await readError(response)}`);
-    for (const element of await response.json()) {
-      const from = origins[element.originIndex ?? 0];
-      const to = areas[element.destinationIndex ?? 0];
-      if (from.slug === to.slug) continue;
-      if (element.condition !== "ROUTE_EXISTS" || !element.duration) {
-        console.warn(`  ⚠ no route ${from.name} → ${to.name}`);
-        continue;
-      }
-      const m = Math.min(MAX_MINUTES, Math.max(1, Math.round(parseInt(element.duration, 10) / 60)));
-      minutes.set(`${from.slug}|${to.slug}`, m);
+/** One tile of roads, whole or not at all: a cut-off answer isn't valid JSON, so it is asked for again. */
+async function loadTile(box) {
+  const file = path.join(CACHE, `${box.join("_")}.json`);
+  if (fs.existsSync(file) && Date.now() - fs.statSync(file).mtimeMs < WEEK) return JSON.parse(fs.readFileSync(file, "utf8"));
+  const query = `[out:json][timeout:90];way["highway"~"^(${Object.keys(SPEEDS).join("|")})$"]["access"!~"^(no|private)$"](${box.join(",")});out body geom qt;`;
+  for (let attempt = 1; attempt <= 4; attempt++) {
+    try {
+      const response = await fetch("https://overpass-api.de/api/interpreter", {
+        method: "POST",
+        headers: { "User-Agent": "abuja-area-travel-times/1.0" },
+        body: new URLSearchParams({ data: query }),
+        signal: AbortSignal.timeout(180_000),
+      });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const data = JSON.parse(await response.text());
+      if (data.remark) throw new Error(data.remark);
+      const ways = data.elements.map((w) => ({ id: w.id, tags: w.tags, nodes: w.nodes, geometry: w.geometry }));
+      fs.mkdirSync(CACHE, { recursive: true });
+      fs.writeFileSync(file, JSON.stringify(ways));
+      return ways;
+    } catch (error) {
+      console.warn(`  roads ${box.join(",")}: ${error.message}${attempt < 4 ? "; trying again" : ""}`);
+      await new Promise((r) => setTimeout(r, attempt * 5000));
     }
   }
-  return minutes;
+  return fail("Couldn't get the roads from OpenStreetMap. Nothing written; try again later.");
 }
 
-const offPeakAt = nextWednesday(11);
-const peakAt = nextWednesday(8);
-console.log(`Asking for driving times at ${offPeakAt} (off-peak) and ${peakAt} (peak)…`);
-const offPeak = await matrix(offPeakAt);
-const peak = await matrix(peakAt);
+// Two at a time: the public service allows two at once.
+const ways = new Map();
+for (let i = 0; i < TILES.length; i += 2) {
+  for (const tile of await Promise.all(TILES.slice(i, i + 2).map(loadTile))) for (const w of tile) ways.set(w.id, w);
+}
 
-const rows = [];
-for (const from of areas) {
-  for (const to of areas) {
-    if (from.slug === to.slug) continue;
-    const k = `${from.slug}|${to.slug}`;
-    if (!offPeak.has(k)) continue;
-    rows.push({ from: from.slug, to: to.slug, minutes: offPeak.get(k), peakMinutes: peak.get(k) ?? null });
+const index = new Map(); // OSM node id -> our number
+const lats = [];
+const lngs = [];
+const out = []; // node -> [to, seconds, to, seconds, ...]
+const into = [];
+function node(id, point) {
+  let k = index.get(id);
+  if (k === undefined) {
+    k = lats.length;
+    index.set(id, k);
+    lats.push(point.lat);
+    lngs.push(point.lon);
+    out.push([]);
+    into.push([]);
+  }
+  return k;
+}
+function metres(aLat, aLng, bLat, bLng) {
+  const rad = Math.PI / 180;
+  const x = (bLng - aLng) * rad * Math.cos(((aLat + bLat) / 2) * rad);
+  return 6371000 * Math.hypot((bLat - aLat) * rad, x);
+}
+function link(a, b, seconds) {
+  out[a].push(b, seconds);
+  into[b].push(a, seconds);
+}
+// Only junctions and road ends become points; the bends between them just add distance.
+const uses = new Map();
+for (const w of ways.values()) w.nodes.forEach((id, i) => uses.set(id, (uses.get(id) ?? 0) + (i === 0 || i === w.nodes.length - 1 ? 2 : 1)));
+for (const w of ways.values()) {
+  const usual = SPEEDS[w.tags.highway];
+  const limit = /^\d+$/.test(w.tags.maxspeed ?? "") ? Number(w.tags.maxspeed) : Infinity;
+  const speed = Math.max(5, Math.min(usual, limit)) / 3.6;
+  const oneway = w.tags.oneway;
+  const forwardOnly = ["yes", "1", "true"].includes(oneway) || (oneway === undefined && (w.tags.highway === "motorway" || w.tags.junction === "roundabout"));
+  let a = node(w.nodes[0], w.geometry[0]);
+  let length = 0;
+  for (let i = 1; i < w.nodes.length; i++) {
+    length += metres(w.geometry[i - 1].lat, w.geometry[i - 1].lon, w.geometry[i].lat, w.geometry[i].lon);
+    if (uses.get(w.nodes[i]) < 2) continue;
+    const b = node(w.nodes[i], w.geometry[i]);
+    if (oneway !== "-1") link(a, b, length / speed);
+    if (!forwardOnly) link(b, a, length / speed);
+    a = b;
+    length = 0;
   }
 }
-if (rows.length < pairs * 0.9) fail(`Only ${rows.length} of ${pairs} pairs came back; nothing written.`);
 
-// Sanity report: the longest trips and the most lopsided pairs, for a human to eyeball.
-const longest = [...rows].sort((a, b) => b.minutes - a.minutes).slice(0, 5);
-console.log("Longest off-peak trips:", longest.map((r) => `${r.from}→${r.to} ${r.minutes} min`).join("; "));
-const lopsided = rows.filter((r) => {
-  const back = offPeak.get(`${r.to}|${r.from}`);
-  return back && r.minutes > 2 * back && r.minutes - back > 10;
+/** Seconds from one node to every node (Dijkstra with a binary heap). */
+function drive(source, edges) {
+  const best = new Float64Array(lats.length).fill(Infinity);
+  const heap = [[0, source]];
+  best[source] = 0;
+  while (heap.length) {
+    const [d, k] = heap[0];
+    const last = heap.pop();
+    if (heap.length) {
+      let i = 0;
+      for (;;) {
+        let c = 2 * i + 1;
+        if (c >= heap.length) break;
+        if (c + 1 < heap.length && heap[c + 1][0] < heap[c][0]) c++;
+        if (heap[c][0] >= last[0]) break;
+        heap[i] = heap[c];
+        i = c;
+      }
+      heap[i] = last;
+    }
+    if (d > best[k]) continue;
+    const e = edges[k];
+    for (let x = 0; x < e.length; x += 2) {
+      const next = d + e[x + 1];
+      if (next >= best[e[x]]) continue;
+      best[e[x]] = next;
+      let i = heap.length;
+      heap.push(null);
+      while (i > 0) {
+        const p = (i - 1) >> 1;
+        if (heap[p][0] <= next) break;
+        heap[i] = heap[p];
+        i = p;
+      }
+      heap[i] = [next, e[x]];
+    }
+  }
+  return best;
+}
+
+function nearest([lat, lng], allowed) {
+  let k = -1;
+  let far = Infinity;
+  for (let i = 0; i < lats.length; i++) {
+    if (allowed && !allowed[i]) continue;
+    const m = metres(lat, lng, lats[i], lngs[i]);
+    if (m < far) [k, far] = [i, m];
+  }
+  return { k, metres: far };
+}
+
+// ---------------------------------------------------------------------------
+// 2. Clear-road times
+// ---------------------------------------------------------------------------
+const SPOTS = [[0, 0], [OFFSET, 0], [-OFFSET, 0], [0, OFFSET], [0, -OFFSET]];
+const points = areas.flatMap((a) => SPOTS.map(([dLat, dLng]) => [a.centre[0] + dLat, a.centre[1] + dLng]));
+// Only roads you can both reach from and leave to the city centre: no cut-off estates.
+const hub = nearest(areas.find((a) => a.slug === "central-business-district").centre).k;
+const from = drive(hub, out);
+const to = drive(hub, into);
+const connected = lats.map((_, i) => Number.isFinite(from[i]) && Number.isFinite(to[i]));
+const spots = points.map((p) => nearest(p, connected));
+areas.forEach((a, i) => {
+  if (spots[i * SPOTS.length].metres > 1500) fail(`${a.name}: no road within 1.5 km of its centre.`);
 });
-if (lopsided.length) console.log("Much slower one way than the other (check):", lopsided.map((r) => `${r.from}→${r.to}`).join(", "));
+const durations = spots.map((s) => {
+  const all = drive(s.k, out);
+  return spots.map((t) => all[t.k]);
+});
+console.log(`${ways.size} roads, ${lats.length} junctions (${connected.filter(Boolean).length} connected).`);
+
+function median(values) {
+  const v = [...values].sort((a, b) => a - b);
+  return v[Math.floor(v.length / 2)];
+}
+
+const n = SPOTS.length;
+const rows = [];
+areas.forEach((from, i) => {
+  areas.forEach((to, j) => {
+    if (i === j) return;
+    const seconds = [];
+    for (let a = 0; a < n; a++) for (let b = 0; b < n; b++) seconds.push(durations[i * n + a][j * n + b]);
+    const found = seconds.filter(Number.isFinite);
+    if (found.length < seconds.length / 2) fail(`No road found ${from.name} → ${to.name}: check both centres.`);
+    const clear = median(found) / 60;
+    rows.push({ from: from.slug, to: to.slug, clearRoadMinutes: Math.round(clear), minutes: withMargin(clear) });
+  });
+});
+
+// For a human to eyeball.
+const by = [...rows].sort((a, b) => b.minutes - a.minutes);
+const show = (r) => `${r.from}→${r.to} ${r.clearRoadMinutes}→${r.minutes}`;
+console.log(`${rows.length} pairs (clear-road minutes → with margin).`);
+console.log("Longest:", by.slice(0, 6).map(show).join("; "));
+console.log("Shortest:", by.slice(-6).map(show).join("; "));
+const back = new Map(rows.map((r) => [`${r.from}|${r.to}`, r.minutes]));
+const lopsided = rows.filter((r) => r.minutes - back.get(`${r.to}|${r.from}`) > 10);
+console.log("Over 10 min slower one way than the other:", lopsided.map(show).join("; ") || "none");
+if (dryRun) {
+  console.log("Dry run: nothing written.");
+  process.exit(0);
+}
 
 // ---------------------------------------------------------------------------
 // 3. Files
 // ---------------------------------------------------------------------------
-fs.writeFileSync(AREAS_FILE, JSON.stringify(areasDoc, null, 2) + "\n");
 fs.writeFileSync(
   MATRIX_FILE,
   JSON.stringify(
     {
-      _note: "Typical car minutes between Abuja areas from the Google Routes API, generated by scripts/travel-times.mjs. minutes = weekday 11:00, peakMinutes = weekday 08:00.",
+      _note:
+        "Car minutes between Abuja areas, generated by scripts/travel-times.mjs. clearRoadMinutes = no traffic; minutes = with the safety margin, which is what the database holds. Contains information from OpenStreetMap, © OpenStreetMap contributors, ODbL (openstreetmap.org/copyright).",
       generatedAt: new Date().toISOString(),
-      offPeakDeparture: offPeakAt,
-      peakDeparture: peakAt,
+      margin: MARGIN,
       rows,
     },
     null,
@@ -178,30 +272,37 @@ fs.writeFileSync(
   ) + "\n"
 );
 
-const today = new Date().toISOString().slice(0, 10).replaceAll("-", "");
-const lastSequence = Math.max(...fs.readdirSync(MIGRATIONS).map((f) => parseInt(f.slice(8, 14), 10)).filter(Number.isFinite));
-const fileName = `${today}${String(lastSequence + 1).padStart(6, "0")}_district_travel_times.sql`;
-const q = (s) => `'${s.replaceAll("'", "''")}'`;
+// Migration names must sort after the newest one, whatever today's date is.
+const newest = fs.readdirSync(MIGRATIONS).filter((f) => /^\d{14}_.*\.sql$/.test(f)).sort().at(-1);
+const day = new Date(`${newest.slice(0, 4)}-${newest.slice(4, 6)}-${newest.slice(6, 8)}T00:00:00Z`);
+day.setUTCDate(day.getUTCDate() + 1);
+const stamp = [day.toISOString().slice(0, 10), new Date().toISOString().slice(0, 10)].sort().at(-1).replaceAll("-", "");
+const sequence = parseInt(newest.slice(8, 14), 10) + 1;
+const fileName = `${stamp}${String(sequence).padStart(6, "0")}_district_travel_times.sql`;
 
-const sql = `-- Migration ${lastSequence + 1}: travel times between Abuja areas (GENERATED by
--- scripts/travel-times.mjs on ${new Date().toISOString().slice(0, 10)} from the Google Routes API; do not edit by hand,
--- run the script again). minutes = weekday 11:00, peak_minutes = weekday 08:00.
+const sql = `-- Migration ${sequence}: travel times between Abuja areas (GENERATED by
+-- scripts/travel-times.mjs; don't edit by hand, run the script again).
+-- Car minutes on OpenStreetMap roads with a safety margin for traffic
+-- (× ${MARGIN.factor} + ${MARGIN.extraMinutes} min, rounded up to ${MARGIN.roundTo}, at least ${MARGIN.minMinutes}). No rush-hour data: peak_minutes is null.
+-- Bookings use these as the gap between an assistant's inspections in
+-- different areas, instead of the standard gap in inspection_settings.
 -- Rows the team typed in by hand (source = 'manual') are left as they are.
+-- Contains information from OpenStreetMap, © OpenStreetMap contributors, ODbL.
 -- Safe to run twice.
 
 -- Centres for areas that had none.
 update public.districts d
 set lat = v.lat, lng = v.lng
 from (values
-  ${areas.map((a) => `(${q(a.slug)}, ${a.centre[0]}, ${a.centre[1]})`).join(",\n  ")}
+  ${areas.map((a) => `('${a.slug}', ${a.centre[0]}, ${a.centre[1]})`).join(",\n  ")}
 ) as v (slug, lat, lng)
 where d.slug = v.slug and d.lat is null;
 
 insert into public.inspection_travel_times (from_district_id, to_district_id, minutes, peak_minutes, source, updated_at)
-select f.id, t.id, v.minutes, v.peak_minutes, 'maps', now()
+select f.id, t.id, v.minutes, null, 'maps', now()
 from (values
-  ${rows.map((r) => `(${q(r.from)}, ${q(r.to)}, ${r.minutes}, ${r.peakMinutes ?? "null"})`).join(",\n  ")}
-) as v (from_slug, to_slug, minutes, peak_minutes)
+  ${rows.map((r) => `('${r.from}', '${r.to}', ${r.minutes})`).join(",\n  ")}
+) as v (from_slug, to_slug, minutes)
 join public.districts f on f.slug = v.from_slug
 join public.districts t on t.slug = v.to_slug
 on conflict (from_district_id, to_district_id) do update
@@ -212,4 +313,4 @@ on conflict (from_district_id, to_district_id) do update
 `;
 fs.writeFileSync(path.join(MIGRATIONS, fileName), sql);
 console.log(`\n✓ ${rows.length} travel times written to supabase/migrations/${fileName}`);
-console.log("  Next: review it, run `npm run db:setup-all` and `npm run test:db` (or ask Claude to), then commit.");
+console.log("  Next: review it, run `npm run db:setup-all` and `npm run test:db`, then commit.");

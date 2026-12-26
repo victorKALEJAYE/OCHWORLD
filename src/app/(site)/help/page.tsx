@@ -71,7 +71,7 @@ const sections: { title: string; id: string; items: QA[] }[] = [
     items: [
       {
         q: "Can OCHWORLD take me to the inspection?",
-        a: "Yes, for physical inspections. Choose Regular (motorcycle, one person) or Comfort (car), tell us where to pick you up, and we collect you before your time. You can also choose your own transport and meet us at the gate.",
+        a: "Yes, for physical inspections. Choose Regular (motorcycle, one person) or Comfort (car), tell us where to pick you up, and we collect you before your time. You can also choose your own transport and meet us at the gate. Pick the area you are coming from to see about how long the trip takes and when to set off.",
       },
       {
         q: "How much does it cost?",

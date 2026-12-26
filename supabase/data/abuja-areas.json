@@ -1,5 +1,5 @@
 {
-  "_note": "Abuja areas: the source list for districts (migration 16) and scripts/travel-times.mjs. centre = approximate [lat, lng]; null until the maps script geocodes it. Keep in step with supabase/migrations (a unit test checks).",
+  "_note": "Abuja areas: the source list for districts (migration 16) and scripts/travel-times.mjs. centre = approximate [lat, lng]; the eight added in migration 39 come from OpenStreetMap (ODbL). Keep in step with supabase/migrations (a unit test checks).",
   "areas": [
     {
       "slug": "airport-road",
@@ -8,7 +8,10 @@
       "aliases": [
         "Airport Rd"
       ],
-      "centre": null
+      "centre": [
+        9.011,
+        7.42
+      ]
     },
     {
       "slug": "apo",
@@ -70,7 +73,10 @@
       "aliases": [
         "Dutse Alhaji"
       ],
-      "centre": null
+      "centre": [
+        9.14,
+        7.37
+      ]
     },
     {
       "slug": "galadimawa",
@@ -120,7 +126,10 @@
       "name": "Gwagwalada",
       "kind": "satellite_town",
       "aliases": [],
-      "centre": null
+      "centre": [
+        8.936,
+        7.086
+      ]
     },
     {
       "slug": "gwarinpa",
@@ -141,7 +150,10 @@
       "aliases": [
         "Idu Industrial"
       ],
-      "centre": null
+      "centre": [
+        9.046,
+        7.342
+      ]
     },
     {
       "slug": "jabi",
@@ -190,7 +202,10 @@
       "aliases": [
         "Karu Site"
       ],
-      "centre": null
+      "centre": [
+        9.011,
+        7.575
+      ]
     },
     {
       "slug": "katampe",
@@ -219,7 +234,10 @@
       "name": "Kuje",
       "kind": "satellite_town",
       "aliases": [],
-      "centre": null
+      "centre": [
+        8.88,
+        7.227
+      ]
     },
     {
       "slug": "life-camp",
@@ -278,14 +296,20 @@
       "name": "Mpape",
       "kind": "satellite_town",
       "aliases": [],
-      "centre": null
+      "centre": [
+        9.144,
+        7.504
+      ]
     },
     {
       "slug": "nyanya",
       "name": "Nyanya",
       "kind": "satellite_town",
       "aliases": [],
-      "centre": null
+      "centre": [
+        9.021,
+        7.57
+      ]
     },
     {
       "slug": "utako",

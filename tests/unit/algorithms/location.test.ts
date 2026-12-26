@@ -22,7 +22,7 @@ const AREAS: Area[] = [
   { slug: "kuje", centre: null },
 ];
 
-// Illustrative off-peak / peak minutes from Kubwa (the real ones come from Google).
+// Illustrative off-peak / peak minutes from Kubwa (the real ones come from scripts/travel-times.mjs).
 const FROM_KUBWA: TravelTime[] = [
   { from: "kubwa", to: "dutse", minutes: 14, peakMinutes: 25 },
   { from: "kubwa", to: "gwarinpa", minutes: 15, peakMinutes: 30 },

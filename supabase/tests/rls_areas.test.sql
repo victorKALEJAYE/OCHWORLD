@@ -38,6 +38,16 @@ with u as (update public.districts set name = 'X' where slug = 'apo' returning 1
 select pg_temp.check('guests cannot rename areas', (select count(*) from u) = 0);
 reset role;
 
+-- Migration 39: every pair of areas has a time, and bookings use it
+select pg_temp.check('every area has a centre (migration 39)', (select count(*) from public.districts where lat is null) = 0);
+select pg_temp.check('every pair of areas has a travel time (migration 39)', (select count(*) from public.inspection_travel_times) = 33 * 32);
+select pg_temp.check('no stored time is under 15 minutes', (select min(minutes) from public.inspection_travel_times) >= 15);
+select pg_temp.check('bookings use the stored time between areas',
+  (select public.inspection_travel_minutes(f.id, t.id) = tt.minutes
+   from public.districts f, public.districts t, public.inspection_travel_times tt
+   where f.slug = 'gwagwalada' and t.slug = 'karu' and tt.from_district_id = f.id and tt.to_district_id = t.id));
+delete from public.inspection_travel_times;
+
 -- Travel times: only admins change them
 insert into public.inspection_travel_times (from_district_id, to_district_id, minutes, peak_minutes, source)
 select f.id, t.id, 25, 40, 'maps' from public.districts f, public.districts t where f.slug = 'kubwa' and t.slug = 'dutse';

@@ -136,6 +136,10 @@ export default function PrivacyPage() {
               map asks us for the homes in the part of the map you are looking at; we use that only to answer and don&apos;t keep or log it.
             </li>
             <li>
+              <strong>Trip times:</strong> the drive time shown when you book an inspection is worked out from areas, not your position. If
+              you choose your own transport, the area you say you are coming from stays on your screen; we don&apos;t save it.
+            </li>
+            <li>
               <strong>Address suggestions:</strong> when an agent presses &ldquo;Suggest from address&rdquo; on a listing, the listing&apos;s
               street and area are sent to Google to find the spot on the map. Nothing about visitors is sent.
             </li>

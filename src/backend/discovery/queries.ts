@@ -78,14 +78,24 @@ export const getAreas = cache(async (): Promise<AreaInfo[]> => {
 /** Stored travel times between areas (empty until the maps script or the team fills them). */
 export const getTravelTimes = cache(async (): Promise<TravelTime[]> => {
   const db = untyped(await createClient());
-  const { data, error } = await db
-    .from("inspection_travel_times")
-    .select("minutes, peak_minutes, from:districts!from_district_id(slug), to:districts!to_district_id(slug)");
+  type Row = { minutes: number; peak_minutes: number | null; from: { slug: string }; to: { slug: string } };
+  // 33 areas make 1,056 pairs, and Supabase returns at most 1,000 rows at a time: read both pages.
+  const pages = await Promise.all(
+    [0, 1000].map((start) =>
+      db
+        .from("inspection_travel_times")
+        .select("minutes, peak_minutes, from:districts!from_district_id(slug), to:districts!to_district_id(slug)")
+        .order("from_district_id")
+        .order("to_district_id")
+        .range(start, start + 999)
+    )
+  );
+  const error = pages.find((p) => p.error)?.error;
   if (error) {
     if (!NOT_YET.has(error.code)) console.error(new DataLoadError("travel times", error));
     return [];
   }
-  return (data as unknown as { minutes: number; peak_minutes: number | null; from: { slug: string }; to: { slug: string } }[]).map((r) => ({
+  return pages.flatMap((p) => p.data as unknown as Row[]).map((r) => ({
     from: r.from.slug,
     to: r.to.slug,
     minutes: r.minutes,

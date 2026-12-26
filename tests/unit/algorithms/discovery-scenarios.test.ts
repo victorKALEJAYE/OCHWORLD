@@ -1,7 +1,7 @@
 /**
  * Discovery evaluation (proposal §13.1): the scenarios from the brief, run on
  * a fixed, synthetic Abuja inventory. Travel times are estimated from area
- * centres (as before Google times exist), with a few real-world overrides.
+ * centres (as before migration 39), with a few real-world overrides.
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -14,12 +14,14 @@ import { engagementScore, qualityScore, rankCandidates, type Candidate } from "@
 const NOW = new Date("2026-12-15T12:00:00Z");
 const DAY = 86_400_000;
 
-// Areas with centres; Gwagwalada's is approximate (the maps script will set it).
+// The inventory is made from this list, so it stays the areas these scenarios were
+// written for: the seven others given centres in migration 39 are left out.
+const ADDED_LATER = new Set(["airport-road", "dutse", "idu", "karu", "kuje", "mpape", "nyanya"]);
 const AREAS: Area[] = (
   JSON.parse(readFileSync(join(import.meta.dirname, "..", "..", "..", "supabase/data/abuja-areas.json"), "utf8")).areas as Area[]
 )
   .map((a) => (a.slug === "gwagwalada" ? { ...a, centre: [8.94, 7.08] as [number, number] } : a))
-  .filter((a) => a.centre);
+  .filter((a) => a.centre && !ADDED_LATER.has(a.slug));
 
 // Expressway trips the straight-line estimate gets badly wrong.
 const TRAVEL: TravelTime[] = [
@@ -96,6 +98,23 @@ test("Kubwa visitor, rentals: nearby homes are lifted, yet other areas appear", 
   assert.ok(nearInTop / 20 >= 3 * (nearInStock / rentals.length), "nearby share of the top 20 is at least 3× their share of stock");
   const otherAreas = new Set(top.map((c) => c.district).filter((d) => (minutes.get(d) ?? Infinity) > 30));
   assert.ok(otherAreas.size >= 3, `only ${otherAreas.size} farther areas in the top 20`);
+});
+
+test("Kubwa visitor with the stored travel times: near areas are lifted, far ones still appear", () => {
+  const data = (f: string) => JSON.parse(readFileSync(join(import.meta.dirname, "..", "..", "..", "supabase/data", f), "utf8"));
+  const times: TravelTime[] = data("abuja-travel-times.json").rows;
+  const relevance = areaRelevance("kubwa", data("abuja-areas.json").areas, times);
+  assert.ok(relevance.every((r) => !r.estimated), "every area has a stored time");
+  const minutes = new Map(relevance.map((r) => [r.slug, r.minutes!]));
+  const rentals = INVENTORY.filter((c) => c.listingType === "rent");
+  const isNear = (c: Candidate) => minutes.get(c.district)! <= 30;
+  const top20 = (areas?: Map<string, number>) =>
+    diversify(rankCandidates(rentals, { now: NOW, areaRelevance: areas }).map((r) => ({ ...r, ...byId.get(r.id)! }))).slice(0, 20);
+  const top = top20(new Map(relevance.map((r) => [r.slug, r.relevance])));
+  const withArea = top.filter(isNear).length;
+  const without = top20().filter(isNear).length;
+  assert.ok(withArea >= 2 * Math.max(1, without), `${withArea} near homes in the top 20 with the area, ${without} without`);
+  assert.ok(new Set(top.filter((c) => !isNear(c)).map((c) => c.district)).size >= 3);
 });
 
 test("Gwagwalada visitor: Gwagwalada and Lugbe lead, but a much better Lugbe home beats a poor Gwagwalada one", () => {

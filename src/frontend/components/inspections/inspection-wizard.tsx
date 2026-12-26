@@ -16,6 +16,7 @@ import type { PickupEstimate } from "@/backend/transport/queries";
 import { siteConfig } from "@/shared/config/site";
 import { formatNaira } from "@/shared/format";
 import { formatInspectionDate, formatInspectionDay, formatInspectionTime } from "@/shared/inspections/format";
+import { formatTripMinutes, tripStart } from "@/shared/inspections/trip";
 import type { InspectionType } from "@/shared/inspections/types";
 import type { TransportType } from "@/shared/transport";
 import { cn } from "@/shared/utils";
@@ -79,6 +80,10 @@ export function InspectionWizard({ property, types, initialMode = "physical", tr
   const rideWanted = hasRides && !!vehicle;
   const area = pickupAreas.find((a) => a.slug === pickupArea);
   const pickupText = [pickup.trim(), area && !pickup.toLowerCase().includes(area.name.toLowerCase()) ? area.name : ""].filter(Boolean).join(", ");
+  // The drive from the chosen area, and when to set off. On your own way the area only helps here: it is never sent.
+  const tripMinutes = area?.minutes ?? null;
+  const setOff = hasRides ? tripStart(startsAt, tripMinutes, !rideWanted) : undefined;
+  const drive = tripMinutes !== null ? `${formatTripMinutes(tripMinutes)} drive` : undefined;
   const rideReady = !rideWanted || pickupText.length >= 3;
   const ready = !!type && !!startsAt && rideReady;
 
@@ -236,7 +241,7 @@ export function InspectionWizard({ property, types, initialMode = "physical", tr
             {hasRides && (
               <FieldBox
                 label="Ride"
-                value={ride === "own" ? "I'll make my own way" : vehicle ? `${vehicle.name}${pickupText ? ` · from ${pickupText}` : ""}` : undefined}
+                value={ride === "own" ? `I'll make my own way${drive ? ` · ${drive}` : ""}` : vehicle ? `${vehicle.name}${pickupText ? ` · from ${pickupText}` : ""}` : undefined}
                 placeholder="Choose your ride"
                 icon={Car}
                 onClick={() => setSheet("ride")}
@@ -301,7 +306,7 @@ export function InspectionWizard({ property, types, initialMode = "physical", tr
             <dl className="divide-y border-y">
               <SummaryRow label="When" value={when!} detail="Abuja time" onChange={() => change("date")} />
               <SummaryRow label="Inspection" value={type.name} detail={virtual ? "Live video call" : "With an OCHWORLD property assistant"} onChange={() => change(null)} />
-              {hasRides && <SummaryRow label="Ride" value={rideSummary} detail={rideWanted ? "We pick you up about 45 minutes before" : undefined} onChange={() => change("ride")} />}
+              {hasRides && <SummaryRow label="Ride" value={rideSummary} detail={[setOff && (rideWanted ? `Pickup around ${setOff}` : `Leave by about ${setOff}`), drive && `${drive} from ${area!.name}`].filter(Boolean).join(" · ") || undefined} onChange={() => change("ride")} />}
               {note.trim() && <SummaryRow label="Note" value={note.trim()} onChange={() => change(null)} />}
             </dl>
 
@@ -435,8 +440,8 @@ export function InspectionWizard({ property, types, initialMode = "physical", tr
               own={ride === "own"}
               from={area?.name}
               to={property.districtName}
-              minutes={ride === "own" ? null : (area?.minutes ?? null)}
-              estimated={area?.estimated ?? true}
+              minutes={tripMinutes}
+              setOff={setOff}
               when={startsAt ? `${day ? formatInspectionDay(day) : formatInspectionDate(startsAt)} · ${formatInspectionTime(startsAt)}` : undefined}
             />
 
@@ -470,7 +475,21 @@ export function InspectionWizard({ property, types, initialMode = "physical", tr
               </li>
             </ul>
 
-            {ride !== "own" && (
+            {ride === "own" ? (
+              <div className="space-y-2 rounded-2xl border bg-card p-4">
+                <Field label="Where are you coming from? (optional)" htmlFor="wiz-from">
+                  <Select id="wiz-from" value={pickupArea} onChange={(e) => setPickupArea(e.target.value)}>
+                    <option value="">Choose an area</option>
+                    {pickupAreas.map((a) => (
+                      <option key={a.slug} value={a.slug}>
+                        {a.name}
+                      </option>
+                    ))}
+                  </Select>
+                </Field>
+                <p className="text-xs text-muted-foreground">Only used to show your trip time here. We don&apos;t save it.</p>
+              </div>
+            ) : (
               <div className="space-y-3 rounded-2xl border bg-card p-4">
                 <p className="font-semibold">Where should we pick you up?</p>
                 {vehicle && vehicle.seats > 1 && (
@@ -508,8 +527,19 @@ export function InspectionWizard({ property, types, initialMode = "physical", tr
                     />
                   </Field>
                 </div>
-                <p className="text-xs text-muted-foreground">We pick you up about 45 minutes before your time.</p>
+                <p className="text-xs text-muted-foreground">
+                  {setOff ? `We pick you up around ${setOff}.` : "We pick you up about 45 minutes before your time, or earlier for a longer drive."}
+                </p>
               </div>
+            )}
+            {drive && (
+              <p className="text-xs text-muted-foreground">
+                Trip times are between areas and allow for some traffic; rush hour can take longer. Road data ©{" "}
+                <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer" className="underline">
+                  OpenStreetMap contributors
+                </a>
+                .
+              </p>
             )}
           </div>
         </PickerSheet>
@@ -598,14 +628,14 @@ function SummaryRow({ label, value, detail, onChange }: { label: string; value: 
 /**
  * The trip at the top of the ride chooser (owner's mockup, 21 Dec 2026): a
  * drawn route over a dotted map pattern, the pickup and the listing's area,
- * the usual drive time and the inspection time. A drawing, not a real map.
+ * the drive time between the two areas (owner, 25 Dec 2026), when to set off
+ * and the inspection time. A drawing, not a real map.
  */
-function RideRoute({ own, from, to, minutes, estimated, when }: { own: boolean; from?: string; to: string; minutes: number | null; estimated: boolean; when?: string }) {
-  const mins = minutes != null ? `${estimated ? "about " : ""}${Math.max(5, Math.round(minutes / 5) * 5)} mins` : undefined;
+function RideRoute({ own, from, to, minutes, setOff, when }: { own: boolean; from?: string; to: string; minutes: number | null; setOff?: string; when?: string }) {
   return (
     <div className="relative overflow-hidden rounded-3xl bg-muted [background-image:radial-gradient(hsl(var(--foreground)/0.12)_1px,transparent_1px)] [background-size:14px_14px]">
       {when && (
-        <span className="absolute right-3 top-3 z-10 rounded-full bg-background px-3 py-1 text-xs font-semibold shadow-sm">{when}</span>
+        <span className="absolute left-3 top-3 z-10 rounded-full bg-background px-3 py-1 text-xs font-semibold shadow-sm">{when}</span>
       )}
       <svg viewBox="0 0 300 110" className="h-28 w-full" aria-hidden="true" preserveAspectRatio="none">
         <path d="M30 120 C 110 105, 150 40, 262 30" fill="none" className="stroke-success" strokeWidth="5" strokeLinecap="round" />
@@ -615,17 +645,20 @@ function RideRoute({ own, from, to, minutes, estimated, when }: { own: boolean; 
         <p className="flex items-center gap-2.5 text-sm font-semibold">
           <span className="size-3 shrink-0 rounded-full bg-success" aria-hidden="true" />
           <span className="sr-only">From: </span>
-          {own ? (
-            <span className="font-normal text-muted-foreground">Your own way</span>
-          ) : (
-            (from ?? <span className="font-normal text-muted-foreground">Choose where we pick you up</span>)
-          )}
+          {from ?? <span className="font-normal text-muted-foreground">{own ? "Your own way" : "Choose where we pick you up"}</span>}
         </p>
         <p className="flex items-center gap-2.5 text-sm font-semibold">
           <span className="size-3 shrink-0 rounded-sm bg-foreground" aria-hidden="true" />
           <span className="sr-only">To: </span>
-          {to}, Abuja{mins ? <span className="font-normal text-muted-foreground"> · {mins}</span> : null}
+          {to}, Abuja
         </p>
+        {minutes !== null && (
+          <p className="flex flex-wrap items-center gap-x-2 gap-y-1 border-t pt-2 text-sm" aria-live="polite">
+            <Clock className="size-4 text-success" aria-hidden="true" />
+            <span className="font-bold">{formatTripMinutes(minutes)}</span>
+            {setOff && <span className="text-muted-foreground">{own ? `leave by about ${setOff}` : `pickup around ${setOff}`}</span>}
+          </p>
+        )}
       </div>
     </div>
   );

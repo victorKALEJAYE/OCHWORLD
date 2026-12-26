@@ -93,9 +93,8 @@ Every change is written to `inspection_booking_events`, which the customer and a
 
 - Email/SMS notifications and reminders.
 - An assistant's own "My jobs" page.
-- A drive-time editor for district pairs (the table exists; it can be filled in SQL).
+- A drive-time editor for district pairs (migration 39 fills the table from OpenStreetMap roads; a pair can be corrected in SQL with `source = 'manual'`, which later runs keep).
 - Automatic refunds through Paystack's API.
-- Map-based travel times (Phase 8).
 
 The simultaneous-booking guarantee comes from the constraint and the lock. The test suite checks the constraint and the rules in one session; it does not fire truly parallel requests.
 
