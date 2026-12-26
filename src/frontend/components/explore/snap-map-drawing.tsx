@@ -42,7 +42,7 @@ const PHONE_START_ZOOM = 1.9;
  */
 export function SnapMapDrawing({ areas, landmarks }: { areas: MapArea[]; landmarks: MapLandmark[] }) {
   const [layer, setLayer] = useState<Layer>("all");
-  const [selected, setSelected] = useState<string | undefined>(areas.find((a) => a.listingCount > 0)?.slug);
+  const [selected, setSelected] = useState<string>();
   // Start a little zoomed in: the central areas are close together.
   const [view, setView] = useState({ zoom: START_ZOOM, x: MAP_SIZE / 2, y: MAP_SIZE / 2 });
   const [size, setSize] = useState({ w: 1000, h: 600 });

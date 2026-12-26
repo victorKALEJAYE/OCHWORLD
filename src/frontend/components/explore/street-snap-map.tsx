@@ -229,13 +229,13 @@ const homePinSvg = (fill: string, stroke: string) =>
 
 export function StreetSnapMap({ areas, landmarks, saved, onFail }: Props) {
   const [layer, setLayer] = useState<Layer>("all");
-  const [selected, setSelected] = useState<string | undefined>(areas.find((a) => a.listingCount > 0)?.slug);
+  const [selected, setSelected] = useState<string>(); // none until the visitor picks one (owner, 26 Dec 2026)
   const [ready, setReady] = useState(false);
   const [detail, setDetail] = useState(false);
   const [homeSlug, setHomeSlug] = useState<string>();
   const [place, setPlace] = useState<Place>();
   const [places, setPlaces] = useState<Place[]>([]);
-  const [sheet, setSheet] = useState<SheetState>("peek");
+  const [sheet, setSheet] = useState<SheetState>("closed"); // opens on a tap
   const [inView, setInView] = useState<MapHome[]>([]);
   const [pins, setPins] = useState<{ loading: boolean; capped: boolean; failed: boolean }>({ loading: false, capped: false, failed: false });
   const [homeFilter, setHomeFilter] = useState<HomeFilter>("all");
