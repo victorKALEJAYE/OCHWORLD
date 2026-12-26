@@ -7,6 +7,7 @@ import { ChevronRight, MapPin } from "lucide-react";
 import { RATING_CATEGORIES } from "@/shared/explore/constants";
 import type { HomeDistrict } from "@/backend/explore/queries";
 import { pluralize } from "@/shared/format";
+import { areaMapHref } from "@/shared/explore/map";
 import { propertiesHref } from "@/shared/properties/filters";
 import { cn } from "@/shared/utils";
 
@@ -122,7 +123,7 @@ export function DistrictRatingsStrip({ districts }: { districts: HomeDistrict[] 
                     See homes
                   </Link>
                 )}
-                <Link href={`/areas/${current.slug}`} className="inline-flex items-center gap-1 rounded-full bg-black px-4 py-2 text-sm font-bold text-brand-gold hover:bg-black/85">
+                <Link href={areaMapHref(current.slug)} className="inline-flex items-center gap-1 rounded-full bg-black px-4 py-2 text-sm font-bold text-brand-gold hover:bg-black/85">
                   Explore district <ChevronRight className="size-4" aria-hidden="true" />
                 </Link>
               </span>

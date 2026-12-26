@@ -45,6 +45,8 @@ import {
   Wine,
 } from "lucide-react";
 import { loadMapHomes } from "@/backend/explore/actions";
+import { AboutAbuja } from "@/frontend/components/explore/about-abuja";
+import { AreaDetails } from "@/frontend/components/explore/area-details";
 import { MapSheet, type SheetState } from "@/frontend/components/explore/map-sheet";
 import { loadStreetMap } from "@/frontend/components/explore/map-style";
 import { bubbleRadius, landmarkOffset, type MapArea, type MapHome, type MapLandmark, type MapPhase } from "@/shared/explore/map";
@@ -79,6 +81,12 @@ const isPhone = () => window.innerWidth < 640;
 /** Room around a fitted view; on laptops the side panel covers the left, so keep areas clear of it. */
 const fitPadding = (base: number) =>
   window.innerWidth >= 1024 ? { top: 90, bottom: base, left: 440, right: base + 30 } : base;
+
+/** The same, with the half-open panel covering the bottom of the screen on phones. */
+const aboveSheet = (base: number) =>
+  window.innerWidth >= 1024 ? fitPadding(base) : { top: 80, bottom: Math.round(window.innerHeight * 0.5), left: 30, right: 60 };
+/** Shifts an area's centre up on phones, clear of the half-open panel. */
+const sheetOffset = (): [number, number] => (window.innerWidth >= 1024 ? [200, 0] : [0, -Math.round(window.innerHeight * 0.2)]);
 
 /** The owner's tabs (16 Dec 2026). Hot deals show as red pins on "All Zones". */
 type Layer = "fct" | "all" | "rating" | "landmarks" | "cadastral" | "parks" | "saved" | "restaurants" | "cafes" | "shops" | "banks" | "health" | "schools" | "hotels";
@@ -218,7 +226,7 @@ function toPlace(props: Record<string, unknown>, lng: number, lat: number, noun?
 }
 
 /** `saved`: the visitor's saved homes (all slugs, pins for those with a point), or null when signed out. */
-type Props = { areas: MapArea[]; landmarks: MapLandmark[]; saved: { slugs: string[]; homes: MapHome[] } | null; onFail: () => void };
+type Props = { areas: MapArea[]; landmarks: MapLandmark[]; saved: { slugs: string[]; homes: MapHome[] } | null; initialArea?: string; initialTab?: "fct" | "landmarks"; onFail: () => void };
 
 /** Home pins show from this zoom; they load for the part of the map in view. */
 const PIN_ZOOM = DETAIL_ZOOM;
@@ -234,15 +242,15 @@ const HOME_FILTERS: { value: HomeFilter; label: string }[] = [
 const homePinSvg = (fill: string, stroke: string) =>
   `<svg xmlns="http://www.w3.org/2000/svg" width="30" height="36" viewBox="0 0 30 36" aria-hidden="true"><path d="M15 35s12-10.4 12-20.5A12 12 0 0 0 3 14.5C3 24.6 15 35 15 35z" fill="${fill}" stroke="${stroke}" stroke-width="2"/><path d="M9.5 15.5 15 11l5.5 4.5V21h-11z" fill="#111"/></svg>`;
 
-export function StreetSnapMap({ areas, landmarks, saved, onFail }: Props) {
-  const [layer, setLayer] = useState<Layer>("all");
-  const [selected, setSelected] = useState<string>(); // none until the visitor picks one (owner, 26 Dec 2026)
+export function StreetSnapMap({ areas, landmarks, saved, initialArea, initialTab, onFail }: Props) {
+  const [layer, setLayer] = useState<Layer>(initialTab ?? "all");
+  const [selected, setSelected] = useState<string | undefined>(initialArea); // none until the visitor picks one (owner, 26 Dec 2026)
   const [ready, setReady] = useState(false);
   const [detail, setDetail] = useState(false);
   const [homeSlug, setHomeSlug] = useState<string>();
   const [place, setPlace] = useState<Place>();
   const [places, setPlaces] = useState<Place[]>([]);
-  const [sheet, setSheet] = useState<SheetState>("closed"); // opens on a tap
+  const [sheet, setSheet] = useState<SheetState>(initialArea || initialTab ? "half" : "closed"); // slides up on a tap
   const [inView, setInView] = useState<MapHome[]>([]);
   const [pins, setPins] = useState<{ loading: boolean; capped: boolean; failed: boolean }>({ loading: false, capped: false, failed: false });
   const [homeFilter, setHomeFilter] = useState<HomeFilter>("all");
@@ -288,10 +296,13 @@ export function StreetSnapMap({ areas, landmarks, saved, onFail }: Props) {
       .then(({ ml, style }) => {
         if (cancelled || !container.current) return;
         markerClass.current = ml.Marker;
+        const start = initialArea ? bySlug.get(initialArea) : undefined;
         map = new ml.Map({
           container: container.current,
           style,
-          ...(startBounds && isPhone()
+          ...(start
+            ? { center: lngLat(start), zoom: 13 }
+            : startBounds && isPhone()
             ? { center: centreOf(startBounds), zoom: PHONE_START_ZOOM }
             : { bounds: startBounds ?? undefined, fitBoundsOptions: { padding: fitPadding(70), maxZoom: 13 } }),
           minZoom: 7,
@@ -374,11 +385,14 @@ export function StreetSnapMap({ areas, landmarks, saved, onFail }: Props) {
             map!.on("mouseenter", "place-dots", () => (map!.getCanvas().style.cursor = "pointer"));
             map!.on("mouseleave", "place-dots", () => (map!.getCanvas().style.cursor = ""));
           }
-          // A tap on empty map closes the cards; taps on markers count as map taps too, so skip those.
+          // A tap on empty map puts the panel away; taps on markers count as map taps too, so skip those.
           map!.on("click", (e) => {
             if ((e.originalEvent.target as HTMLElement | null)?.closest(".maplibregl-marker")) return;
             setHomeSlug(undefined);
-            if (!map!.queryRenderedFeatures(e.point, { layers: map!.getLayer("place-dots") ? ["place-dots"] : [] }).length) setPlace(undefined);
+            if (map!.queryRenderedFeatures(e.point, { layers: map!.getLayer("place-dots") ? ["place-dots"] : [] }).length) return;
+            setPlace(undefined);
+            setSelected(undefined);
+            setSheet("closed");
           });
           setDetail(map!.getZoom() >= DETAIL_ZOOM);
           setReady(true);
@@ -600,7 +614,7 @@ export function StreetSnapMap({ areas, landmarks, saved, onFail }: Props) {
   useEffect(() => {
     const map = mapRef.current;
     if (!ready || !map) return;
-    if (layer === "fct" && fctBounds) map.fitBounds(fctBounds, { padding: fitPadding(50), duration: 800 });
+    if (layer === "fct" && fctBounds) map.fitBounds(fctBounds, { padding: aboveSheet(50), duration: 800 });
     if (layer === "saved" && savedHomes.length > 0) {
       const lats = savedHomes.map((h) => h.point[0]);
       const lngs = savedHomes.map((h) => h.point[1]);
@@ -614,11 +628,19 @@ export function StreetSnapMap({ areas, landmarks, saved, onFail }: Props) {
   function focusArea(slug: string) {
     setSelected(slug);
     setHomeSlug(undefined);
-    setSheet((s) => (s === "closed" ? "peek" : s));
+    setSheet("half");
     const area = bySlug.get(slug);
     const map = mapRef.current;
-    if (area && map) map.flyTo({ center: lngLat(area), zoom: Math.max(map.getZoom(), 13), duration: 900 });
+    if (area && map) map.flyTo({ center: lngLat(area), zoom: Math.max(map.getZoom(), 13), offset: sheetOffset(), duration: 900 });
   }
+
+  // Opened from a link to one area: move it clear of the panel.
+  useEffect(() => {
+    const area = initialArea ? bySlug.get(initialArea) : undefined;
+    if (ready && area) mapRef.current?.easeTo({ center: lngLat(area), offset: sheetOffset(), duration: 0 });
+    // Once, when the map is up.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready]);
 
   function say(message: string) {
     setToast(message);
@@ -745,7 +767,7 @@ export function StreetSnapMap({ areas, landmarks, saved, onFail }: Props) {
         <span className="block text-xs text-white/60">{place.noun} · from OpenStreetMap</span>
       </span>
     </div>
-  ) : current && !placeLayer && layer !== "saved" && layer !== "landmarks" ? (
+  ) : current && !placeLayer && layer !== "saved" ? (
     <div className="min-w-0">
       <p className="flex items-center gap-2 font-semibold">
         <span className="size-2 shrink-0 rounded-full bg-brand-gold" aria-hidden="true" />
@@ -761,20 +783,15 @@ export function StreetSnapMap({ areas, landmarks, saved, onFail }: Props) {
           </>
         )}
       </p>
-      <p className="mt-1 flex gap-4 text-sm">
-        {current.listingCount > 0 && (
-          <Link href={propertiesHref({ district: current.slug })} className="font-semibold text-brand-gold hover:underline">
-            See homes
-          </Link>
-        )}
-        <Link href={`/areas/${current.slug}`} className="inline-flex items-center font-semibold text-brand-gold hover:underline">
-          About {current.name} <ChevronRight className="size-4" aria-hidden="true" />
+      {current.listingCount > 0 && (
+        <Link href={propertiesHref({ district: current.slug })} className="mt-1 inline-flex items-center text-sm font-semibold text-brand-gold hover:underline">
+          See homes <ChevronRight className="size-4" aria-hidden="true" />
         </Link>
-      </p>
+      )}
     </div>
   ) : (
     <div className="min-w-0">
-      <p className="font-semibold">{layer === "saved" ? "Your saved homes" : placeLayer ? `${placeNoun} in view` : layerLabel}</p>
+      <p className="font-semibold">{layer === "saved" ? "Your saved homes" : placeLayer ? `${placeNoun} in view` : layer === "fct" ? "About Abuja" : layerLabel}</p>
       <p className="text-sm text-white/70">
         {layer === "saved"
           ? saved === null
@@ -796,7 +813,13 @@ export function StreetSnapMap({ areas, landmarks, saved, onFail }: Props) {
 
   return (
     // The map is the whole page (owner, 25 Dec 2026): it fills the screen; lists and details live in the sheet on top.
-    <div className="relative h-dvh overflow-clip bg-[#26231f] text-white [&_.maplibregl-ctrl-attrib]:!bg-black/70 [&_.maplibregl-ctrl-attrib]:text-[0.65rem] [&_.maplibregl-ctrl-attrib]:text-white/70 [&_.maplibregl-ctrl-attrib_a]:!text-white/80 [&_.maplibregl-ctrl-bottom-right]:lg:mr-14 max-lg:[&_.maplibregl-ctrl-bottom-right]:bottom-[calc(8.5rem+env(safe-area-inset-bottom))]">
+    <div
+      className={cn(
+        "relative h-dvh overflow-clip bg-[#26231f] text-white [&_.maplibregl-ctrl-attrib]:!bg-black/70 [&_.maplibregl-ctrl-attrib]:text-[0.65rem] [&_.maplibregl-ctrl-attrib]:text-white/70 [&_.maplibregl-ctrl-attrib_a]:!text-white/80 [&_.maplibregl-ctrl-bottom-right]:lg:mr-14",
+        // The map credit stays above the panel, however far it is open.
+        sheet === "half" ? "max-lg:[&_.maplibregl-ctrl-bottom-right]:bottom-[49%]" : "max-lg:[&_.maplibregl-ctrl-bottom-right]:bottom-[calc(8.5rem+env(safe-area-inset-bottom))]"
+      )}
+    >
       {/* Full size, not absolute: MapLibre's stylesheet makes its container position: relative. */}
       <div ref={container} className="size-full" role="region" aria-label={MAP_LABEL} />
       {!ready && (
@@ -816,6 +839,11 @@ export function StreetSnapMap({ areas, landmarks, saved, onFail }: Props) {
               onClick={(e) => {
                 setLayer(l.value);
                 setHomeSlug(undefined);
+                setPlace(undefined);
+                // Place tabs open around the chosen area; the others start fresh.
+                if (!isPlaceLayer(l.value)) setSelected(undefined);
+                // Each tab's panel slides up from the bottom; About Abuja opens further to be read (owner, 26 Dec 2026).
+                setSheet(l.value === "fct" ? "half" : "peek");
                 // Bring a half-hidden pill fully into the row.
                 e.currentTarget.scrollIntoView({ block: "nearest", inline: "center" });
               }}
@@ -838,7 +866,7 @@ export function StreetSnapMap({ areas, landmarks, saved, onFail }: Props) {
       )}
 
       {/* Controls: middle right on phones (clear of the sheet), bottom right on laptops. */}
-      <div className={cn("absolute right-3 top-1/2 z-10 flex -translate-y-1/2 flex-col overflow-hidden rounded-2xl sm:right-4 lg:bottom-8 lg:top-auto lg:translate-y-0", panel)}>
+      <div className={cn("absolute right-3 z-10 flex -translate-y-1/2 flex-col overflow-hidden rounded-2xl sm:right-4 lg:bottom-8 lg:top-auto lg:translate-y-0", sheet === "half" ? "top-[28%]" : "top-1/2", panel)}>
         <button type="button" onClick={showMyLocation} aria-label="Show my location on the map" title="My location" className="grid size-11 place-items-center hover:bg-white/10">
           {locating ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : <LocateFixed className="size-4 text-brand-gold" aria-hidden="true" />}
         </button>
@@ -853,7 +881,7 @@ export function StreetSnapMap({ areas, landmarks, saved, onFail }: Props) {
         </button>
       </div>
 
-      <MapSheet state={sheet} onState={setSheet} header={sheetHeader} label="Map details and list" reopenLabel={home ? "Show home" : `Show ${layerLabel === "The FCT" ? "areas" : layerLabel}`}>
+      <MapSheet state={sheet} onState={setSheet} header={sheetHeader} label="Map details and list" reopenLabel={home ? "Show home" : layer === "fct" ? "About Abuja" : `Show ${layerLabel}`}>
         <div className="space-y-5 text-sm">
           {home && (
             <div className="space-y-3">
@@ -875,6 +903,9 @@ export function StreetSnapMap({ areas, landmarks, saved, onFail }: Props) {
               </div>
             </div>
           )}
+
+          {current && !home && !placeLayer && layer !== "saved" && <AreaDetails area={current} />}
+          {layer === "fct" && !current && <AboutAbuja />}
 
           {layer === "all" && !home && (
             <div className="space-y-2">
@@ -930,10 +961,7 @@ export function StreetSnapMap({ areas, landmarks, saved, onFail }: Props) {
                 </li>
               ))}
               <li className="w-full text-white/60">
-                Phases follow the Abuja Master Plan.{" "}
-                <Link href="/areas/master-plan#structure" className="font-semibold text-brand-gold underline">
-                  How Abuja is planned
-                </Link>
+                Phases follow the Abuja Master Plan. Tap &ldquo;The FCT&rdquo; to read how Abuja is planned.
               </li>
             </ul>
           )}
@@ -955,10 +983,7 @@ export function StreetSnapMap({ areas, landmarks, saved, onFail }: Props) {
           )}
           {layer === "landmarks" && (
             <p className="text-xs text-white/60">
-              Landmarks are shown beside their district, not at their exact spot.{" "}
-              <Link href="/areas/attractions" className="font-semibold text-brand-gold underline">
-                All attractions
-              </Link>
+              Landmarks are shown beside their district, not at their exact spot.
             </p>
           )}
           {placeLayer && (
@@ -977,7 +1002,7 @@ export function StreetSnapMap({ areas, landmarks, saved, onFail }: Props) {
                     type="button"
                     onClick={() => {
                       c.onClick();
-                      setSheet("peek");
+                      setSheet(placeLayer || layer === "saved" ? "peek" : "half");
                     }}
                     className={cn(
                       "flex w-full items-center gap-3 rounded-2xl border bg-white/5 p-2.5 text-left transition-colors hover:bg-white/10",
@@ -1009,9 +1034,6 @@ export function StreetSnapMap({ areas, landmarks, saved, onFail }: Props) {
               Areas sit at their approximate centre; bubbles grow with the homes listed and stars are the OCHWORLD team&apos;s ratings. Home pins show
               roughly where a home is, never the exact building. &ldquo;My location&rdquo; only moves the map on your screen: we never receive or keep it.
             </p>
-            <Link href="/areas/districts" className="inline-flex items-center gap-1 font-semibold text-brand-gold hover:underline">
-              Districts &amp; guides <ChevronRight className="size-4" aria-hidden="true" />
-            </Link>
           </div>
         </div>
       </MapSheet>

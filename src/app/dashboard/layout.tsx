@@ -31,6 +31,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
           { href: "/dashboard/operations/verifications", label: "Verifications" },
           { href: "/dashboard/operations/ads", label: "Ads review" },
           { href: "/dashboard/operations/ranking", label: "Ranking" },
+          { href: "/dashboard/operations/ratings", label: "District ratings" },
         ]
       : []),
     ...(isAssistant ? [{ href: "/dashboard/assignments", label: "My assignments" }] : []),

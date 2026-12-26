@@ -15,6 +15,7 @@ import type { InspectionType } from "@/shared/inspections/types";
 import type { TransportType } from "@/shared/transport";
 import type { DistrictRatings } from "@/backend/explore/queries";
 import { formatListedDate, formatNaira } from "@/shared/format";
+import { areaMapHref } from "@/shared/explore/map";
 import { propertiesHref } from "@/shared/properties/filters";
 import type { PropertyCardData, PropertyDetail } from "@/shared/properties/types";
 import type { Viewer } from "@/backend/auth/viewer";
@@ -354,7 +355,7 @@ function LocationRating({ district, districtSlug, ratings }: { district: string;
       ) : (
         <p className="mt-2 text-sm text-muted-foreground">The OCHWORLD team hasn&apos;t rated {district} yet.</p>
       )}
-      <Link href={`/areas/${districtSlug}`} className="mt-4 inline-flex items-center gap-0.5 text-sm font-semibold text-primary-ink hover:underline">
+      <Link href={areaMapHref(districtSlug)} className="mt-4 inline-flex items-center gap-0.5 text-sm font-semibold text-primary-ink hover:underline">
         About {district} <ChevronRight className="size-4" aria-hidden="true" />
       </Link>
     </section>

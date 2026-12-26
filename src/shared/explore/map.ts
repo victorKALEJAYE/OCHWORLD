@@ -4,6 +4,8 @@
  * the SnapMap component and tested in tests/unit/explore-map.test.ts.
  */
 
+import type { RatingCategory } from "@/shared/explore/constants";
+
 export type MapPhase = "Phase 1" | "Phase 2" | "Phase 3" | "Phase 4" | "Phase 5" | "Satellite town";
 
 /** One area on SnapMap. Everything here is public: centres, counts, team scores. */
@@ -19,7 +21,14 @@ export type MapArea = {
   /** The team's overall rating out of 5, or null before it is rated. */
   score: number | null;
   photo?: string;
+  /** What the area is like, when we have written about it. */
+  summary?: string;
+  /** The team's score per category; missing ones aren't rated yet. */
+  ratings: Partial<Record<RatingCategory, { score: number; note?: string }>>;
 };
+
+/** Opens the map with one area chosen. */
+export const areaMapHref = (slug: string) => `/areas?area=${slug}`;
 
 export type MapLandmark = { name: string; kind: string; districtSlug: string };
 

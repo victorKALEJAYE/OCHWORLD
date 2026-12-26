@@ -3,7 +3,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { ChevronRight, Flame, Landmark, Minus, Plus, LocateFixed, MapPin } from "lucide-react";
+import { Flame, Landmark, Minus, Plus, LocateFixed, MapPin } from "lucide-react";
+import { AboutAbuja } from "@/frontend/components/explore/about-abuja";
+import { AreaDetails } from "@/frontend/components/explore/area-details";
 import { MAP_SIZE, bubbleRadius, landmarkOffset, projectCentres, type MapArea, type MapLandmark, type MapPhase } from "@/shared/explore/map";
 import { propertiesHref } from "@/shared/properties/filters";
 import { cn } from "@/shared/utils";
@@ -40,9 +42,9 @@ const PHONE_START_ZOOM = 1.9;
  * street-snap-map.tsx is shown first; this appears only if that can't run
  * (no WebGL, or the free map host is unreachable).
  */
-export function SnapMapDrawing({ areas, landmarks }: { areas: MapArea[]; landmarks: MapLandmark[] }) {
+export function SnapMapDrawing({ areas, landmarks, initialArea }: { areas: MapArea[]; landmarks: MapLandmark[]; initialArea?: string }) {
   const [layer, setLayer] = useState<Layer>("all");
-  const [selected, setSelected] = useState<string>();
+  const [selected, setSelected] = useState<string | undefined>(initialArea);
   // Start a little zoomed in: the central areas are close together.
   const [view, setView] = useState({ zoom: START_ZOOM, x: MAP_SIZE / 2, y: MAP_SIZE / 2 });
   const [size, setSize] = useState({ w: 1000, h: 600 });
@@ -320,9 +322,6 @@ export function SnapMapDrawing({ areas, landmarks }: { areas: MapArea[]; landmar
                     See homes
                   </Link>
                 )}
-                <Link href={`/areas/${current.slug}`} className="inline-flex items-center font-semibold text-brand-gold hover:underline">
-                  About <ChevronRight className="size-4" aria-hidden="true" />
-                </Link>
               </span>
             </div>
           </div>
@@ -338,23 +337,24 @@ export function SnapMapDrawing({ areas, landmarks }: { areas: MapArea[]; landmar
             </li>
           ))}
           <li className="px-1 py-1 text-muted-foreground">
-            Phases follow the Abuja Master Plan.{" "}
-            <Link href="/areas/master-plan#structure" className="font-semibold text-primary-ink underline">
-              How Abuja is planned
-            </Link>
+            Phases follow the Abuja Master Plan: see About Abuja below.
           </li>
         </ul>
       )}
       {layer === "landmarks" && (
         <p className="text-xs text-muted-foreground">
-          Landmarks are shown inside their district, not at their exact spot.{" "}
-          <Link href="/areas/attractions" className="font-semibold text-primary-ink underline">
-            All attractions
-          </Link>
+          Landmarks are shown inside their district, not at their exact spot.
         </p>
       )}
       {layer === "deals" && visible.length === 0 && (
         <p className="text-sm text-muted-foreground">No hot deals right now. Check back soon.</p>
+      )}
+
+      {current && (
+        <section aria-label={`About ${current.name}`} className="rounded-2xl border bg-card p-5">
+          <h2 className="mb-3 text-lg font-bold">{current.name}</h2>
+          <AreaDetails area={current} />
+        </section>
       )}
 
       {/* Area cards (also the accessible list of everything on the map) */}
@@ -387,6 +387,11 @@ export function SnapMapDrawing({ areas, landmarks }: { areas: MapArea[]; landmar
           </li>
         ))}
       </ul>
+
+      <section aria-label="About Abuja" className="rounded-2xl border bg-card p-5">
+        <h2 className="mb-3 text-lg font-bold">About Abuja</h2>
+        <AboutAbuja />
+      </section>
     </div>
   );
 }

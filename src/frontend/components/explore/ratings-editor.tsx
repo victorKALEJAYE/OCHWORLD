@@ -10,15 +10,14 @@ import { saveDistrictRatings, type RatingsFormState } from "@/backend/explore/ac
 import { RATING_CATEGORIES } from "@/shared/explore/constants";
 import type { DistrictRatings } from "@/backend/explore/queries";
 
-/** Shown to platform admins only (and enforced by RLS): edit the team's scores for a district. */
-export function RatingsEditor({ districtId, slug, ratings }: { districtId: number; slug: string; ratings: DistrictRatings }) {
+/** On the team's District ratings page; platform admins only (enforced by RLS): edit the team's scores for a district. */
+export function RatingsEditor({ districtId, name, ratings }: { districtId: number; name: string; ratings: DistrictRatings }) {
   const [state, formAction, pending] = useActionState<RatingsFormState, FormData>(saveDistrictRatings, { status: "idle" });
   return (
-    <details className="rounded-lg border border-dashed bg-background p-5">
-      <summary className="cursor-pointer text-sm font-semibold">Edit ratings (OCHWORLD team only)</summary>
+    <section className="rounded-lg border bg-background p-5">
+      <h2 className="text-lg font-bold">{name}</h2>
       <form action={formAction} className="mt-5 space-y-4">
         <input type="hidden" name="districtId" value={districtId} />
-        <input type="hidden" name="slug" value={slug} />
         {state.status === "error" && <FormAlert state={{ type: "error", message: state.message }} />}
         {state.status === "saved" && <FormAlert state={{ type: "success", message: "Ratings saved." }} />}
         {RATING_CATEGORIES.map(({ value, label }) => (
@@ -42,6 +41,6 @@ export function RatingsEditor({ districtId, slug, ratings }: { districtId: numbe
           Save ratings
         </Button>
       </form>
-    </details>
+    </section>
   );
 }

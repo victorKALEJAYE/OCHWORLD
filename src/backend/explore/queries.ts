@@ -70,27 +70,22 @@ export async function getTopRatedDistricts(limit = 4): Promise<RatedDistrict[]> 
     .slice(0, limit);
 }
 
-/** Every rated district's overall team score (out of 5). Never throws: empty on failure. */
-async function getDistrictScores(): Promise<Map<string, number>> {
+/** Every rated district's scores and notes by category. Never throws: empty on failure. */
+async function getAllRatings(): Promise<Map<string, MapArea["ratings"]>> {
   const supabase = await createClient();
-  const { data, error } = await supabase.from("district_ratings").select("category, score, district:districts(slug)");
+  const { data, error } = await supabase.from("district_ratings").select("category, score, note, district:districts(slug)");
   if (error) {
     console.error(new DataLoadError("district ratings", error));
     return new Map();
   }
-  const byDistrict = new Map<string, Partial<Record<RatingCategory, number>>>();
+  const byDistrict = new Map<string, MapArea["ratings"]>();
   for (const row of data) {
     if (!row.district) continue;
-    const scores = byDistrict.get(row.district.slug) ?? {};
-    scores[row.category] = row.score;
-    byDistrict.set(row.district.slug, scores);
+    const ratings = byDistrict.get(row.district.slug) ?? {};
+    ratings[row.category] = { score: row.score, note: row.note ?? undefined };
+    byDistrict.set(row.district.slug, ratings);
   }
-  const out = new Map<string, number>();
-  for (const [slug, scores] of byDistrict) {
-    const s = overallScore(scores);
-    if (s !== null) out.set(slug, s);
-  }
-  return out;
+  return byDistrict;
 }
 
 /**
@@ -153,11 +148,11 @@ export async function findMapHomes(where: { bounds: MapBounds } | { slugs: strin
 /** Areas and landmarks for SnapMap. Home pins load separately, for the part of the map in view. */
 export async function getMapData(): Promise<{ areas: MapArea[]; landmarks: MapLandmark[] }> {
   const supabase = await createClient();
-  const [areas, counts, deals, scores] = await Promise.all([
+  const [areas, counts, deals, ratings] = await Promise.all([
     getAreas(),
     supabase.from("district_listing_counts").select("slug, listing_count"),
     supabase.from("properties").select("district:districts(slug)").eq("status", "published").not("deal_label", "is", null),
-    getDistrictScores(),
+    getAllRatings(),
   ]);
   if (counts.error) throw new DataLoadError("areas", counts.error);
   if (deals.error) console.error(new DataLoadError("hot deals", deals.error));
@@ -178,8 +173,10 @@ export async function getMapData(): Promise<{ areas: MapArea[]; landmarks: MapLa
       phase: DISTRICT_PROFILES[a.slug]?.phase,
       listingCount: listingsBySlug.get(a.slug) ?? 0,
       dealCount: dealsBySlug.get(a.slug) ?? 0,
-      score: scores.get(a.slug) ?? null,
+      score: overallScore(Object.fromEntries(Object.entries(ratings.get(a.slug) ?? {}).map(([k, r]) => [k, r.score]))),
       photo: districtPhoto(a.slug),
+      summary: DISTRICT_PROFILES[a.slug]?.summary,
+      ratings: ratings.get(a.slug) ?? {},
     }))
     .sort((x, y) => y.listingCount - x.listingCount || (y.score ?? 0) - (x.score ?? 0) || x.name.localeCompare(y.name));
 

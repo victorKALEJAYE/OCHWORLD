@@ -22,6 +22,16 @@ const nextConfig: NextConfig = {
     // Property photos are served from Supabase Storage public buckets.
     remotePatterns: [{ protocol: "https", hostname: "*.supabase.co", pathname: "/storage/v1/object/public/**" }],
   },
+  // The map is the only Explore page (owner, 26 Dec 2026): old district and guide links open it instead.
+  async redirects() {
+    return [
+      { source: "/areas/map", destination: "/areas", permanent: false },
+      { source: "/areas/districts", destination: "/areas", permanent: false },
+      { source: "/areas/master-plan", destination: "/areas?tab=fct", permanent: false },
+      { source: "/areas/attractions", destination: "/areas?tab=landmarks", permanent: false },
+      { source: "/areas/:slug", destination: "/areas?area=:slug", permanent: false },
+    ];
+  },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },

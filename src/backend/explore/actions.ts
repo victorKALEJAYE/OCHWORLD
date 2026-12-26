@@ -16,8 +16,7 @@ export type RatingsFormState = { status: "idle" } | { status: "saved" } | { stat
  */
 export async function saveDistrictRatings(_prev: RatingsFormState, formData: FormData): Promise<RatingsFormState> {
   const districtId = z.coerce.number().int().positive().safeParse(formData.get("districtId"));
-  const slug = z.string().regex(/^[a-z0-9-]+$/).safeParse(formData.get("slug"));
-  if (!districtId.success || !slug.success) return { status: "error", message: "Unknown district." };
+  if (!districtId.success) return { status: "error", message: "Unknown district." };
 
   const upserts: { district_id: number; category: (typeof RATING_CATEGORIES)[number]["value"]; score: number; note: string | null }[] = [];
   const removals: (typeof RATING_CATEGORIES)[number]["value"][] = [];
@@ -49,7 +48,9 @@ export async function saveDistrictRatings(_prev: RatingsFormState, formData: For
       .in("category", removals);
     if (error) console.error("saveDistrictRatings: removal failed", error);
   }
-  revalidatePath(`/areas/${slug.data}`);
+  revalidatePath("/areas");
+  revalidatePath("/");
+  revalidatePath("/dashboard/operations/ratings");
   return { status: "saved" };
 }
 
