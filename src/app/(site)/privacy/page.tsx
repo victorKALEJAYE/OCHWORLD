@@ -1,37 +1,36 @@
 import type { Metadata } from "next";
 import { mapsEmbedKey } from "@/backend/integrations/google-embed";
-import Link from "next/link";
-import { siteConfig } from "@/shared/config/site";
+import { LegalDocument } from "@/frontend/components/layout/legal-document";
+import { PRIVACY_NOTICE } from "@/shared/content/legal/privacy-notice";
 
 export const metadata: Metadata = {
-  title: "Privacy",
+  title: "Privacy Notice",
   description: "What OCHWORLD collects, why, who sees it and how long we keep it.",
 };
 
-const UPDATED = "21 December 2026";
-
 /**
- * Plain-language privacy notice. Every statement here must match what the
+ * The owner's Privacy Notice, word for word, then what the website does today
+ * in plain language. Every statement in the second part must match what the
  * code and database actually do (AGENTS.md: keep claims on the site true).
  * When a data flow changes, update this page in the same change.
  */
 export default function PrivacyPage() {
   return (
-    <main className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
-      <p className="eyebrow">Privacy</p>
-      <h1 className="mt-2 text-3xl font-bold sm:text-4xl">How OCHWORLD handles your information</h1>
-      <p className="mt-2 text-sm text-muted-foreground">Last updated {UPDATED}</p>
-
-      <div className="mt-8 space-y-8 text-[0.95rem] leading-relaxed [&_h2]:mb-2 [&_h2]:text-xl [&_h2]:font-bold [&_li]:mt-1 [&_ul]:list-disc [&_ul]:space-y-1 [&_ul]:pl-5">
+    <LegalDocument doc={PRIVACY_NOTICE}>
+      <div
+        id="today"
+        className="mt-12 scroll-mt-24 space-y-8 border-t pt-8 text-[0.95rem] leading-relaxed [&_h3]:mb-2 [&_h3]:text-lg [&_h3]:font-bold [&_li]:mt-1 [&_ul]:list-disc [&_ul]:space-y-1 [&_ul]:pl-5"
+      >
         <section>
-          <p>
-            OCHWORLD is a property marketplace for Abuja. You can browse listings without an account. We collect only what we need to run the
-            site, and we never sell your information.
+          <h2 className="text-2xl font-bold">How this works on our website today</h2>
+          <p className="mt-2">
+            The notice above covers all our services. This part says, in plain English, what this website does now. You can browse listings
+            without an account, and we never sell your information.
           </p>
         </section>
 
         <section>
-          <h2>What we collect, and why</h2>
+          <h3>What we collect, and why</h3>
           <ul>
             <li>
               <strong>Your account:</strong> your name, email address and phone number, so you can sign in, save homes and book inspections.
@@ -50,7 +49,7 @@ export default function PrivacyPage() {
             </li>
             <li>
               <strong>Property managers and owners:</strong> business details, listings and photos, and the identity and ownership documents sent for
-              verification.
+              verification, kept in private storage that only you and the OCHWORLD team can open.
             </li>
             <li>
               <strong>Homes you save:</strong> property managers and owners see how many people saved each of their listings, never who.
@@ -67,7 +66,7 @@ export default function PrivacyPage() {
         </section>
 
         <section>
-          <h2>What we learn from how the site is used</h2>
+          <h3>What we learn from how the site is used</h3>
           <ul>
             <li>
               <strong>Recommendations:</strong> the kinds of homes you look at (area, type, price range) are kept in your browser to put
@@ -93,7 +92,7 @@ export default function PrivacyPage() {
         </section>
 
         <section id="cookies" className="scroll-mt-24">
-          <h2>Cookies and browser storage</h2>
+          <h3>Cookies and browser storage</h3>
           <p>We use no advertising or tracking cookies from other companies. We use:</p>
           <ul>
             <li>sign-in cookies, to keep you signed in;</li>
@@ -114,7 +113,7 @@ export default function PrivacyPage() {
         </section>
 
         <section>
-          <h2>Who sees your information</h2>
+          <h3>Who sees your information</h3>
           <ul>
             <li>
               <strong>The property manager or owner</strong> of a listing sees the enquiries you send them (a property manager can limit this to the agents
@@ -159,50 +158,13 @@ export default function PrivacyPage() {
         </section>
 
         <section>
-          <h2>Emails and notifications</h2>
+          <h3>Emails and notifications</h3>
           <p>
             We send notices about your own bookings, trips, enquiries, ads and verification, on the site and by email. Emails contain a short
-            summary and a link; the details stay behind sign-in. We don&apos;t send marketing emails.
-          </p>
-        </section>
-
-        <section>
-          <h2>How long we keep it</h2>
-          <p>
-            We keep account, listing and booking records while your account is open, and longer where we need them for payments, disputes or
-            the law. Verification documents are kept in private storage that only you and the OCHWORLD team can open. We are setting fixed
-            retention periods and will publish them here. You can ask us to delete your information at any time.
-          </p>
-        </section>
-
-        <section>
-          <h2>Your choices and rights</h2>
-          <ul>
-            <li>See and correct your details in your dashboard, or ask us for a copy of what we hold about you.</li>
-            <li>Ask us to delete your account and information. We may keep what the law requires, such as payment records.</li>
-            <li>Clear recommendations with &ldquo;Reset recommendations&rdquo;, or by clearing your browser&apos;s storage.</li>
-            <li>
-              If you are unhappy with how we handle your information, you can complain to the Nigeria Data Protection Commission.
-            </li>
-          </ul>
-        </section>
-
-        <section>
-          <h2>Contact us</h2>
-          <p>
-            Call or WhatsApp{" "}
-            <a href={`tel:${siteConfig.phone}`} className="font-semibold underline">
-              {siteConfig.phoneDisplay}
-            </a>{" "}
-            about anything on this page. When this page changes, we update the date at the top.
-          </p>
-          <p className="mt-4">
-            <Link href="/" className="font-semibold text-primary-ink hover:underline">
-              ← Back to OCHWORLD
-            </Link>
+            summary and a link; the details stay behind sign-in. We don&apos;t send marketing emails today.
           </p>
         </section>
       </div>
-    </main>
+    </LegalDocument>
   );
 }

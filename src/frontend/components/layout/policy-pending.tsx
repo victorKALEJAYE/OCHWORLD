@@ -3,11 +3,11 @@ import { siteConfig } from "@/shared/config/site";
 
 /**
  * Placeholder for a policy page whose text the owner hasn't supplied yet
- * (owner, 21 Dec 2026: Terms and the Dispute Resolution Policy are coming).
+ * (owner, 21 Dec 2026: the Dispute Resolution Policy is still to come).
  * It says so plainly and points people to the team; replace it with the
  * owner's text, word for word, when it arrives.
  */
-export function PolicyPending({ title, about, children }: { title: string; about: string; children?: React.ReactNode }) {
+export function PolicyPending({ title, about }: { title: string; about: string }) {
   return (
     <main className="mx-auto max-w-2xl px-4 py-12 sm:px-6">
       <p className="eyebrow">{siteConfig.name}</p>
@@ -31,7 +31,6 @@ export function PolicyPending({ title, about, children }: { title: string; about
         </Link>
         .
       </p>
-      {children}
     </main>
   );
 }

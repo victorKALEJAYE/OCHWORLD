@@ -188,11 +188,11 @@ export function SignUpForm({
                   <span>
                     I agree to the{" "}
                     <Link href="/terms" className="link">
-                      Terms of Service
+                      Terms &amp; Conditions
                     </Link>{" "}
                     and{" "}
                     <Link href="/privacy" className="link">
-                      Privacy Policy
+                      Privacy Notice
                     </Link>
                     .
                   </span>

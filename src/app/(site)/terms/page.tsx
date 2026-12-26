@@ -1,18 +1,21 @@
 import type { Metadata } from "next";
 import { mapsEmbedKey } from "@/backend/integrations/google-embed";
-import { PolicyPending } from "@/frontend/components/layout/policy-pending";
+import { LegalDocument } from "@/frontend/components/layout/legal-document";
+import { TERMS } from "@/shared/content/legal/terms";
 
-export const metadata: Metadata = { title: "Terms & Conditions" };
+export const metadata: Metadata = {
+  title: "Terms & Conditions",
+  description: "The terms for using OCHWORLD, for buyers, sellers, landlords, tenants, agents and property owners.",
+};
 
 const link = "font-semibold text-primary-ink underline";
 
-// Owner, 21 Dec 2026: the owner will send the terms; put them here word for word.
-// Keep the Google Maps part with them: Google's terms require it while the booking form can show its map.
 export default function TermsPage() {
   return (
-    <PolicyPending title="Terms & Conditions" about="terms and conditions">
+    <LegalDocument doc={TERMS}>
+      {/* Google's terms require this while the booking form can show its map. */}
       {mapsEmbedKey() && (
-        <section className="mt-8 border-t pt-6">
+        <section className="mt-10 border-t pt-6">
           <h2 className="text-xl font-bold">Google Maps</h2>
           <p className="mt-2 text-muted-foreground">
             Our booking form includes Google Maps features and content. Your use of them is subject to the{" "}
@@ -27,6 +30,6 @@ export default function TermsPage() {
           </p>
         </section>
       )}
-    </PolicyPending>
+    </LegalDocument>
   );
 }
