@@ -7,6 +7,7 @@ import Link from "next/link";
 import type { FilterSpecification, GeoJSONSource, LngLatBoundsLike, Map as MapLibreMap, Marker } from "maplibre-gl";
 import {
   Baby,
+  Banknote,
   BedDouble,
   ChevronRight,
   Coffee,
@@ -18,8 +19,11 @@ import {
   Heart,
   Hospital,
   Landmark,
+  Layers,
+  LayoutGrid,
   Loader2,
   LocateFixed,
+  Map as MapIcon,
   MapPin,
   Maximize2,
   Minus,
@@ -33,6 +37,7 @@ import {
   Smartphone,
   Sofa,
   Sparkles,
+  Star,
   Stethoscope,
   Store,
   Trees,
@@ -78,22 +83,22 @@ const fitPadding = (base: number) =>
 /** The owner's tabs (16 Dec 2026). Hot deals show as red pins on "All Zones". */
 type Layer = "fct" | "all" | "rating" | "landmarks" | "cadastral" | "parks" | "saved" | "restaurants" | "cafes" | "shops" | "banks" | "health" | "schools" | "hotels";
 
-const LAYERS: { value: Layer; label: string }[] = [
-  { value: "fct", label: "The FCT" },
-  { value: "all", label: "All Zones" },
-  { value: "rating", label: "District Rating" },
-  { value: "landmarks", label: "Landmarks" },
-  { value: "cadastral", label: "Cadastrals" },
-  { value: "parks", label: "Parks" },
-  { value: "saved", label: "Saved" },
-  { value: "restaurants", label: "Restaurants" },
-  { value: "cafes", label: "Café" },
+const LAYERS: { value: Layer; label: string; icon: typeof Coffee }[] = [
+  { value: "fct", label: "The FCT", icon: MapIcon },
+  { value: "all", label: "All Zones", icon: LayoutGrid },
+  { value: "rating", label: "District Rating", icon: Star },
+  { value: "landmarks", label: "Landmarks", icon: Landmark },
+  { value: "cadastral", label: "Cadastrals", icon: Layers },
+  { value: "parks", label: "Parks", icon: Trees },
+  { value: "saved", label: "Saved", icon: Heart },
+  { value: "restaurants", label: "Restaurants", icon: UtensilsCrossed },
+  { value: "cafes", label: "Café", icon: Coffee },
   // Owner, 21 Dec 2026: everyday places near a home.
-  { value: "health", label: "Hospitals" },
-  { value: "schools", label: "Schools" },
-  { value: "shops", label: "Shops" },
-  { value: "banks", label: "Banks" },
-  { value: "hotels", label: "Hotels" },
+  { value: "health", label: "Hospitals", icon: Hospital },
+  { value: "schools", label: "Schools", icon: GraduationCap },
+  { value: "shops", label: "Shops", icon: ShoppingBag },
+  { value: "banks", label: "Banks", icon: Banknote },
+  { value: "hotels", label: "Hotels", icon: BedDouble },
 ];
 
 /**
@@ -134,6 +139,8 @@ const NOUN_BY_CLASS = new Map<string, string>(
 const isPlaceLayer = (l: Layer): l is PlaceLayer => l in PLACES;
 /** Place tabs open at this zoom: the tiles carry every place from 14, and closer in shows too few. */
 const PLACE_ZOOM = 14;
+/** Below this the whole territory is in view, whose middle is empty country: place tabs then open on the city instead. */
+const WIDE_ZOOM = 11;
 /** Icons for kinds of place that differ from their tab's icon (owner, 21 Dec 2026: an icon per place type in the list). */
 const ICON_BY_CLASS: Record<string, typeof Coffee> = {
   fast_food: Sandwich,
@@ -575,11 +582,12 @@ export function StreetSnapMap({ areas, landmarks, saved, onFail }: Props) {
       setPlaces(list);
     };
     map.on("idle", refresh);
-    // Open on the city's busy middle (or the chosen area), wide enough to see a spread of places.
+    // Open on the chosen area, else where the visitor is looking, else (zoomed right out) the city's busy middle.
     const area = selected ? bySlug.get(selected) : undefined;
     const zoom = map.getZoom();
     if (zoom < PLACE_ZOOM || zoom > PLACE_ZOOM + 1.5) {
-      map.flyTo({ center: area ? lngLat(area) : map.getCenter(), zoom: PLACE_ZOOM, duration: 800 });
+      const middle = zoom < WIDE_ZOOM && startBounds ? centreOf(startBounds) : map.getCenter();
+      map.flyTo({ center: area ? lngLat(area) : middle, zoom: PLACE_ZOOM, duration: 800 });
     }
     return () => {
       map.off("idle", refresh);
@@ -797,23 +805,26 @@ export function StreetSnapMap({ areas, landmarks, saved, onFail }: Props) {
         </p>
       )}
 
-      {/* Tabs, beside the page's back button */}
+      {/* Tabs, beside the page's back button: separate floating pills with icons (owner, 26 Dec 2026). */}
       <div className="absolute left-[4.25rem] right-0 top-[calc(0.75rem+env(safe-area-inset-top))] z-20 overflow-x-auto pr-3 [scrollbar-width:none] sm:left-[4.75rem] sm:pr-4 [&::-webkit-scrollbar]:hidden">
-        <div role="group" aria-label="Map tabs" className={cn("inline-flex gap-1 rounded-full p-1", panel)}>
+        <div role="group" aria-label="Map tabs" className={"inline-flex gap-2"}>
           {LAYERS.map((l) => (
             <button
               key={l.value}
               type="button"
               aria-pressed={layer === l.value}
-              onClick={() => {
+              onClick={(e) => {
                 setLayer(l.value);
                 setHomeSlug(undefined);
+                // Bring a half-hidden pill fully into the row.
+                e.currentTarget.scrollIntoView({ block: "nearest", inline: "center" });
               }}
               className={cn(
-                "whitespace-nowrap rounded-full px-3.5 py-1.5 text-sm font-semibold transition-colors",
-                layer === l.value ? "bg-brand-gold text-black" : "text-white/80 hover:bg-white/10 hover:text-white"
+                "inline-flex h-11 items-center gap-2 whitespace-nowrap rounded-full border px-4 text-sm font-semibold shadow-lg shadow-black/40 backdrop-blur-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white",
+                layer === l.value ? "border-brand-gold bg-brand-gold text-black" : "border-white/10 bg-black/80 text-white hover:bg-black"
               )}
             >
+              <l.icon className={cn("size-4 shrink-0", layer !== l.value && "text-white/60")} aria-hidden="true" />
               {l.label}
             </button>
           ))}

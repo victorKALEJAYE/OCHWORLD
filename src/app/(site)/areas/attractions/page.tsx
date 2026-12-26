@@ -17,7 +17,11 @@ export default function AttractionsPage() {
     <>
       <ExploreNav active="attractions" />
       <main className="mx-auto max-w-content px-4 py-12 sm:px-6">
-        <p className="eyebrow">Explore Abuja</p>
+        <p className="eyebrow">
+          <Link href="/areas" className="hover:underline">
+            Explore Abuja
+          </Link>
+        </p>
         <h1 className="mt-2 text-3xl font-bold sm:text-4xl">Attractions</h1>
         <p className="mt-3 max-w-2xl text-lg text-muted-foreground">
           What to see and do around the city, and which district each place is in.

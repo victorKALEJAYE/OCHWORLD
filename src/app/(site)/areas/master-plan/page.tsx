@@ -28,7 +28,11 @@ export default function MasterPlanPage() {
         </nav>
 
         <article className="max-w-3xl">
-          <p className="eyebrow">Explore Abuja</p>
+          <p className="eyebrow">
+            <Link href="/areas" className="hover:underline">
+              Explore Abuja
+            </Link>
+          </p>
           <h1 className="mt-2 text-3xl font-bold sm:text-4xl">The Abuja Master Plan</h1>
           <p className="mt-3 text-lg text-muted-foreground">
             How Nigeria planned a new capital from scratch, and what that means when you buy, rent or build.

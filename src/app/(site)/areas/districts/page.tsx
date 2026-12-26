@@ -75,7 +75,11 @@ export default async function DistrictsPage() {
       <main className="mx-auto max-w-content px-4 pb-12 pt-4 sm:px-6 sm:pt-6">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <p className="text-xs font-bold uppercase tracking-[0.14em] text-primary-ink">Explore Abuja</p>
+            <p className="text-xs font-bold uppercase tracking-[0.14em] text-primary-ink">
+              <Link href="/areas" className="hover:underline">
+                Explore Abuja
+              </Link>
+            </p>
             <h1 className="font-display text-2xl font-extrabold sm:text-3xl">Districts &amp; guides</h1>
           </div>
           <Link href="/areas" className="inline-flex items-center gap-1 text-sm font-semibold text-primary-ink hover:underline">
