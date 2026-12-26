@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { mapsEmbedKey } from "@/backend/integrations/google-embed";
 import Link from "next/link";
 import { siteConfig } from "@/shared/config/site";
 
@@ -139,6 +140,16 @@ export default function PrivacyPage() {
               <strong>Trip times:</strong> the drive time shown when you book an inspection is worked out from areas, not your position. If
               you choose your own transport, the area you say you are coming from stays on your screen; we don&apos;t save it.
             </li>
+            {mapsEmbedKey() && (
+              <li>
+                <strong>Route map:</strong> if you tap &ldquo;Show route on Google Maps&rdquo; when booking an inspection, the map loads from
+                Google. Google then sees your internet address and the two areas on the route, and may set its own cookies (
+                <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">
+                  Google Privacy Policy
+                </a>
+                ). We don&apos;t send it your name, pickup place or the property&apos;s address, and nothing loads from Google unless you tap.
+              </li>
+            )}
             <li>
               <strong>Address suggestions:</strong> when an agent presses &ldquo;Suggest from address&rdquo; on a listing, the listing&apos;s
               street and area are sent to Google to find the spot on the map. Nothing about visitors is sent.

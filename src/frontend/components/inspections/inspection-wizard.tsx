@@ -16,6 +16,7 @@ import type { PickupEstimate } from "@/backend/transport/queries";
 import { siteConfig } from "@/shared/config/site";
 import { formatNaira } from "@/shared/format";
 import { formatInspectionDate, formatInspectionDay, formatInspectionTime } from "@/shared/inspections/format";
+import { routeMapUrl } from "@/shared/inspections/route-map";
 import { formatTripMinutes, tripStart } from "@/shared/inspections/trip";
 import type { InspectionType } from "@/shared/inspections/types";
 import type { TransportType } from "@/shared/transport";
@@ -29,6 +30,8 @@ type Props = {
   /** Ride options (Regular, Comfort). Empty: physical inspections have no ride option. */
   transportTypes: TransportType[];
   pickupAreas: PickupEstimate[];
+  /** Google Maps Embed key (limited to our websites). Absent: the drawn trip only. */
+  mapKey?: string;
   holdMinutes: number;
   /** Online payment switched off: confirm now, pay the OCHWORLD team later. */
   payLater: boolean;
@@ -50,7 +53,7 @@ const feeText = (n: number) => (n === 0 ? "Free" : formatNaira(n));
  * the held booking's page (Confirm). Nothing is written until "Secure this
  * time". Free times, double booking and the fee are decided by the database.
  */
-export function InspectionWizard({ property, types, initialMode = "physical", transportTypes, pickupAreas, holdMinutes, payLater, defaultName, email }: Props) {
+export function InspectionWizard({ property, types, initialMode = "physical", transportTypes, pickupAreas, mapKey, holdMinutes, payLater, defaultName, email }: Props) {
   const [screen, setScreen] = useState<"Details" | "Summary">("Details");
   const [sheet, setSheet] = useState<Sheet>(null);
   const [typeId, setTypeId] = useState<string | undefined>(types.find((t) => t.mode === initialMode)?.id ?? types[0]?.id);
@@ -66,6 +69,8 @@ export function InspectionWizard({ property, types, initialMode = "physical", tr
   const [note, setNote] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [message, setMessage] = useState<string>();
+  // Google's map loads only once the customer asks for it (it may set Google cookies); then it follows the chosen area.
+  const [mapShown, setMapShown] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
   // One key per attempt: a double click or resend returns the same booking.
   const [idempotencyKey, setIdempotencyKey] = useState(newKey);
@@ -82,6 +87,7 @@ export function InspectionWizard({ property, types, initialMode = "physical", tr
   const pickupText = [pickup.trim(), area && !pickup.toLowerCase().includes(area.name.toLowerCase()) ? area.name : ""].filter(Boolean).join(", ");
   // The drive from the chosen area, and when to set off. On your own way the area only helps here: it is never sent.
   const tripMinutes = area?.minutes ?? null;
+  const mapUrl = routeMapUrl(mapKey, area, pickupAreas.find((a) => a.slug === property.districtSlug));
   const setOff = hasRides ? tripStart(startsAt, tripMinutes, !rideWanted) : undefined;
   const drive = tripMinutes !== null ? `${formatTripMinutes(tripMinutes)} drive` : undefined;
   const rideReady = !rideWanted || pickupText.length >= 3;
@@ -442,6 +448,9 @@ export function InspectionWizard({ property, types, initialMode = "physical", tr
               to={property.districtName}
               minutes={tripMinutes}
               setOff={setOff}
+              mapUrl={mapUrl}
+              mapShown={mapShown}
+              onMap={setMapShown}
               when={startsAt ? `${day ? formatInspectionDay(day) : formatInspectionDate(startsAt)} · ${formatInspectionTime(startsAt)}` : undefined}
             />
 
@@ -629,19 +638,55 @@ function SummaryRow({ label, value, detail, onChange }: { label: string; value: 
  * The trip at the top of the ride chooser (owner's mockup, 21 Dec 2026): a
  * drawn route over a dotted map pattern, the pickup and the listing's area,
  * the drive time between the two areas (owner, 25 Dec 2026), when to set off
- * and the inspection time. A drawing, not a real map.
+ * and the inspection time. A drawing until the customer taps "Show route on
+ * Google Maps" (owner, 26 Dec 2026), then Google's map from area to area.
+ * Nothing of ours may cover Google's map.
  */
-function RideRoute({ own, from, to, minutes, setOff, when }: { own: boolean; from?: string; to: string; minutes: number | null; setOff?: string; when?: string }) {
+function RideRoute({
+  own,
+  from,
+  to,
+  minutes,
+  setOff,
+  when,
+  mapUrl,
+  mapShown,
+  onMap,
+}: {
+  own: boolean;
+  from?: string;
+  to: string;
+  minutes: number | null;
+  setOff?: string;
+  when?: string;
+  mapUrl: string | null;
+  mapShown: boolean;
+  onMap: (shown: boolean) => void;
+}) {
+  const map = mapShown ? mapUrl : null;
   return (
     <div className="relative overflow-hidden rounded-3xl bg-muted [background-image:radial-gradient(hsl(var(--foreground)/0.12)_1px,transparent_1px)] [background-size:14px_14px]">
-      {when && (
-        <span className="absolute left-3 top-3 z-10 rounded-full bg-background px-3 py-1 text-xs font-semibold shadow-sm">{when}</span>
+      {map ? (
+        <iframe
+          key={map}
+          title={`Google map: ${from} to ${to}`}
+          src={map}
+          referrerPolicy="strict-origin-when-cross-origin"
+          allowFullScreen
+          className="block h-64 w-full border-0"
+        />
+      ) : (
+        <>
+          {when && (
+            <span className="absolute left-3 top-3 z-10 rounded-full bg-background px-3 py-1 text-xs font-semibold shadow-sm">{when}</span>
+          )}
+          <svg viewBox="0 0 300 110" className="h-28 w-full" aria-hidden="true" preserveAspectRatio="none">
+            <path d="M30 120 C 110 105, 150 40, 262 30" fill="none" className="stroke-success" strokeWidth="5" strokeLinecap="round" />
+            <circle cx="262" cy="30" r="8" className="fill-foreground" />
+          </svg>
+        </>
       )}
-      <svg viewBox="0 0 300 110" className="h-28 w-full" aria-hidden="true" preserveAspectRatio="none">
-        <path d="M30 120 C 110 105, 150 40, 262 30" fill="none" className="stroke-success" strokeWidth="5" strokeLinecap="round" />
-        <circle cx="262" cy="30" r="8" className="fill-foreground" />
-      </svg>
-      <div className="relative -mt-6 mx-3 mb-3 space-y-2 rounded-2xl bg-background p-3 shadow-card">
+      <div className={cn("relative mx-3 mb-3 space-y-2 rounded-2xl bg-background p-3 shadow-card", map ? "mt-3" : "-mt-6")}>
         <p className="flex items-center gap-2.5 text-sm font-semibold">
           <span className="size-3 shrink-0 rounded-full bg-success" aria-hidden="true" />
           <span className="sr-only">From: </span>
@@ -658,6 +703,24 @@ function RideRoute({ own, from, to, minutes, setOff, when }: { own: boolean; fro
             <span className="font-bold">{formatTripMinutes(minutes)}</span>
             {setOff && <span className="text-muted-foreground">{own ? `leave by about ${setOff}` : `pickup around ${setOff}`}</span>}
           </p>
+        )}
+        {mapUrl && (
+          <div className="space-y-1.5 border-t pt-2">
+            <button
+              type="button"
+              aria-expanded={!!map}
+              onClick={() => onMap(!map)}
+              className="flex min-h-10 w-full items-center justify-center gap-2 rounded-full border px-4 text-sm font-semibold transition-colors hover:border-success"
+            >
+              <MapPin className="size-4 text-success" aria-hidden="true" />
+              {map ? "Hide map" : "Show route on Google Maps"}
+            </button>
+            <p className="text-xs text-muted-foreground">
+              {map
+                ? "The route is between the two areas, not the exact addresses. Google's time can differ from ours, which allows extra for traffic."
+                : "The map comes from Google, which may set its own cookies."}
+            </p>
+          </div>
         )}
       </div>
     </div>

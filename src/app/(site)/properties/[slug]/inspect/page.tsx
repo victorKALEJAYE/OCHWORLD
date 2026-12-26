@@ -7,6 +7,7 @@ import { InspectionWizard } from "@/frontend/components/inspections/inspection-w
 import { buttonVariants } from "@/frontend/components/ui/button";
 import { getViewer } from "@/backend/auth/viewer";
 import { getInspectionSettings, getInspectionTypes } from "@/backend/inspections/queries";
+import { mapsEmbedKey } from "@/backend/integrations/google-embed";
 import { getPropertyBySlug } from "@/backend/properties/queries";
 import { getPickupEstimates, getTransportTypes, type PickupEstimate } from "@/backend/transport/queries";
 
@@ -93,6 +94,7 @@ export default async function InspectPage({ params, searchParams }: Props) {
           initialMode={mode === "virtual" ? "virtual" : "physical"}
           transportTypes={setup[2] ?? []}
           pickupAreas={setup[3]}
+          mapKey={mapsEmbedKey()}
           holdMinutes={setup[1].holdMinutes}
           payLater={!setup[1].onlinePaymentRequired}
           defaultName={viewer.name}

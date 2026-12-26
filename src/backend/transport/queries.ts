@@ -129,7 +129,7 @@ export async function isInspectionAssistant(userId: string): Promise<boolean> {
   return !!data;
 }
 
-export type PickupEstimate = { slug: string; name: string; minutes: number | null; estimated: boolean };
+export type PickupEstimate = { slug: string; name: string; centre: [number, number] | null; minutes: number | null; estimated: boolean };
 
 /**
  * Every Abuja area as a pickup point, with the usual drive to the listing's
@@ -140,6 +140,6 @@ export async function getPickupEstimates(propertyDistrictSlug: string): Promise<
   const [areas, travel] = await Promise.all([getAreas(), getTravelTimes()]);
   return areas.map((a) => {
     const to = areaRelevance(a.slug, areas, travel).find((r) => r.slug === propertyDistrictSlug);
-    return { slug: a.slug, name: a.name, minutes: to?.minutes ?? null, estimated: to?.estimated ?? true };
+    return { slug: a.slug, name: a.name, centre: a.centre, minutes: to?.minutes ?? null, estimated: to?.estimated ?? true };
   });
 }

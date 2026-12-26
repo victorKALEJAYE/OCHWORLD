@@ -7,7 +7,7 @@ import { siteConfig } from "@/shared/config/site";
  * It says so plainly and points people to the team; replace it with the
  * owner's text, word for word, when it arrives.
  */
-export function PolicyPending({ title, about }: { title: string; about: string }) {
+export function PolicyPending({ title, about, children }: { title: string; about: string; children?: React.ReactNode }) {
   return (
     <main className="mx-auto max-w-2xl px-4 py-12 sm:px-6">
       <p className="eyebrow">{siteConfig.name}</p>
@@ -31,6 +31,7 @@ export function PolicyPending({ title, about }: { title: string; about: string }
         </Link>
         .
       </p>
+      {children}
     </main>
   );
 }
