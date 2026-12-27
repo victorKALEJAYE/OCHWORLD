@@ -22,6 +22,8 @@ export function inspectionErrorMessage(error: { message?: string; details?: stri
       return "This property is no longer available for inspections.";
     case "unknown_inspection_type":
       return "Please choose an inspection type.";
+    case "already_booked":
+      return "You already have an inspection booked for this home. Open My inspections to change its time or cancel it.";
     case "extra_homes_off":
       return "Only one home can be booked at a time right now. Please book this home on its own.";
     case "too_many_homes":

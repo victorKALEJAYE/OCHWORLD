@@ -217,6 +217,7 @@ reset role;
 -- Cancel: a new booking with transport, then cancelled.
 set role authenticated;
 select set_config('request.jwt.claim.sub', 'c2000000-0000-4000-a000-0000000000c2', false);
+select public.cancel_inspection(pg_temp.id('b2'));  -- one booking per home at a time (migration 41)
 insert into ids select 'b3', public.hold_inspection(pg_temp.id('prop'), pg_temp.id('type'), pg_temp.at('15:30'), true,
   'Maitama', 'Customer Two', '08030000002', gen_random_uuid())::text;
 select public.cancel_inspection(pg_temp.id('b3'), 'Changed my mind');
@@ -236,7 +237,7 @@ select pg_temp.check('with no active type, slots stop offering transport',
   not (select coalesce(bool_or(transport_available), false) from public.inspection_available_slots(pg_temp.id('prop'), pg_temp.id('type'), (select v from ids where k = 'day')::date)));
 reset role;
 set role authenticated;
-select set_config('request.jwt.claim.sub', 'c1000000-0000-4000-a000-0000000000c1', false);
+select set_config('request.jwt.claim.sub', 'c2000000-0000-4000-a000-0000000000c2', false);
 do $$ begin
   perform public.hold_inspection(pg_temp.id('prop'), pg_temp.id('type'), pg_temp.at('16:00'), true,
     'Asokoro', 'Customer One', '08030000001', gen_random_uuid());

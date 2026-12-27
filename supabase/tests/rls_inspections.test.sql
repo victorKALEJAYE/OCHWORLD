@@ -215,9 +215,9 @@ select set_config('request.jwt.claim.sub', 'c2000000-0000-4000-a000-0000000000c2
 select pg_temp.check('customers get no conflict rows', (select count(*) from public.inspection_conflicts()) = 0);
 reset role;
 
--- With a vehicle now, transport can be booked.
+-- With a vehicle now, transport can be booked (customer 1: customer 2 already has flat two, migration 41).
 set role authenticated;
-select set_config('request.jwt.claim.sub', 'c2000000-0000-4000-a000-0000000000c2', false);
+select set_config('request.jwt.claim.sub', 'c1000000-0000-4000-a000-0000000000c1', false);
 insert into ids select 'b3', public.hold_inspection((select v::uuid from ids where k = 'insp-test-two'),
   (select v::uuid from ids where k = 'type'), pg_temp.at('10:00'), true, 'Jabi Lake Mall', 'Customer Two', '08030000002', gen_random_uuid())::text;
 select pg_temp.check('transport is booked when a vehicle is free',

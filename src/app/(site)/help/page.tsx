@@ -100,8 +100,12 @@ const sections: { title: string; id: string; items: QA[] }[] = [
         a: "Yes. Open the booking from My inspections in your account menu and choose a new time. Close to the inspection time it can no longer be moved online; the booking page tells you when, and you can contact us instead.",
       },
       {
+        q: "Can I book the same home twice?",
+        a: "Not while you have a booking for it that is still to come. Open that booking to change the time, or cancel it and book again.",
+      },
+      {
         q: "Can I cancel, and will I be refunded?",
-        a: "You can cancel from the booking page. If you paid and cancel in good time, you're refunded to the card or account you paid with. If you cancel close to the inspection time, the OCHWORLD team decides on a refund under the cancellation policy. The booking page warns you before you cancel.",
+        a: "Yes. Open the booking from My inspections and choose Cancel. If you have paid, the button says “Cancel and ask for a refund” and the OCHWORLD team is told straight away. Cancel in good time and you're refunded to the card or account you paid with. If you cancel close to the inspection time, the OCHWORLD team decides on a refund under the cancellation policy. The booking page warns you before you cancel.",
       },
       {
         q: "What if the ride can't be arranged?",

@@ -183,7 +183,7 @@ export function InspectionWizard({ property, types, initialMode = "physical", tr
       setMessage(res.message);
       setErrors(res.fieldErrors ?? {});
       if (res.fieldErrors?.pickup) change("ride");
-      else if (res.code && ["extra_homes_off", "too_many_homes", "extra_home_unavailable"].includes(res.code)) {
+      else if (res.code && ["already_booked", "extra_homes_off", "too_many_homes", "extra_home_unavailable"].includes(res.code)) {
         chooseHomes([]);
         setIdempotencyKey(newKey());
         change(null);

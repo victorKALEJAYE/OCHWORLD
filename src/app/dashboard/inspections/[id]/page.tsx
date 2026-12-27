@@ -111,7 +111,17 @@ export default async function InspectionPage({ params, searchParams }: Props) {
           Your inspection is confirmed. The OCHWORLD team will contact you to arrange payment of {formatNaira(booking.totalPrice)}.
         </p>
       )}
-      {booking.needsAttention && (
+      {!isAdmin && booking.status === "cancelled" && ["refund_due", "refunded"].includes(booking.paymentStatus) && (
+        <p role="status" className="rounded-2xl bg-muted px-4 py-3 text-sm">
+          {booking.paymentStatus === "refunded"
+            ? "Your refund has been made. Your bank may take a few days to show it."
+            : booking.needsAttention === "late_cancellation_refund_check"
+              ? "Refund requested. You cancelled close to the inspection, so the OCHWORLD team is reviewing it under the cancellation policy."
+              : "Refund requested. The OCHWORLD team will send it to the card or account you paid with."}
+        </p>
+      )}
+      {/* The customer reads the refund lines above, not the team's own notes. */}
+      {booking.needsAttention && (isAdmin || !["refund_due", "late_cancellation_refund_check"].includes(booking.needsAttention)) && (
         <p className="rounded-2xl bg-destructive/10 px-4 py-3 text-sm text-destructive">
           {ATTENTION_LABELS[booking.needsAttention] ?? booking.needsAttention}
         </p>
@@ -344,6 +354,7 @@ export default async function InspectionPage({ params, searchParams }: Props) {
           {future && (
             <CancelButton
               bookingId={booking.id}
+              paid={booking.paymentStatus === "paid"}
               warning={
                 booking.paymentStatus === "paid"
                   ? insideCutoff && !isAdmin

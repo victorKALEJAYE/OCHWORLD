@@ -56,7 +56,8 @@ export function PayButton({ bookingId, total, payLater = false }: { bookingId: s
   );
 }
 
-export function CancelButton({ bookingId, warning }: { bookingId: string; warning?: string }) {
+/** `paid`: cancelling also asks the team for the refund. */
+export function CancelButton({ bookingId, warning, paid = false }: { bookingId: string; warning?: string; paid?: boolean }) {
   const router = useRouter();
   const [confirming, setConfirming] = useState(false);
   const [reason, setReason] = useState("");
@@ -66,7 +67,7 @@ export function CancelButton({ bookingId, warning }: { bookingId: string; warnin
   if (!confirming) {
     return (
       <Button variant="outline" className="w-full" onClick={() => setConfirming(true)}>
-        <XCircle aria-hidden="true" /> Cancel booking
+        <XCircle aria-hidden="true" /> {paid ? "Cancel and ask for a refund" : "Cancel booking"}
       </Button>
     );
   }
@@ -97,7 +98,7 @@ export function CancelButton({ bookingId, warning }: { bookingId: string; warnin
             })
           }
         >
-          {pending && <Loader2 className="animate-spin" aria-hidden="true" />} Yes, cancel
+          {pending && <Loader2 className="animate-spin" aria-hidden="true" />} {paid ? "Yes, cancel and ask" : "Yes, cancel"}
         </Button>
         <Button variant="ghost" onClick={() => setConfirming(false)}>
           Keep it

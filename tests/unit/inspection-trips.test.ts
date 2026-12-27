@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { canStartInspection, extraHomesFee, tripMinutes, tripTitle } from "@/shared/inspections/homes";
+import { bookingForHome, canStartInspection, extraHomesFee, tripMinutes, tripTitle } from "@/shared/inspections/homes";
 
 test("extra homes are charged by the super admin's rule", () => {
   const fee = (extraHomesPricing: "off" | "extra_fee" | "full_fee" | "one_fee", extra: number) =>
@@ -28,4 +28,14 @@ test("Start opens an hour before", () => {
   assert.equal(canStartInspection(from, to, Date.parse("2027-01-10T07:59:00Z")), false);
   assert.equal(canStartInspection(from, to, Date.parse("2027-01-10T08:00:00Z")), true);
   assert.equal(canStartInspection(from, to, Date.parse("2027-01-10T21:46:00Z")), false);
+});
+
+test("a home can't be booked again while a booking for it is still to come", () => {
+  const now = Date.parse("2027-01-10T09:00:00Z");
+  const b = { status: "confirmed" as const, paymentStatus: "unpaid" as const, endsAt: "2027-01-12T09:45:00Z", property: { id: "a" }, extraHomes: [{ id: "b" }] };
+  assert.equal(bookingForHome([b], "a", now), b);
+  assert.equal(bookingForHome([b], "b", now), b);
+  assert.equal(bookingForHome([b], "c", now), undefined);
+  assert.equal(bookingForHome([{ ...b, status: "cancelled" as const }], "a", now), undefined);
+  assert.equal(bookingForHome([{ ...b, endsAt: "2027-01-09T09:45:00Z" }], "a", now), undefined);
 });

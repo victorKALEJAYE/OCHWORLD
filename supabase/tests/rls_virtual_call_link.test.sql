@@ -42,15 +42,17 @@ $$ select ((select v from ids where k = 'day')::date + hhmm::time) at time zone 
 create or replace function pg_temp.id(key text) returns uuid language sql as $$ select v::uuid from ids where k = key $$;
 grant execute on function pg_temp.at(text), pg_temp.id(text) to anon, authenticated;
 
--- A virtual and a physical booking for customer 1, both confirmed.
+-- A virtual booking for customer 1 and a physical one for customer 2 (one booking per home each, migration 41).
 set role authenticated;
 select set_config('request.jwt.claim.sub', 'c3500000-0000-4000-a000-0000000000c1', false);
 insert into ids select 'bv', public.hold_inspection(pg_temp.id('prop'), pg_temp.id('virtual'), pg_temp.at('10:00'), false,
   null, 'Customer One', '08030000001', gen_random_uuid())::text;
 select public.confirm_inspection_pay_later(pg_temp.id('bv'));
+select set_config('request.jwt.claim.sub', 'c3600000-0000-4000-a000-0000000000c2', false);
 insert into ids select 'bp', public.hold_inspection(pg_temp.id('prop'), pg_temp.id('physical'), pg_temp.at('14:00'), false,
   null, 'Customer One', '08030000001', gen_random_uuid())::text;
 select public.confirm_inspection_pay_later(pg_temp.id('bp'));
+select set_config('request.jwt.claim.sub', 'c3500000-0000-4000-a000-0000000000c1', false);
 
 -- ── The customer can't set a link or write the column ──
 do $$ begin

@@ -6,9 +6,12 @@ import { BookingSteps, bookingStepsFor } from "@/frontend/components/inspections
 import { InspectionWizard } from "@/frontend/components/inspections/inspection-wizard";
 import { buttonVariants } from "@/frontend/components/ui/button";
 import { getViewer } from "@/backend/auth/viewer";
-import { getInspectionSettings, getInspectionTypes } from "@/backend/inspections/queries";
+import { getInspectionSettings, getInspectionTypes, getMyInspections } from "@/backend/inspections/queries";
 import { mapsEmbedKey } from "@/backend/integrations/google-embed";
 import { getPropertyBySlug, getSimilarProperties } from "@/backend/properties/queries";
+import { formatInspectionDate, formatInspectionTime } from "@/shared/inspections/format";
+import { bookingForHome } from "@/shared/inspections/homes";
+import type { InspectionBooking } from "@/shared/inspections/types";
 import { getPickupEstimates, getTransportTypes, type PickupEstimate } from "@/backend/transport/queries";
 
 type Props = { params: Promise<{ slug: string }>; searchParams: Promise<{ mode?: string }> };
@@ -42,13 +45,24 @@ export default async function InspectPage({ params, searchParams }: Props) {
     return null;
   });
 
+  // One booking per home at a time (owner, 28 Dec 2026): show the first one instead of the form.
+  const mine = viewer
+    ? await getMyInspections(viewer.id).catch((error): InspectionBooking[] => {
+        console.error(error);
+        return [];
+      })
+    : [];
+  const booked = bookingForHome(mine, property.id);
+
   // Other homes for the same trip, only while the super admin offers it.
   const nearbyHomes =
-    viewer && setup && setup[1].extraHomesPricing !== "off"
-      ? await getSimilarProperties(property.districtSlug, property.id, 40).catch((error) => {
-          console.error(error);
-          return [];
-        })
+    viewer && !booked && setup && setup[1].extraHomesPricing !== "off"
+      ? await getSimilarProperties(property.districtSlug, property.id, 40)
+          .then((homes) => homes.filter((h) => !bookingForHome(mine, h.id)))
+          .catch((error) => {
+            console.error(error);
+            return [];
+          })
       : [];
 
   const back = (
@@ -89,6 +103,26 @@ export default async function InspectPage({ params, searchParams }: Props) {
             </Link>
           </section>
         </>
+      ) : booked ? (
+        <section className="panel space-y-4 p-6">
+          <div className="flex items-start gap-3">
+            <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary/15 text-primary-ink">
+              <CalendarCheck className="size-5" aria-hidden="true" />
+            </span>
+            <div>
+              <h2 className="font-bold">You&apos;ve already booked this home</h2>
+              <p className="text-sm text-muted-foreground">
+                {booked.status === "confirmed"
+                  ? `Your inspection is on ${formatInspectionDate(booked.startsAt)}, ${formatInspectionTime(booked.startsAt)}.`
+                  : "You've paid for an inspection that still needs a new time."}{" "}
+                You can change the time or cancel it. To book again, cancel it first.
+              </p>
+            </div>
+          </div>
+          <Link href={`/dashboard/inspections/${booked.id}`} className={buttonVariants()}>
+            Open my booking
+          </Link>
+        </section>
       ) : (
         <InspectionWizard
           property={{

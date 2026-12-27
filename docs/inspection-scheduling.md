@@ -122,6 +122,12 @@ Owner's choices (14 Dec 2026): a flat price per vehicle type (Car, up to 4, to s
 - A listing's organization sees and hears about its own home and time only. Deleting or hiding a listing also looks at trips it is an extra home on.
 - Tests: `rls_inspection_trips.test.sql`.
 
+## One booking per home, and refund notices (migration 41, 28 Dec 2026)
+
+- A customer can't book a home (alone or in a trip) while they have a booking to come that includes it: `hold_inspection` raises `already_booked`, and the booking page shows the first booking instead of the form. Cancelled and past bookings don't count; an unfinished hold is replaced as before.
+- Cancelling a paid booking tells the team ("Refund to make", or "Late cancellation: decide on the refund" inside the cut-off) and the customer. "Mark refunded" tells the customer. Refunds are still made by hand in Paystack.
+- Tests: `rls_booking_guards.test.sql`.
+
 ## Reliability (migration 33, 18 Dec 2026)
 
 What protects a time, all in the database (the website only explains):

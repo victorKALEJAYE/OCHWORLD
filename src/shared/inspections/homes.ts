@@ -1,4 +1,4 @@
-import type { ExtraHomesPricing, InspectionSettings } from "./types";
+import type { ExtraHomesPricing, InspectionBooking, InspectionSettings } from "./types";
 
 /**
  * Several homes in one trip (migration 40). The super admin decides whether it
@@ -28,6 +28,23 @@ export const EXTRA_HOMES_PRICING_LABELS: Record<ExtraHomesPricing, string> = {
 /** "Home A", or "Home A and 2 more homes". */
 export function tripTitle(first: string, extra: number): string {
   return extra === 0 ? first : `${first} and ${extra} more ${extra === 1 ? "home" : "homes"}`;
+}
+
+/**
+ * The customer's booking to come that already includes this home. They change
+ * or cancel it instead of booking twice (migration 41; the database decides).
+ */
+export function bookingForHome<B extends Pick<InspectionBooking, "status" | "paymentStatus" | "endsAt"> & { property: { id: string } | null; extraHomes: { id: string }[] }>(
+  bookings: B[],
+  homeId: string,
+  now = Date.now()
+): B | undefined {
+  return bookings.find(
+    (b) =>
+      new Date(b.endsAt).getTime() > now &&
+      (b.status === "confirmed" || (b.status === "expired" && b.paymentStatus === "paid")) &&
+      (b.property?.id === homeId || b.extraHomes.some((h) => h.id === homeId))
+  );
 }
 
 /** Start opens an hour before the booked time (the database checks it too). */
