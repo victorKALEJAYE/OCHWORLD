@@ -16,6 +16,7 @@ import { getTransportWorkList, type WorkItem } from "@/backend/transport/service
 import { formatNaira } from "@/shared/format";
 import { formatInspectionDate, formatInspectionTime } from "@/shared/inspections/format";
 import { TRANSPORT_STATUS_LABELS, type TransportType } from "@/shared/transport";
+import { RIDE_VEHICLE_LABELS } from "@/shared/transport";
 
 export const metadata: Metadata = { title: "Transport" };
 
@@ -103,7 +104,7 @@ export default async function TransportPage() {
             {types.map((t) => (
               <details key={t.id} className="rounded-lg border bg-background p-4 shadow-card">
                 <summary className="cursor-pointer font-semibold">
-                  {t.name} · {t.vehicle === "motorcycle" ? "Motorcycle" : "Car"} · up to {t.seats} · {t.priceNaira === 0 ? "free" : `${formatNaira(t.priceNaira)} on top of the fee`}{" "}
+                  {t.name} · {RIDE_VEHICLE_LABELS[t.vehicle]} · up to {t.seats} · {t.priceNaira === 0 ? (t.isActive ? "free" : "no price yet") : `${formatNaira(t.priceNaira)} on top of the fee`}{" "}
                   <Badge variant={t.isActive ? "success" : "neutral"}>{t.isActive ? "On offer" : "Off"}</Badge>
                 </summary>
                 <div className="mt-4">
@@ -111,7 +112,7 @@ export default async function TransportPage() {
                 </div>
               </details>
             ))}
-            {/* Owner, 18 Dec 2026: only Regular and Comfort for now, so no "add" form. */}
+            {/* Owner, 18 Dec 2026: fixed ride options, so no "add" form. Keke Napep (27 Dec 2026) starts off until it has a price. */}
           </div>
         </DashboardSection>
       )}

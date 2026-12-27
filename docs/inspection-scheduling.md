@@ -112,6 +112,16 @@ Owner's choices (14 Dec 2026): a flat price per vehicle type (Car, up to 4, to s
 - The old `inspection_settings.transport_price` is no longer used.
 
 
+## Several homes, Start/End, ratings, Keke (migration 40, 27 Dec 2026)
+
+- **Several homes in one trip:** up to 5 published homes in the same district, physical inspections only. The first home stays in `inspection_bookings.property_id`; the others are in `inspection_extra_homes` with their own times. Trip length = homes × type duration + drives × `same_district_travel_minutes`. The assistant is reserved for the whole trip, each home only for its own part. The ride is charged once. Availability, holding and rescheduling all use the whole trip.
+- **Price rule:** the super admin (platform admin) chooses it in **Operations → Settings → Several homes in one trip** (`extra_homes_pricing`): `off` (the start: customers don't see the option), `extra_fee` (`extra_home_price` each), `full_fee` or `one_fee`. `hold_inspection` works out and freezes the price (`inspection_price`, of which `extra_homes_price`).
+- **Start and End:** `start_inspection` (from an hour before, confirmed bookings) and `end_inspection` (marks it completed), for the booking's assistant or the team. Once started, the customer can't cancel or move it.
+- **Ratings:** `rate_inspection`, once per completed booking, by its customer. `inspection_ratings` is readable only by platform admins (**Operations → Agent ratings**) and the customer who wrote it.
+- **Keke Napep:** a third ride (`transport_categories.vehicle = 'tricycle'`, up to 3 people), switched off with no price until the super admin prices it and ticks "On offer" on **Transport**.
+- A listing's organization sees and hears about its own home and time only. Deleting or hiding a listing also looks at trips it is an extra home on.
+- Tests: `rls_inspection_trips.test.sql`.
+
 ## Reliability (migration 33, 18 Dec 2026)
 
 What protects a time, all in the database (the website only explains):

@@ -18,12 +18,13 @@ import { initializeTransaction, paymentsConfigured } from "@/backend/integration
 type Result<T = undefined> = { ok: true; data: T } | { ok: false; message: string };
 
 const uuid = z.string().uuid();
+const homeIds = z.array(uuid).max(4);
 const isoDay = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 
 // ── Browsing (read-only; nothing is written) ──
 
-export async function getInspectionDays(propertyId: string, typeId: string, fromDay: string, days = 21): Promise<Result<InspectionDay[]>> {
-  if (!uuid.safeParse(propertyId).success || !uuid.safeParse(typeId).success || !isoDay.safeParse(fromDay).success) {
+export async function getInspectionDays(propertyId: string, typeId: string, fromDay: string, days = 21, extraHomeIds: string[] = []): Promise<Result<InspectionDay[]>> {
+  if (!uuid.safeParse(propertyId).success || !uuid.safeParse(typeId).success || !isoDay.safeParse(fromDay).success || !homeIds.safeParse(extraHomeIds).success) {
     return { ok: false, message: "Invalid request." };
   }
   const db = untyped(await createClient());
@@ -32,6 +33,7 @@ export async function getInspectionDays(propertyId: string, typeId: string, from
     p_type: typeId,
     p_from: fromDay,
     p_days: Math.min(Math.max(days, 1), 62),
+    ...(extraHomeIds.length > 0 && { p_extra: extraHomeIds }),
   });
   if (error) {
     console.error("getInspectionDays failed", error);
@@ -40,12 +42,17 @@ export async function getInspectionDays(propertyId: string, typeId: string, from
   return { ok: true, data: (data ?? []).map((r: { day: string; slots: number }) => ({ day: r.day, slots: r.slots })) };
 }
 
-export async function getInspectionSlots(propertyId: string, typeId: string, day: string): Promise<Result<InspectionSlot[]>> {
-  if (!uuid.safeParse(propertyId).success || !uuid.safeParse(typeId).success || !isoDay.safeParse(day).success) {
+export async function getInspectionSlots(propertyId: string, typeId: string, day: string, extraHomeIds: string[] = []): Promise<Result<InspectionSlot[]>> {
+  if (!uuid.safeParse(propertyId).success || !uuid.safeParse(typeId).success || !isoDay.safeParse(day).success || !homeIds.safeParse(extraHomeIds).success) {
     return { ok: false, message: "Invalid request." };
   }
   const db = untyped(await createClient());
-  const { data, error } = await db.rpc("inspection_available_slots", { p_property: propertyId, p_type: typeId, p_day: day });
+  const { data, error } = await db.rpc("inspection_available_slots", {
+    p_property: propertyId,
+    p_type: typeId,
+    p_day: day,
+    ...(extraHomeIds.length > 0 && { p_extra: extraHomeIds }),
+  });
   if (error) {
     console.error("getInspectionSlots failed", error);
     return { ok: false, message: "We couldn't load available times. Please try again." };
@@ -80,6 +87,8 @@ const holdSchema = z
       .max(20)
       .regex(/^[+0-9 ()-]+$/, "Use digits only"),
     idempotencyKey: uuid,
+    /** Other homes in the same district for the same trip (migration 40). */
+    extraHomeIds: homeIds.optional(),
     /** "Special request" for the assistant (migration 27). */
     note: z.string().trim().max(500, "Keep the note under 500 characters").optional(),
   })
@@ -91,7 +100,7 @@ const holdSchema = z
 export type HoldInput = z.input<typeof holdSchema>;
 
 /** Holds the chosen time and sends the customer to their booking to pay. */
-export async function holdInspection(input: HoldInput): Promise<{ ok: false; message: string; fieldErrors?: Record<string, string> }> {
+export async function holdInspection(input: HoldInput): Promise<{ ok: false; message: string; code?: string; fieldErrors?: Record<string, string> }> {
   const parsed = holdSchema.safeParse(input);
   if (!parsed.success) {
     const fieldErrors = Object.fromEntries(Object.entries(parsed.error.flatten().fieldErrors).map(([k, v]) => [k, v?.[0] ?? ""]));
@@ -110,10 +119,11 @@ export async function holdInspection(input: HoldInput): Promise<{ ok: false; mes
     p_idempotency_key: v.idempotencyKey,
     p_transport_category: v.needsTransport ? (v.transportTypeId ?? null) : null,
     p_passengers: v.needsTransport ? (v.passengers ?? 1) : null,
+    ...(v.extraHomeIds?.length && { p_extra_homes: v.extraHomeIds }),
   });
   if (error || !data) {
     if (error && !["slot_unavailable", "transport_unavailable"].includes(error.message)) console.error("holdInspection failed", error);
-    return { ok: false, message: inspectionErrorMessage(error) };
+    return { ok: false, message: inspectionErrorMessage(error), code: error?.message };
   }
   if (v.note) {
     // The hold already succeeded: a failed note never undoes it.
@@ -186,6 +196,40 @@ export async function rescheduleInspection(bookingId: string, newStart: string):
   revalidatePath("/dashboard/inspections");
   revalidatePath(`/dashboard/inspections/${bookingId}`);
   revalidatePath("/dashboard/operations");
+  return { ok: true, data: undefined };
+}
+
+// ── The booking's agent, or the team ──
+
+async function runInspection(fn: "start_inspection" | "end_inspection", bookingId: string): Promise<Result> {
+  if (!uuid.safeParse(bookingId).success) return { ok: false, message: "Invalid booking." };
+  const { error } = await untyped(await createClient()).rpc(fn, { p_booking: bookingId });
+  if (error) return { ok: false, message: inspectionErrorMessage(error) };
+  revalidatePath("/dashboard/assignments");
+  revalidatePath("/dashboard/operations");
+  revalidatePath(`/dashboard/inspections/${bookingId}`);
+  return { ok: true, data: undefined };
+}
+
+export async function startInspection(bookingId: string): Promise<Result> {
+  return runInspection("start_inspection", bookingId);
+}
+
+/** Ends and completes it; the customer is then asked to rate the agent. */
+export async function endInspection(bookingId: string): Promise<Result> {
+  return runInspection("end_inspection", bookingId);
+}
+
+const ratingSchema = z.object({ bookingId: uuid, stars: z.number().int().min(1).max(5), comment: z.string().trim().max(500) });
+
+/** The customer rates the agent, once. Only the team can read it (RLS). */
+export async function rateInspection(bookingId: string, stars: number, comment: string): Promise<Result> {
+  const parsed = ratingSchema.safeParse({ bookingId, stars, comment });
+  if (!parsed.success) return { ok: false, message: "Choose 1 to 5 stars and keep the comment under 500 characters." };
+  const { error } = await untyped(await createClient()).rpc("rate_inspection", { p_booking: bookingId, p_stars: stars, p_comment: parsed.data.comment || null });
+  if (error) return { ok: false, message: inspectionErrorMessage(error) };
+  revalidatePath(`/dashboard/inspections/${bookingId}`);
+  revalidatePath("/dashboard/operations/agent-ratings");
   return { ok: true, data: undefined };
 }
 

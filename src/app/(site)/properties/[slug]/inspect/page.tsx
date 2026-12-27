@@ -8,7 +8,7 @@ import { buttonVariants } from "@/frontend/components/ui/button";
 import { getViewer } from "@/backend/auth/viewer";
 import { getInspectionSettings, getInspectionTypes } from "@/backend/inspections/queries";
 import { mapsEmbedKey } from "@/backend/integrations/google-embed";
-import { getPropertyBySlug } from "@/backend/properties/queries";
+import { getPropertyBySlug, getSimilarProperties } from "@/backend/properties/queries";
 import { getPickupEstimates, getTransportTypes, type PickupEstimate } from "@/backend/transport/queries";
 
 type Props = { params: Promise<{ slug: string }>; searchParams: Promise<{ mode?: string }> };
@@ -41,6 +41,15 @@ export default async function InspectPage({ params, searchParams }: Props) {
     console.error(error);
     return null;
   });
+
+  // Other homes for the same trip, only while the super admin offers it.
+  const nearbyHomes =
+    viewer && setup && setup[1].extraHomesPricing !== "off"
+      ? await getSimilarProperties(property.districtSlug, property.id, 40).catch((error) => {
+          console.error(error);
+          return [];
+        })
+      : [];
 
   const back = (
     <Link href={`/properties/${property.slug}`} className="inline-flex items-center gap-1 text-sm font-semibold text-primary-ink hover:underline">
@@ -96,6 +105,8 @@ export default async function InspectPage({ params, searchParams }: Props) {
           pickupAreas={setup[3]}
           mapKey={mapsEmbedKey()}
           holdMinutes={setup[1].holdMinutes}
+          nearbyHomes={nearbyHomes}
+          tripRules={setup[1]}
           payLater={!setup[1].onlinePaymentRequired}
           defaultName={viewer.name}
           email={viewer.email}

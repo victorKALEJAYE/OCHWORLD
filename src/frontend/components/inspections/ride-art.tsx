@@ -1,11 +1,13 @@
+import type { RideVehicle } from "@/shared/transport";
 import { cn } from "@/shared/utils";
 
 /**
- * Our own side-view drawings for the two ride options (owner, 18 Dec 2026):
- * Regular is a motorcycle, Comfort a car. Gold body, dark tyres; they follow
+ * Our own side-view drawings for the ride options (owner, 18 Dec 2026):
+ * Regular is a motorcycle, Keke Napep a tricycle, Comfort a car. Gold body, dark tyres; they follow
  * the theme through currentColor and the primary colour.
  */
-export function RideArt({ vehicle, className }: { vehicle: "motorcycle" | "car"; className?: string }) {
+export function RideArt({ vehicle, className }: { vehicle: RideVehicle; className?: string }) {
+  if (vehicle === "tricycle") return <Keke className={className} />;
   return vehicle === "motorcycle" ? <Motorcycle className={className} /> : <CarArt className={className} />;
 }
 
@@ -33,6 +35,30 @@ function Motorcycle({ className }: { className?: string }) {
       {/* handlebar and headlight */}
       <path d="M84 22 L78 14 M84 22 L90 18" className="stroke-foreground" strokeWidth="3.5" strokeLinecap="round" />
       <circle cx="90" cy="28" r="4" className="fill-primary stroke-foreground" strokeWidth="1.5" />
+    </svg>
+  );
+}
+
+function Keke({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 120 72" role="img" aria-label="Tricycle" className={cn("h-auto w-full", className)}>
+      <ellipse cx="60" cy="68" rx="48" ry="3" className="fill-foreground/10" />
+      {/* body: tall cabin, sloping front */}
+      <path d="M16 54 L16 18 Q16 10 25 10 L70 10 Q78 10 82 17 L95 40 Q101 43 101 50 L101 54 Z" className="fill-primary" />
+      {/* roof */}
+      <path d="M16 18 Q16 8 26 8 L70 8 Q78 8 82 17 Z" className="fill-foreground" />
+      {/* open side and windscreen */}
+      <path d="M28 22 L56 22 L56 44 L28 44 Z" className="fill-foreground/80" />
+      <path d="M62 22 L78 22 L89 41 L62 41 Z" className="fill-foreground/80" />
+      {/* passenger seat */}
+      <path d="M30 34 L50 34 L50 44 L30 44 Z" className="fill-primary/60" />
+      {/* headlight */}
+      <circle cx="97" cy="46" r="3.5" className="fill-background stroke-foreground" strokeWidth="1.5" />
+      {/* wheels */}
+      <circle cx="32" cy="56" r="9" className="fill-foreground" />
+      <circle cx="32" cy="56" r="3.5" className="fill-muted" />
+      <circle cx="92" cy="57" r="8" className="fill-foreground" />
+      <circle cx="92" cy="57" r="3" className="fill-muted" />
     </svg>
   );
 }

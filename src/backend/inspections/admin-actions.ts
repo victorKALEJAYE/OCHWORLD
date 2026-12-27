@@ -56,6 +56,25 @@ export async function saveInspectionSettings(_p: AdminFormState, f: FormData): P
   return { status: "success", message: "Settings saved." };
 }
 
+const extraHomesSchema = z
+  .object({ extra_homes_pricing: z.enum(["off", "extra_fee", "full_fee", "one_fee"]), extra_home_price: int(0, 100_000_000), max_homes: int(2, 5) })
+  .refine((v) => v.extra_homes_pricing !== "extra_fee" || v.extra_home_price > 0);
+
+/** Several homes in one trip: whether it is offered and what it costs (super admin; RLS and a check enforce it). */
+export async function saveExtraHomes(_p: AdminFormState, f: FormData): Promise<AdminFormState> {
+  const parsed = extraHomesSchema.safeParse({
+    extra_homes_pricing: text(f, "extra_homes_pricing"),
+    extra_home_price: text(f, "extra_home_price") || "0",
+    max_homes: text(f, "max_homes"),
+  });
+  if (!parsed.success) return { status: "error", message: "Enter the amount for each extra home, and 2 to 5 homes per trip." };
+  const db = untyped(await createClient());
+  const { data, error } = await db.from("inspection_settings").update({ ...parsed.data, updated_at: new Date().toISOString() }).eq("id", true).select("id");
+  if (error || !data?.length) return fail(error, "the homes per trip");
+  revalidatePath(SETTINGS_PATH);
+  return { status: "success", message: "Saved. It applies to new bookings." };
+}
+
 export async function saveOperatingHours(_p: AdminFormState, f: FormData): Promise<AdminFormState> {
   const rows = [];
   for (let d = 0; d < 7; d++) {

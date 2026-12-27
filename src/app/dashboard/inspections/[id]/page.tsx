@@ -7,12 +7,14 @@ import { rankAssistants, type RankedAssistant } from "@/algorithms/assignment";
 import { AssistantSuggestions } from "@/frontend/components/inspections/assistant-suggestions";
 import { BookingSteps, bookingStepsFor } from "@/frontend/components/inspections/booking-steps";
 import { CancelButton, HoldCountdown, PayButton, RescheduleControl } from "@/frontend/components/inspections/booking-actions";
+import { RateAgent } from "@/frontend/components/inspections/rate-agent";
+import { RunInspection } from "@/frontend/components/inspections/run-inspection";
 import { InspectionStatusBadge, PaymentBadge } from "@/frontend/components/inspections/status-badge";
 import { VideoLinkForm } from "@/frontend/components/inspections/video-link-form";
 import { requireOnboardedAccount } from "@/backend/auth/account";
 import { formatNaira } from "@/shared/format";
 import { formatInspectionDate, formatInspectionTime } from "@/shared/inspections/format";
-import { getAssistantOptions, getInspection, getInspectionEvents, getInspectionSettings, getInspectionVideo } from "@/backend/inspections/queries";
+import { canRunInspection, getAssistantOptions, getInspection, getInspectionEvents, getInspectionSettings, getInspectionVideo, getMyRating } from "@/backend/inspections/queries";
 import { ATTENTION_LABELS, PAYMENT_LABELS, STATUS_LABELS, type InspectionEvent } from "@/shared/inspections/types";
 import { getTransportForBooking } from "@/backend/transport/queries";
 import { TRANSPORT_STATUS_HELP, TRANSPORT_STATUS_LABELS, type TransportRequest } from "@/shared/transport";
@@ -62,7 +64,8 @@ export default async function InspectionPage({ params, searchParams }: Props) {
   }
   // Agencies can see bookings on their listings, but only the customer or the OCHWORLD team can change them.
   const isCustomer = booking.customerId === account.userId || isAdmin;
-  const future = new Date(booking.startsAt).getTime() > Date.now();
+  const running = Boolean(booking.startedAt) && booking.status === "confirmed";
+  const future = new Date(booking.startsAt).getTime() > Date.now() && (!running || isAdmin);
   const cutoffHours = settings?.cancellationCutoffHours ?? 24;
   const insideCutoff = new Date(booking.startsAt).getTime() < Date.now() + cutoffHours * 3_600_000;
   const payLater = !(settings?.onlinePaymentRequired ?? false) && booking.totalPrice > 0;
@@ -81,8 +84,12 @@ export default async function InspectionPage({ params, searchParams }: Props) {
   const callOpen = ["held", "confirmed"].includes(booking.status) && new Date(booking.endsAt).getTime() > Date.now();
   const when = `${formatInspectionDate(booking.startsAt)}, ${formatInspectionTime(booking.startsAt)} – ${formatInspectionTime(booking.endsAt)}`;
   const fee = (n: number) => (n === 0 ? "Free" : formatNaira(n));
+  const canRun = booking.status === "confirmed" && (await canRunInspection(booking.id));
+  const canRate = booking.status === "completed" && booking.customerId === account.userId && booking.assistant;
+  const rating = canRate ? await getMyRating(booking.id) : undefined;
+  const homes = booking.extraHomes;
   const showChanges =
-    isCustomer && (canChange || ["held", "confirmed"].includes(booking.status) || (booking.status === "expired" && booking.paymentStatus === "paid"));
+    isCustomer && (!running || isAdmin) && (canChange || ["held", "confirmed"].includes(booking.status) || (booking.status === "expired" && booking.paymentStatus === "paid"));
 
   return (
     <div className="mx-auto max-w-2xl space-y-5">
@@ -118,6 +125,23 @@ export default async function InspectionPage({ params, searchParams }: Props) {
             </Link>
           )}
         </p>
+      )}
+
+      {canRun && (
+        <section className="panel space-y-2 p-5 sm:p-6" aria-label="Run this inspection">
+          <h2 className="font-bold">For the agent</h2>
+          <RunInspection booking={booking} />
+        </section>
+      )}
+      {running && !canRun && (
+        <p role="status" className="rounded-2xl bg-success/10 px-4 py-3 text-sm font-medium">
+          Your inspection started at {formatInspectionTime(booking.startedAt!)}.
+        </p>
+      )}
+      {canRate && rating !== undefined && (
+        <section className="panel p-5 sm:p-6">
+          <RateAgent bookingId={booking.id} agent={booking.assistant!.name} rating={rating} />
+        </section>
       )}
 
       <section className="panel overflow-hidden" aria-labelledby="booking-title">
@@ -195,6 +219,25 @@ export default async function InspectionPage({ params, searchParams }: Props) {
                 </Link>
               )}
             </Row>
+            {homes.length > 0 && (
+              <Row icon={Home} label={`Homes on this trip (${homes.length + 1})`}>
+                <ol className="mt-1 space-y-1.5">
+                  {[{ id: "first", title: booking.property?.title, slug: booking.property?.slug, address: booking.property?.address, startsAt: booking.startsAt }, ...homes].map((h, i) => (
+                    <li key={h.id}>
+                      <span className="font-semibold">{formatInspectionTime(h.startsAt)}</span> · {i + 1}.{" "}
+                      {h.slug ? (
+                        <Link href={`/properties/${h.slug}`} className="font-semibold text-primary-ink hover:underline">
+                          {h.title}
+                        </Link>
+                      ) : (
+                        "A listing that is no longer online"
+                      )}
+                      {h.address && <span className="block text-xs text-muted-foreground">{h.address}</span>}
+                    </li>
+                  ))}
+                </ol>
+              </Row>
+            )}
             <Row icon={User} label="Property assistant">
               {booking.status === "confirmed" || isAdmin ? (booking.assistant?.name ?? "Being assigned") : "Assigned when your booking is confirmed"}
               {isAdmin && booking.assistant?.phone && <span className="block text-sm text-muted-foreground">{booking.assistant.phone}</span>}
@@ -249,8 +292,16 @@ export default async function InspectionPage({ params, searchParams }: Props) {
             <h2 className="font-semibold">Price details</h2>
             <div className="flex justify-between text-sm">
               <span className="text-muted-foreground">{booking.type?.name ?? "Inspection"}</span>
-              <span>{fee(booking.inspectionPrice)}</span>
+              <span>{fee(booking.inspectionPrice - booking.extraHomesPrice)}</span>
             </div>
+            {homes.length > 0 && (
+              <div className="flex justify-between text-sm">
+                <span className="text-muted-foreground">
+                  {homes.length} more {homes.length === 1 ? "home" : "homes"}
+                </span>
+                <span>{booking.extraHomesPrice === 0 ? "Included" : formatNaira(booking.extraHomesPrice)}</span>
+              </div>
+            )}
             {booking.needsTransport && (
               <div className="flex justify-between text-sm">
                 <span className="text-muted-foreground">Ride</span>
@@ -283,7 +334,7 @@ export default async function InspectionPage({ params, searchParams }: Props) {
         <section className="panel space-y-3 p-5 sm:p-6">
           <h2 className="font-bold">Change or cancel</h2>
           {canChange && booking.property && booking.type && (
-            <RescheduleControl bookingId={booking.id} propertyId={booking.property.id} typeId={booking.type.id} needsTransport={booking.needsTransport} />
+            <RescheduleControl bookingId={booking.id} propertyId={booking.property.id} typeId={booking.type.id} needsTransport={booking.needsTransport} extraHomeIds={homes.map((h) => h.id)} />
           )}
           {booking.status === "confirmed" && insideCutoff && !isAdmin && (
             <p className="text-sm text-muted-foreground">
@@ -349,6 +400,10 @@ function describeEvent(e: InspectionEvent): string {
       return `Payment: ${PAYMENT_LABELS[d.to as keyof typeof PAYMENT_LABELS] ?? d.to}`;
     case "assistant":
       return "Property assistant assigned";
+    case "started":
+      return "Inspection started";
+    case "ended":
+      return "Inspection ended";
     case "vehicle":
       return "Vehicle assigned";
     case "transport":

@@ -31,7 +31,7 @@ export function OrganizationInspections({
       ) : (
         <ul className="divide-y text-sm">
           {upcoming.map((i) => (
-            <li key={i.reference} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2">
+            <li key={`${i.reference}-${i.propertySlug}`} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2">
               <span className="font-semibold">{formatInspectionWindow(i.startsAt, i.endsAt)}</span>
               <Link href={`/properties/${i.propertySlug}`} className="hover:underline">
                 {i.propertyTitle}

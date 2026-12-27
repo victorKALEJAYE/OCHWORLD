@@ -6,7 +6,7 @@ import { Button } from "@/frontend/components/ui/button";
 import { Input } from "@/frontend/components/ui/input";
 import { Select } from "@/frontend/components/ui/select";
 import { arrangeTrip, saveTransportType, type TransportFormState } from "@/backend/transport/actions";
-import type { TransportRequest, TransportType } from "@/shared/transport";
+import { RIDE_VEHICLE_LABELS, RIDE_VEHICLES, type TransportRequest, type TransportType } from "@/shared/transport";
 import { cn } from "@/shared/utils";
 
 const IDLE: TransportFormState = { status: "idle" };
@@ -42,7 +42,7 @@ export function ArrangeTripForm({ trip }: { trip: TransportRequest }) {
       <Field label="Driver's phone">
         <Input name="driverPhone" type="tel" defaultValue={trip.driverPhone} required minLength={7} maxLength={20} className="h-9" />
       </Field>
-      <Field label="Car (optional)">
+      <Field label="Vehicle (optional)">
         <Input name="vehicle" defaultValue={trip.vehicleDetails} maxLength={120} placeholder="e.g. Silver Corolla, ABC-123DE" className="h-9" />
       </Field>
       <Field label="Message to the customer (optional)">
@@ -58,7 +58,7 @@ export function ArrangeTripForm({ trip }: { trip: TransportRequest }) {
   );
 }
 
-/** OCHWORLD team: edit a ride option (Regular or Comfort) and its price, added to the inspection fee. */
+/** OCHWORLD team: edit a ride option (Regular, Keke Napep or Comfort) and its price, added to the inspection fee. */
 export function TransportTypeForm({ type }: { type?: TransportType }) {
   const [state, action, pending] = useActionState(saveTransportType, IDLE);
   return (
@@ -75,8 +75,11 @@ export function TransportTypeForm({ type }: { type?: TransportType }) {
       </Field>
       <Field label="Vehicle">
         <Select name="vehicle" defaultValue={type?.vehicle ?? "car"} className="h-9">
-          <option value="motorcycle">Motorcycle</option>
-          <option value="car">Car</option>
+          {RIDE_VEHICLES.map((v) => (
+            <option key={v} value={v}>
+              {RIDE_VEHICLE_LABELS[v]}
+            </option>
+          ))}
         </Select>
       </Field>
       <Field label="Order in the list">

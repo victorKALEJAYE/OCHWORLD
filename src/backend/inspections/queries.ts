@@ -3,6 +3,8 @@ import type { AssistantOption } from "@/algorithms/assignment";
 import { createClient } from "@/backend/db/server";
 import { untyped } from "@/backend/db/untyped";
 import type {
+  AgentRating,
+  ExtraHomesPricing,
   InspectionAssistant,
   InspectionBooking,
   InspectionEvent,
@@ -67,6 +69,10 @@ export async function getInspectionSettings(): Promise<InspectionSettings> {
     cancellationCutoffHours: r.cancellation_cutoff_hours,
     allowGroupInspections: r.allow_group_inspections,
     onlinePaymentRequired: r.online_payment_required ?? false,
+    // Before migration 40 there are no such columns: one home per booking.
+    extraHomesPricing: (r.extra_homes_pricing as ExtraHomesPricing | undefined) ?? "off",
+    extraHomePrice: r.extra_home_price ?? 0,
+    maxHomes: r.max_homes ?? 5,
   };
 }
 
@@ -93,7 +99,7 @@ const BOOKING_COLUMNS = `id, reference, customer_id, status, payment_status, sta
   pickup_details, contact_name, contact_phone, contact_email, inspection_price, transport_price, total_price,
   needs_attention, cancel_reason, customer_note, created_at,
   type:inspection_types(id, name),
-  property:properties(id, title, slug, address, district:districts(name), organization:organizations(name), property_images(url, alt, position)),
+  property:properties!inspection_bookings_property_id_fkey(id, title, slug, address, district:districts(name), organization:organizations(name), property_images(url, alt, position)),
   assistant:inspection_assistants(id, name, phone),
   vehicle:inspection_vehicles(id, name)`;
 
@@ -130,6 +136,8 @@ function toBooking(r: Row): InspectionBooking {
     cancelReason: str(r.cancel_reason),
     customerNote: str(r.customer_note),
     createdAt: r.created_at as string,
+    extraHomes: [],
+    extraHomesPrice: 0,
     type: t ? { id: t.id as string, name: t.name as string } : null,
     property: p
       ? {
@@ -147,6 +155,75 @@ function toBooking(r: Row): InspectionBooking {
   };
 }
 
+/**
+ * Adds each booking's other homes and its Start/End times (migration 40). Read
+ * separately so the pages still work on a database without it (logged).
+ */
+async function withTrips(rows: Row[]): Promise<InspectionBooking[]> {
+  const bookings = rows.map(toBooking);
+  if (bookings.length === 0) return bookings;
+  const db = untyped(await createClient());
+  const { data, error } = await db
+    .from("inspection_bookings")
+    .select("id, extra_homes_price, started_at, ended_at, homes:inspection_extra_homes(property_id, position, starts_at, ends_at, property:properties(title, slug, address))")
+    .in("id", bookings.map((b) => b.id));
+  if (error) {
+    console.error("withTrips", error);
+    return bookings;
+  }
+  const trips = new Map((data as Row[]).map((r) => [r.id as string, r]));
+  return bookings.map((b) => {
+    const r = trips.get(b.id);
+    if (!r) return b;
+    const homes = [...((r.homes as Row[] | null) ?? [])].sort((x, y) => Number(x.position) - Number(y.position));
+    return {
+      ...b,
+      extraHomesPrice: r.extra_homes_price as number,
+      startedAt: str(r.started_at),
+      endedAt: str(r.ended_at),
+      extraHomes: homes.map((h) => {
+        const p = h.property as Row | null;
+        return { id: h.property_id as string, title: str(p?.title), slug: str(p?.slug), address: str(p?.address), startsAt: h.starts_at as string, endsAt: h.ends_at as string };
+      }),
+    };
+  });
+}
+
+/** Whether the viewer may start and end this inspection: the team or its agent. */
+export async function canRunInspection(bookingId: string): Promise<boolean> {
+  const { data, error } = await untyped(await createClient()).rpc("can_handle_transport", { p_booking: bookingId });
+  if (error) console.error("canRunInspection", error);
+  return data === true;
+}
+
+/** The customer's own rating of this inspection's agent. Undefined before migration 40 (no rating form then). */
+export async function getMyRating(bookingId: string): Promise<{ stars: number; comment?: string } | null | undefined> {
+  const { data, error } = await untyped(await createClient()).from("inspection_ratings").select("stars, comment").eq("booking_id", bookingId).maybeSingle();
+  if (error) {
+    console.error("getMyRating", error);
+    return undefined;
+  }
+  return data ? { stars: data.stars as number, comment: str(data.comment) } : null;
+}
+
+/** Every rating, newest first. RLS: platform admins only. */
+export async function getAgentRatings(): Promise<AgentRating[]> {
+  const { data, error } = await untyped(await createClient())
+    .from("inspection_ratings")
+    .select("booking_id, stars, comment, created_at, assistant:inspection_assistants(name), booking:inspection_bookings(reference)")
+    .order("created_at", { ascending: false })
+    .limit(1000);
+  if (error) throw new DataLoadError("agent ratings", error);
+  return (data as Row[]).map((r) => ({
+    bookingId: r.booking_id as string,
+    reference: ((r.booking as Row | null)?.reference as string) ?? "Booking",
+    agent: str((r.assistant as Row | null)?.name) ?? "Removed agent",
+    stars: r.stars as number,
+    comment: str(r.comment),
+    createdAt: r.created_at as string,
+  }));
+}
+
 /** The signed-in customer's bookings, newest first. */
 export async function getMyInspections(userId: string): Promise<InspectionBooking[]> {
   const db = untyped(await createClient());
@@ -157,7 +234,7 @@ export async function getMyInspections(userId: string): Promise<InspectionBookin
     .order("starts_at", { ascending: false })
     .limit(100);
   if (error) throw new DataLoadError("your inspections", error);
-  return (data ?? []).map(toBooking);
+  return withTrips(data ?? []);
 }
 
 /**
@@ -178,7 +255,7 @@ export async function getMyAssignments(userId: string): Promise<InspectionBookin
     .order("starts_at")
     .limit(100);
   if (error) throw new DataLoadError("your assignments", error);
-  return (data ?? []).map(toBooking);
+  return withTrips(data ?? []);
 }
 
 /**
@@ -197,7 +274,7 @@ export async function getBookingsInMyAreas(userId: string): Promise<InspectionBo
   if (!me || areas.length === 0) return [];
   const { data, error } = await db
     .from("inspection_bookings")
-    .select(BOOKING_COLUMNS.replace("property:properties(", "property:properties!inner(district_id, "))
+    .select(BOOKING_COLUMNS.replace("property_id_fkey(", "property_id_fkey!inner(district_id, "))
     .eq("status", "confirmed")
     .neq("assistant_id", (me as Row).id as string)
     .in("property.district_id", areas)
@@ -205,7 +282,7 @@ export async function getBookingsInMyAreas(userId: string): Promise<InspectionBo
     .order("starts_at")
     .limit(100);
   if (error) throw new DataLoadError("bookings in your areas", error);
-  return ((data ?? []) as unknown as Row[]).map(toBooking);
+  return withTrips((data ?? []) as unknown as Row[]);
 }
 
 /**
@@ -259,7 +336,7 @@ export async function getInspection(id: string): Promise<InspectionBooking | nul
   const db = untyped(await createClient());
   const { data, error } = await db.from("inspection_bookings").select(BOOKING_COLUMNS).eq("id", id).maybeSingle();
   if (error) throw new DataLoadError("the inspection", error);
-  return data ? toBooking(data) : null;
+  return data ? (await withTrips([data]))[0] : null;
 }
 
 /**
@@ -317,9 +394,9 @@ export async function searchInspections(f: InspectionFilters): Promise<Inspectio
   if (f.assistantId) q = q.eq("assistant_id", f.assistantId);
   const { data, error } = await q;
   if (error) throw new DataLoadError("inspections", error);
-  let rows = (data ?? []).map(toBooking);
+  let rows = await withTrips(data ?? []);
   const needle = f.propertyQuery?.trim().toLowerCase();
-  if (needle) rows = rows.filter((b) => b.property?.title.toLowerCase().includes(needle) || b.reference.toLowerCase().includes(needle));
+  if (needle) rows = rows.filter((b) => b.property?.title.toLowerCase().includes(needle) || b.extraHomes.some((h) => h.title?.toLowerCase().includes(needle)) || b.reference.toLowerCase().includes(needle));
   const org = f.organization?.trim().toLowerCase();
   if (org) rows = rows.filter((b) => b.property?.organizationName?.toLowerCase().includes(org));
   return rows;

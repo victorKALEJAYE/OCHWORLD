@@ -52,6 +52,14 @@ const sections: { title: string; id: string; items: QA[] }[] = [
         a: "Open the listing and tap “Book an inspection”. Choose Physical (you visit with an OCHWORLD property assistant) or Virtual (a live video call), then a date, a time and, for a physical visit, your ride. Check the summary and confirm.",
       },
       {
+        q: "Can I see more than one home in one trip?",
+        a: "Yes, when the booking form offers it. On a physical inspection, open “Homes to visit” and add other homes in the same district. One agent takes you to all of them and you pay for the ride once. The form shows what each extra home adds and how long the trip takes. If you don't see that option, book each home on its own.",
+      },
+      {
+        q: "How do I rate the agent who showed me round?",
+        a: "When the agent ends the inspection you get a notice. Open the booking, choose 1 to 5 stars and add a comment if you like. Only the OCHWORLD team sees it.",
+      },
+      {
         q: "What is a virtual inspection?",
         a: "An OCHWORLD property assistant shows you the property on a live video call at the time you booked. You get a call link by email and on your booking page, or the assistant calls you on WhatsApp video.",
       },
@@ -71,7 +79,7 @@ const sections: { title: string; id: string; items: QA[] }[] = [
     items: [
       {
         q: "Can OCHWORLD take me to the inspection?",
-        a: "Yes, for physical inspections. Choose Regular (motorcycle, one person) or Comfort (car), tell us where to pick you up, and we collect you before your time. You can also choose your own transport and meet us at the gate. Pick the area you are coming from to see about how long the trip takes and when to set off.",
+        a: "Yes, for physical inspections. Choose from the rides on offer: Regular (motorcycle, one person), Comfort (car) and, when available, Keke Napep (tricycle). Tell us where to pick you up, and we collect you before your time. You can also choose your own transport and meet us at the gate. Pick the area you are coming from to see about how long the trip takes and when to set off.",
       },
       {
         q: "How much does it cost?",

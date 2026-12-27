@@ -11,6 +11,7 @@ import {
   deleteClosure,
   deleteTimeOff,
   saveAssistant,
+  saveExtraHomes,
   saveInspectionSettings,
   saveInspectionType,
   saveOperatingHours,
@@ -25,6 +26,7 @@ import type {
   OperatingHours,
   TimeOff,
 } from "@/shared/inspections/types";
+import { EXTRA_HOMES_PRICING_LABELS } from "@/shared/inspections/homes";
 import { WEEKDAYS } from "@/shared/inspections/types";
 
 type Action = (prev: AdminFormState, f: FormData) => Promise<AdminFormState>;
@@ -89,6 +91,33 @@ export function SettingsForm({ settings: s }: { settings: InspectionSettings }) 
         defaultChecked={s.onlinePaymentRequired}
       />
       <Check name="allow_group_inspections" label="Allow several customers to inspect the same property at the same time" defaultChecked={s.allowGroupInspections} />
+      <div className="flex items-center gap-3">
+        <Save pending={pending} />
+        <Status state={state} />
+      </div>
+    </form>
+  );
+}
+
+/** Several homes in one trip: on or off, and how the extra ones are charged. */
+export function ExtraHomesForm({ settings: s }: { settings: InspectionSettings }) {
+  const [state, action, pending] = useForm(saveExtraHomes);
+  return (
+    <form action={action} className="space-y-4">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <label className="space-y-1 text-sm font-semibold">
+          How extra homes are charged
+          <Select name="extra_homes_pricing" defaultValue={s.extraHomesPricing} className="h-9">
+            {Object.entries(EXTRA_HOMES_PRICING_LABELS).map(([value, label]) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
+          </Select>
+        </label>
+        <NumberField name="extra_home_price" label="Amount for each extra home (₦)" value={s.extraHomePrice} hint="Used only with “Set amount for each extra home”." />
+        <NumberField name="max_homes" label="Most homes in one trip" value={s.maxHomes} min={2} max={5} hint="The first home counts. 5 at most." />
+      </div>
       <div className="flex items-center gap-3">
         <Save pending={pending} />
         <Status state={state} />

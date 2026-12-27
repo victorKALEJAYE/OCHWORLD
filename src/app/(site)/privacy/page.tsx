@@ -43,6 +43,11 @@ export default function PrivacyPage() {
               transport, and any note you add for the visit (seen only by the OCHWORLD team and your property assistant). For a virtual
               inspection, our staff either video call you on WhatsApp at that number or add a call link (for example Google Meet or Zoom) to
               your booking and email it to you; the call itself runs on that service, and we don&apos;t record it.
+              We also keep the time the agent started and ended the inspection.
+            </li>
+            <li>
+              <strong>Agent ratings:</strong> the stars and comment you give after an inspection, kept with your booking. Only you and the OCHWORLD
+              team can see them; the agent and the property manager can&apos;t.
             </li>
             <li>
               <strong>Legal service requests:</strong> your contact details and what you tell us about the property.

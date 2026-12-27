@@ -7,6 +7,7 @@ import {
   AssistantForm,
   ClosureForm,
   DeleteButton,
+  ExtraHomesForm,
   HoursForm,
   SettingsForm,
   TimeOffForm,
@@ -77,11 +78,11 @@ export default async function OperationsSettingsPage() {
         <SettingsForm settings={data.settings} />
       </Section>
 
-      {/* Owner, 18 Dec 2026: only Physical and Virtual; the fee includes the ride. Land is retired. */}
+      {/* Owner, 18 Dec 2026: only Physical and Virtual. Land is retired. Rides have their own price (21 Dec 2026). */}
       <Section title="Inspection fees">
         <div className="space-y-3">
           <p className="text-sm text-muted-foreground">
-            The fee is what the customer pays. For a physical inspection it includes the Regular or Comfort ride.
+            What the customer pays for the inspection. The ride they choose is added on top (prices are on the Transport page).
           </p>
           {data.types
             .filter((t) => t.slug !== "land")
@@ -89,6 +90,14 @@ export default async function OperationsSettingsPage() {
               <TypeForm key={t.id} type={t} />
             ))}
         </div>
+      </Section>
+
+      <Section title="Several homes in one trip" id="homes">
+        <p className="text-sm text-muted-foreground">
+          Customers booking a physical inspection can add more homes in the same district. The ride is charged once. Each home takes the usual
+          inspection time, plus the travel within a district set above.
+        </p>
+        <ExtraHomesForm settings={data.settings} />
       </Section>
 
       <Section title="Opening hours (Abuja time)">

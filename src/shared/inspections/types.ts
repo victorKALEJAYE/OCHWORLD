@@ -38,7 +38,21 @@ export type InspectionSettings = {
   allowGroupInspections: boolean;
   /** Off: customers confirm now and pay the OCHWORLD team directly (while Paystack isn't live). */
   onlinePaymentRequired: boolean;
+  /** Several homes in one trip (migration 40), set by the super admin; "off" hides it. */
+  extraHomesPricing: ExtraHomesPricing;
+  /** Naira for each extra home when the rule is "extra_fee". */
+  extraHomePrice: number;
+  /** Homes per trip, the first included (2 to 5). */
+  maxHomes: number;
 };
+
+export type ExtraHomesPricing = "off" | "extra_fee" | "full_fee" | "one_fee";
+
+/** Another home seen on the same trip. The listing can be gone since. */
+export type ExtraHome = { id: string; title?: string; slug?: string; address?: string; startsAt: string; endsAt: string };
+
+/** Read by the OCHWORLD team only (and its author). */
+export type AgentRating = { bookingId: string; reference: string; agent: string; stars: number; comment?: string; createdAt: string };
 
 export type InspectionSlot = {
   startsAt: string;
@@ -70,6 +84,13 @@ export type InspectionBooking = {
   /** The customer's "special request" (migration 27): customer, team and assistants only. */
   customerNote?: string;
   createdAt: string;
+  /** Homes after the first, in order (migration 40). */
+  extraHomes: ExtraHome[];
+  /** Part of inspectionPrice. */
+  extraHomesPrice: number;
+  /** When the agent pressed Start and End. */
+  startedAt?: string;
+  endedAt?: string;
   type: { id: string; name: string } | null;
   property: {
     id: string;

@@ -11,6 +11,7 @@ import { requireOnboardedAccount } from "@/backend/auth/account";
 import { formatNaira } from "@/shared/format";
 import { formatInspectionWindow } from "@/shared/inspections/format";
 import { getMyInspections } from "@/backend/inspections/queries";
+import { tripTitle } from "@/shared/inspections/homes";
 import type { InspectionBooking } from "@/shared/inspections/types";
 
 export const metadata: Metadata = { title: "My inspections" };
@@ -103,7 +104,7 @@ function BookingList({ title, bookings }: { title: string; bookings: InspectionB
                     <InspectionStatusBadge status={b.status} />
                     <PaymentBadge status={b.paymentStatus} />
                   </div>
-                  <p className="truncate font-semibold">{b.property?.title ?? "Property removed"}</p>
+                  <p className="truncate font-semibold">{tripTitle(b.property?.title ?? "Property removed", b.extraHomes.length)}</p>
                   <p className="text-sm text-muted-foreground">{formatInspectionWindow(b.startsAt, b.endsAt)}</p>
                   <p className="text-sm">
                     <span className="text-muted-foreground">{b.type?.name ?? "Inspection"} · </span>

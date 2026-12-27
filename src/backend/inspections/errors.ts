@@ -22,6 +22,24 @@ export function inspectionErrorMessage(error: { message?: string; details?: stri
       return "This property is no longer available for inspections.";
     case "unknown_inspection_type":
       return "Please choose an inspection type.";
+    case "extra_homes_off":
+      return "Only one home can be booked at a time right now. Please book this home on its own.";
+    case "too_many_homes":
+      return "That's too many homes for one trip. Please take some off.";
+    case "extra_home_unavailable":
+      return "One of the homes you added is no longer available. Please choose again.";
+    case "too_early":
+      return "You can start from one hour before the inspection time.";
+    case "too_late":
+      return "This inspection is long past. Please ask the OCHWORLD team to update it.";
+    case "not_allowed":
+      return "Only this inspection's agent or the OCHWORLD team can do that.";
+    case "cannot_change":
+      return "This inspection has already changed. Refresh the page to see where it stands.";
+    case "cannot_rate":
+      return "You can rate the agent once the inspection has ended.";
+    case "already_rated":
+      return "You have already rated this inspection. Thank you.";
     case "hold_expired":
       return "Your hold has run out. Please choose a time again.";
     case "payment_required":

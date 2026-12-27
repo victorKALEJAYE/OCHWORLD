@@ -5,6 +5,7 @@ import { AlertTriangle, CalendarDays, List, Settings } from "lucide-react";
 import { DashboardPageHeader } from "@/frontend/components/dashboard/page-header";
 import { ErrorState } from "@/frontend/components/feedback/error-state";
 import { OpsBookingActions } from "@/frontend/components/inspections/ops-booking-actions";
+import { RunInspection } from "@/frontend/components/inspections/run-inspection";
 import { InspectionStatusBadge, PaymentBadge } from "@/frontend/components/inspections/status-badge";
 import { buttonVariants } from "@/frontend/components/ui/button";
 import { Input } from "@/frontend/components/ui/input";
@@ -13,6 +14,7 @@ import { requireOnboardedAccount } from "@/backend/auth/account";
 import { formatNaira } from "@/shared/format";
 import { formatInspectionDay, formatInspectionTime, inspectionToday } from "@/shared/inspections/format";
 import { getAssistants, getInspectionConflicts, getVehicles, searchInspections } from "@/backend/inspections/queries";
+import { canStartInspection, tripTitle } from "@/shared/inspections/homes";
 import { ATTENTION_LABELS, STATUS_LABELS, type InspectionBooking, type InspectionStatus } from "@/shared/inspections/types";
 import { cn } from "@/shared/utils";
 
@@ -288,7 +290,7 @@ function BookingCard({
       </div>
       <p className="text-sm">
         <Link href={`/dashboard/inspections/${b.id}`} className="font-semibold hover:underline">
-          {b.property?.title ?? "Property removed"}
+          {tripTitle(b.property?.title ?? "Property removed", b.extraHomes.length)}
         </Link>
         <span className="text-muted-foreground">
           {" "}
@@ -302,6 +304,7 @@ function BookingCard({
         {!compact && b.assistant && ` · Assistant: ${b.assistant.name}`}
       </p>
       {problems && <p className="text-xs font-semibold text-destructive">{problems.join("; ")}</p>}
+      {(b.startedAt || canStartInspection(b.startsAt, b.endsAt)) && <RunInspection booking={b} />}
       <OpsBookingActions
         booking={b}
         assistants={assistants.filter((a) => a.isActive).map((a) => ({ id: a.id, name: a.name }))}

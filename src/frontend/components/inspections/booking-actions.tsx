@@ -113,11 +113,13 @@ export function RescheduleControl({
   propertyId,
   typeId,
   needsTransport,
+  extraHomeIds,
 }: {
   bookingId: string;
   propertyId: string;
   typeId: string;
   needsTransport: boolean;
+  extraHomeIds?: string[];
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -143,6 +145,7 @@ export function RescheduleControl({
         value={startsAt}
         onChange={onSlot}
         refreshKey={refreshKey}
+        extraHomeIds={extraHomeIds}
       />
       {message && (
         <p role="alert" className="text-sm text-destructive">

@@ -16,14 +16,21 @@ type Props = {
   onChange: (startsAt: string | undefined) => void;
   /** Bump to reload (e.g. after "that time was just taken"). */
   refreshKey?: number;
+  /** Other homes on the same trip: only times that fit them all are free. */
+  extraHomeIds?: string[];
 };
+
+/** A list as one stable value, so effects only rerun when the homes change. */
+const toKey = (ids: string[] | undefined) => ids?.join(",") ?? "";
+const fromKey = (key: string) => (key ? key.split(",") : []);
 
 /**
  * Date chips, then the free times for that day. Everything comes from the
  * database's read-only availability functions; days with nothing free are
  * disabled and taken times are never shown.
  */
-export function SlotPicker({ propertyId, typeId, needsTransport, value, onChange, refreshKey = 0 }: Props) {
+export function SlotPicker({ propertyId, typeId, needsTransport, value, onChange, refreshKey = 0, extraHomeIds }: Props) {
+  const homes = toKey(extraHomeIds);
   const [days, setDays] = useState<InspectionDay[] | null>(null);
   const [day, setDay] = useState<string>();
   const [slots, setSlots] = useState<InspectionSlot[] | null>(null);
@@ -33,23 +40,23 @@ export function SlotPicker({ propertyId, typeId, needsTransport, value, onChange
 
   useEffect(() => {
     startDays(async () => {
-      const res = await getInspectionDays(propertyId, typeId, inspectionToday(), 21);
+      const res = await getInspectionDays(propertyId, typeId, inspectionToday(), 21, fromKey(homes));
       if (!res.ok) return setError(res.message);
       setError(undefined);
       setDays(res.data);
       setDay((current) => (current && res.data.some((d) => d.day === current && d.slots > 0) ? current : res.data.find((d) => d.slots > 0)?.day));
     });
-  }, [propertyId, typeId, refreshKey]);
+  }, [propertyId, typeId, refreshKey, homes]);
 
   useEffect(() => {
     if (!day) return setSlots(null);
     startSlots(async () => {
-      const res = await getInspectionSlots(propertyId, typeId, day);
+      const res = await getInspectionSlots(propertyId, typeId, day, fromKey(homes));
       if (!res.ok) return setError(res.message);
       setError(undefined);
       setSlots(res.data);
     });
-  }, [propertyId, typeId, day, refreshKey]);
+  }, [propertyId, typeId, day, refreshKey, homes]);
 
   // Drop a chosen time that is no longer offered (or lost its vehicle).
   useEffect(() => {
@@ -157,6 +164,7 @@ export function DayPicker({
   value,
   onChange,
   refreshKey = 0,
+  extraHomeIds,
   emptyMessage,
 }: {
   propertyId: string;
@@ -164,9 +172,11 @@ export function DayPicker({
   value?: string;
   onChange: (day: string) => void;
   refreshKey?: number;
+  extraHomeIds?: string[];
   /** Shown when no day in the three weeks has a free time. */
   emptyMessage: React.ReactNode;
 }) {
+  const homes = toKey(extraHomeIds);
   const [days, setDays] = useState<InspectionDay[] | null>(null);
   const [error, setError] = useState<string>();
   const [, start] = useTransition();
@@ -174,12 +184,12 @@ export function DayPicker({
   useEffect(() => {
     setDays(null);
     start(async () => {
-      const res = await getInspectionDays(propertyId, typeId, inspectionToday(), 21);
+      const res = await getInspectionDays(propertyId, typeId, inspectionToday(), 21, fromKey(homes));
       if (!res.ok) return setError(res.message);
       setError(undefined);
       setDays(res.data);
     });
-  }, [propertyId, typeId, refreshKey]);
+  }, [propertyId, typeId, refreshKey, homes]);
 
   if (error) return <p className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">{error}</p>;
   if (!days) return <Loading label="Finding free dates…" />;
@@ -223,6 +233,7 @@ export function TimePicker({
   value,
   onChange,
   refreshKey = 0,
+  extraHomeIds,
 }: {
   propertyId: string;
   typeId: string;
@@ -230,7 +241,9 @@ export function TimePicker({
   value?: string;
   onChange: (startsAt: string | undefined) => void;
   refreshKey?: number;
+  extraHomeIds?: string[];
 }) {
+  const homes = toKey(extraHomeIds);
   const [slots, setSlots] = useState<InspectionSlot[] | null>(null);
   const [error, setError] = useState<string>();
   const [, start] = useTransition();
@@ -238,12 +251,12 @@ export function TimePicker({
   useEffect(() => {
     setSlots(null);
     start(async () => {
-      const res = await getInspectionSlots(propertyId, typeId, day);
+      const res = await getInspectionSlots(propertyId, typeId, day, fromKey(homes));
       if (!res.ok) return setError(res.message);
       setError(undefined);
       setSlots(res.data);
     });
-  }, [propertyId, typeId, day, refreshKey]);
+  }, [propertyId, typeId, day, refreshKey, homes]);
 
   // A time chosen earlier that is no longer free is cleared.
   useEffect(() => {

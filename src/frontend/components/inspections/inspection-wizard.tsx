@@ -3,9 +3,10 @@
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, CalendarDays, CalendarCheck, Car, Check, Clock, Loader2, MapPin, Pencil, PersonStanding, ShieldCheck, Video } from "lucide-react";
+import { ArrowLeft, ArrowRight, CalendarDays, CalendarCheck, Car, Check, Clock, Home, Loader2, MapPin, Pencil, PersonStanding, ShieldCheck, Video } from "lucide-react";
 import { BookingSteps } from "@/frontend/components/inspections/booking-steps";
 import { RideArt } from "@/frontend/components/inspections/ride-art";
+import { HomesPicker } from "@/frontend/components/inspections/homes-picker";
 import { DayPicker, TimePicker } from "@/frontend/components/inspections/slot-picker";
 import { Button, buttonVariants } from "@/frontend/components/ui/button";
 import { Input } from "@/frontend/components/ui/input";
@@ -16,10 +17,12 @@ import type { PickupEstimate } from "@/backend/transport/queries";
 import { siteConfig } from "@/shared/config/site";
 import { formatNaira } from "@/shared/format";
 import { formatInspectionDate, formatInspectionDay, formatInspectionTime } from "@/shared/inspections/format";
+import { extraHomesFee, tripMinutes as tripLength } from "@/shared/inspections/homes";
 import { routeMapUrl } from "@/shared/inspections/route-map";
 import { formatTripMinutes, tripStart } from "@/shared/inspections/trip";
-import type { InspectionType } from "@/shared/inspections/types";
-import type { TransportType } from "@/shared/transport";
+import type { InspectionSettings, InspectionType } from "@/shared/inspections/types";
+import type { PropertyCardData } from "@/shared/properties/types";
+import { RIDE_VEHICLE_LABELS, type TransportType } from "@/shared/transport";
 import { cn } from "@/shared/utils";
 
 type Props = {
@@ -27,12 +30,15 @@ type Props = {
   types: InspectionType[];
   /** Which kind is chosen at the start (from the listing's Physical / Virtual boxes). */
   initialMode?: "physical" | "virtual";
-  /** Ride options (Regular, Comfort). Empty: physical inspections have no ride option. */
+  /** Ride options (Regular, Keke Napep, Comfort). Empty: physical inspections have no ride option. */
   transportTypes: TransportType[];
   pickupAreas: PickupEstimate[];
   /** Google Maps Embed key (limited to our websites). Absent: the drawn trip only. */
   mapKey?: string;
   holdMinutes: number;
+  /** Other published homes in this district, for the same trip; empty when the super admin has it off. */
+  nearbyHomes: PropertyCardData[];
+  tripRules: Pick<InspectionSettings, "extraHomesPricing" | "extraHomePrice" | "maxHomes" | "sameDistrictTravelMinutes">;
   /** Online payment switched off: confirm now, pay the OCHWORLD team later. */
   payLater: boolean;
   defaultName?: string;
@@ -41,7 +47,7 @@ type Props = {
 
 /** "own" = the customer makes their own way. */
 type RideChoice = string | "own";
-type Sheet = "date" | "time" | "ride" | null;
+type Sheet = "homes" | "date" | "time" | "ride" | null;
 
 const newKey = () => (typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `${Date.now()}`);
 const feeText = (n: number) => (n === 0 ? "Free" : formatNaira(n));
@@ -53,10 +59,11 @@ const feeText = (n: number) => (n === 0 ? "Free" : formatNaira(n));
  * the held booking's page (Confirm). Nothing is written until "Secure this
  * time". Free times, double booking and the fee are decided by the database.
  */
-export function InspectionWizard({ property, types, initialMode = "physical", transportTypes, pickupAreas, mapKey, holdMinutes, payLater, defaultName, email }: Props) {
+export function InspectionWizard({ property, types, initialMode = "physical", transportTypes, pickupAreas, mapKey, holdMinutes, nearbyHomes, tripRules, payLater, defaultName, email }: Props) {
   const [screen, setScreen] = useState<"Details" | "Summary">("Details");
   const [sheet, setSheet] = useState<Sheet>(null);
   const [typeId, setTypeId] = useState<string | undefined>(types.find((t) => t.mode === initialMode)?.id ?? types[0]?.id);
+  const [moreHomes, setMoreHomes] = useState<string[]>([]);
   const [day, setDay] = useState<string>();
   const [startsAt, setStartsAt] = useState<string>();
   const rides = transportTypes.filter((t) => t.isActive);
@@ -80,6 +87,14 @@ export function InspectionWizard({ property, types, initialMode = "physical", tr
 
   const type = types.find((t) => t.id === typeId);
   const virtual = type?.mode === "virtual";
+  // More homes in the same district on one trip: physical inspections only (owner, 27 Dec 2026).
+  const canAddHomes = !virtual && nearbyHomes.length > 0;
+  const extraHomeIds = canAddHomes ? moreHomes : [];
+  const extraHomes = extraHomeIds.flatMap((id) => nearbyHomes.find((h) => h.id === id) ?? []);
+  const homesFee = extraHomesFee(tripRules, type?.price ?? 0, extraHomeIds.length);
+  const fee = (type?.price ?? 0) + homesFee;
+  const oneMoreFee = extraHomesFee(tripRules, type?.price ?? 0, 1);
+  const length = type ? formatTripMinutes(tripLength(type.durationMinutes, tripRules.sameDistrictTravelMinutes, extraHomeIds.length)) : "";
   const hasRides = !virtual && rides.length > 0;
   const vehicle = rides.find((r) => r.id === ride);
   const rideWanted = hasRides && !!vehicle;
@@ -109,6 +124,13 @@ export function InspectionWizard({ property, types, initialMode = "physical", tr
       setStartsAt(undefined);
     }
     setTypeId(id);
+  }
+
+  function chooseHomes(ids: string[]) {
+    // A longer trip fits fewer times: choose again.
+    setDay(undefined);
+    setStartsAt(undefined);
+    setMoreHomes(ids);
   }
 
   function rideDone() {
@@ -155,12 +177,17 @@ export function InspectionWizard({ property, types, initialMode = "physical", tr
         contactPhone: phone,
         idempotencyKey,
         note: note.trim() || undefined,
+        extraHomeIds: extraHomeIds.length > 0 ? extraHomeIds : undefined,
       });
       // Only reached on failure: success opens the booking page (the Confirm step).
       setMessage(res.message);
       setErrors(res.fieldErrors ?? {});
       if (res.fieldErrors?.pickup) change("ride");
-      else if (!res.fieldErrors) {
+      else if (res.code && ["extra_homes_off", "too_many_homes", "extra_home_unavailable"].includes(res.code)) {
+        chooseHomes([]);
+        setIdempotencyKey(newKey());
+        change(null);
+      } else if (!res.fieldErrors) {
         // The time was taken meanwhile: choose again from fresh times.
         setStartsAt(undefined);
         setRefreshKey((k) => k + 1);
@@ -173,7 +200,7 @@ export function InspectionWizard({ property, types, initialMode = "physical", tr
   const when = startsAt ? `${formatInspectionDate(startsAt)}, ${formatInspectionTime(startsAt)}` : undefined;
   // Migration 36: the chosen ride's price is added to the inspection fee (own transport adds nothing).
   const ridePrice = rideWanted && vehicle ? vehicle.priceNaira : 0;
-  const total = (type?.price ?? 0) + ridePrice;
+  const total = fee + ridePrice;
   const rideSummary = rideWanted && vehicle ? `${vehicle.name}${pickupText ? ` from ${pickupText}` : ""}${riders > 1 ? ` · ${riders} people` : ""}` : "Your own way";
 
   return (
@@ -235,6 +262,15 @@ export function InspectionWizard({ property, types, initialMode = "physical", tr
           )}
 
           <div className="space-y-3">
+            {canAddHomes && (
+              <FieldBox
+                label="Homes to visit"
+                value={extraHomeIds.length === 0 ? `This home · add more in ${property.districtName}` : `${extraHomeIds.length + 1} homes in ${property.districtName}`}
+                placeholder="Homes to visit"
+                icon={Home}
+                onClick={() => setSheet("homes")}
+              />
+            )}
             <FieldBox label="Date" value={day ? formatInspectionDay(day) : undefined} placeholder="Choose a date" icon={CalendarDays} onClick={() => setSheet("date")} disabled={!type} />
             <FieldBox
               label="Time"
@@ -258,7 +294,7 @@ export function InspectionWizard({ property, types, initialMode = "physical", tr
             {type && (
               <div className="flex items-center justify-between rounded-2xl border border-dashed px-4 py-3" aria-live="polite">
                 <span className="text-sm text-muted-foreground">
-                  {ready && ridePrice > 0 ? "Total, with your ride" : `${virtual ? "Virtual" : "Physical"} inspection fee`}
+                  {ready && ridePrice > 0 ? "Total, with your ride" : extraHomeIds.length > 0 ? `Fee for ${extraHomeIds.length + 1} homes` : `${virtual ? "Virtual" : "Physical"} inspection fee`}
                 </span>
                 <span className={ready ? "font-display text-lg font-bold" : "text-xs text-muted-foreground"}>
                   {ready ? feeText(total) : virtual || !hasRides ? "Shown after you pick a time" : "Shown after you choose your ride"}
@@ -311,6 +347,14 @@ export function InspectionWizard({ property, types, initialMode = "physical", tr
 
             <dl className="divide-y border-y">
               <SummaryRow label="When" value={when!} detail="Abuja time" onChange={() => change("date")} />
+              {canAddHomes && (
+                <SummaryRow
+                  label="Homes"
+                  value={[property.title, ...extraHomes.map((h) => h.title)].map((t, i, all) => (all.length > 1 ? `${i + 1}. ${t}` : t)).join("  ")}
+                  detail={extraHomeIds.length > 0 ? `One trip in ${property.districtName}, ${length} in all` : undefined}
+                  onChange={() => change("homes")}
+                />
+              )}
               <SummaryRow label="Inspection" value={type.name} detail={virtual ? "Live video call" : "With an OCHWORLD property assistant"} onChange={() => change(null)} />
               {hasRides && <SummaryRow label="Ride" value={rideSummary} detail={[setOff && (rideWanted ? `Pickup around ${setOff}` : `Leave by about ${setOff}`), drive && `${drive} from ${area!.name}`].filter(Boolean).join(" · ") || undefined} onChange={() => change("ride")} />}
               {note.trim() && <SummaryRow label="Note" value={note.trim()} onChange={() => change(null)} />}
@@ -349,6 +393,14 @@ export function InspectionWizard({ property, types, initialMode = "physical", tr
                 <span className="text-muted-foreground">{type.name}</span>
                 <span>{feeText(type.price)}</span>
               </div>
+              {extraHomeIds.length > 0 && (
+                <div className="flex justify-between text-sm">
+                  <span className="text-muted-foreground">
+                    {extraHomeIds.length} more {extraHomeIds.length === 1 ? "home" : "homes"}
+                  </span>
+                  <span>{homesFee === 0 ? "Included" : formatNaira(homesFee)}</span>
+                </div>
+              )}
               {hasRides && (
                 <div className="flex justify-between text-sm">
                   <span className="text-muted-foreground">Ride</span>
@@ -368,7 +420,7 @@ export function InspectionWizard({ property, types, initialMode = "physical", tr
               Secure this time
             </Button>
             <p className="text-center text-xs text-background/75">
-              {type.price === 0 || payLater
+              {total === 0 || payLater
                 ? `Nothing to pay now. We hold the time for ${holdMinutes} minutes while you confirm.`
                 : `You won't be charged yet. We hold the time for ${holdMinutes} minutes while you pay.`}
             </p>
@@ -380,6 +432,21 @@ export function InspectionWizard({ property, types, initialMode = "physical", tr
       )}
 
       {/* Choosers */}
+      {canAddHomes && (
+        <PickerSheet
+          open={sheet === "homes"}
+          onClose={() => setSheet(null)}
+          title={`More homes in ${property.districtName}`}
+          hint={`See up to ${tripRules.maxHomes} homes in one trip. ${oneMoreFee === 0 ? "No extra fee." : `Each extra home adds ${formatNaira(oneMoreFee)}.`}`}
+          footer={
+            <Button type="button" size="lg" className="w-full" onClick={() => setSheet(null)}>
+              {extraHomeIds.length === 0 ? "Just this home" : `${extraHomeIds.length + 1} homes · ${length}`}
+            </Button>
+          }
+        >
+          <HomesPicker first={property.title} homes={nearbyHomes} chosen={moreHomes} onChange={chooseHomes} max={tripRules.maxHomes} />
+        </PickerSheet>
+      )}
       {type && (
         <PickerSheet open={sheet === "date"} onClose={() => setSheet(null)} title="Choose a date" hint="Greyed-out days have no free times.">
           <DayPicker
@@ -393,8 +460,10 @@ export function InspectionWizard({ property, types, initialMode = "physical", tr
               setSheet("time");
             }}
             refreshKey={refreshKey}
+            extraHomeIds={extraHomeIds}
             emptyMessage={
               <>
+                {extraHomeIds.length > 0 && "Try fewer homes: a long trip fits fewer days. "}
                 No {virtual ? "virtual" : "inspection"} times are open in the next three weeks. Please call or WhatsApp us on{" "}
                 <a href={`tel:${siteConfig.phone}`} className="font-semibold text-foreground underline">
                   {siteConfig.phoneDisplay}
@@ -423,7 +492,7 @@ export function InspectionWizard({ property, types, initialMode = "physical", tr
             </div>
           }
         >
-          <TimePicker propertyId={property.id} typeId={type.id} day={day} value={startsAt} onChange={onTime} refreshKey={refreshKey} />
+          <TimePicker propertyId={property.id} typeId={type.id} day={day} value={startsAt} onChange={onTime} refreshKey={refreshKey} extraHomeIds={extraHomeIds} />
         </PickerSheet>
       )}
 
@@ -432,10 +501,10 @@ export function InspectionWizard({ property, types, initialMode = "physical", tr
           open={sheet === "ride"}
           onClose={() => setSheet(null)}
           title="Select inspection ride"
-          hint={type ? `Prices include the ${feeText(type.price)} inspection fee.` : undefined}
+          hint={type ? `Prices include the ${feeText(fee)} inspection fee.` : undefined}
           footer={
             <Button type="button" size="lg" className="w-full rounded-full bg-success text-success-foreground hover:bg-success/90" onClick={rideDone}>
-              {ride === "own" ? `Own transport · ${feeText(type?.price ?? 0)}` : vehicle ? `Select ${vehicle.name} · ${feeText(total)}` : "Continue"}
+              {ride === "own" ? `Own transport · ${feeText(fee)}` : vehicle ? `Select ${vehicle.name} · ${feeText(total)}` : "Continue"}
             </Button>
           }
         >
@@ -464,8 +533,8 @@ export function InspectionWizard({ property, types, initialMode = "physical", tr
                       onSelect={() => setRide(r.id)}
                       icon={<RideArt vehicle={r.vehicle} className="w-10" />}
                       title={r.name}
-                      detail={r.description ?? (r.vehicle === "motorcycle" ? "Motorcycle · 1 person" : `Car · up to ${r.seats} people`)}
-                      price={feeText((type?.price ?? 0) + r.priceNaira)}
+                      detail={r.description ?? `${RIDE_VEHICLE_LABELS[r.vehicle]} · ${r.seats === 1 ? "1 person" : `up to ${r.seats} people`}`}
+                      price={feeText(fee + r.priceNaira)}
                       priceNote={r.priceNaira > 0 ? `ride ${formatNaira(r.priceNaira)}` : "ride free"}
                     />
                   </li>
@@ -478,7 +547,7 @@ export function InspectionWizard({ property, types, initialMode = "physical", tr
                   icon={<PersonStanding className="size-6 text-primary-ink" aria-hidden="true" />}
                   title="Own transport"
                   detail="Meet us at the gate"
-                  price={feeText(type?.price ?? 0)}
+                  price={feeText(fee)}
                   priceNote="no ride"
                 />
               </li>

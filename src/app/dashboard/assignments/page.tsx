@@ -5,10 +5,12 @@ import { CalendarCheck } from "lucide-react";
 import { DashboardPageHeader } from "@/frontend/components/dashboard/page-header";
 import { EmptyState } from "@/frontend/components/feedback/empty-state";
 import { ErrorState } from "@/frontend/components/feedback/error-state";
+import { RunInspection } from "@/frontend/components/inspections/run-inspection";
 import { InspectionStatusBadge } from "@/frontend/components/inspections/status-badge";
 import { requireOnboardedAccount } from "@/backend/auth/account";
 import { getBookingsInMyAreas, getMyAssignments } from "@/backend/inspections/queries";
 import { formatInspectionDay, formatInspectionTime } from "@/shared/inspections/format";
+import { tripTitle } from "@/shared/inspections/homes";
 import type { InspectionBooking } from "@/shared/inspections/types";
 
 export const metadata: Metadata = { title: "My assignments" };
@@ -32,7 +34,7 @@ export default async function AssignmentsPage() {
       <DashboardPageHeader
         eyebrow="Property assistant"
         title="My assignments"
-        description="Inspections you are showing. Call the customer if anything changes; trips are under Transport."
+        description="Inspections you are showing. Press Start when you meet the customer and End when you finish. Call them if anything changes; trips are under Transport."
       />
       {failed || !bookings ? (
         <ErrorState className="bg-background" />
@@ -67,7 +69,7 @@ function BookingList({ bookings, showAssistant = false }: { bookings: Inspection
               </div>
               <p className="text-sm">
                 <Link href={`/dashboard/inspections/${b.id}`} className="font-semibold hover:underline">
-                  {b.property?.title ?? "Property removed"}
+                  {tripTitle(b.property?.title ?? "Property removed", b.extraHomes.length)}
                 </Link>
                 <span className="text-muted-foreground">
                   {b.property?.address ? ` · ${b.property.address}` : ""}
@@ -83,6 +85,21 @@ function BookingList({ bookings, showAssistant = false }: { bookings: Inspection
                 {showAssistant && ` · ${b.assistant?.name ?? "not assigned"}`}
                 {b.needsTransport && " · transport: see Transport"}
               </p>
+              {b.extraHomes.length > 0 && (
+                <ul className="text-sm text-muted-foreground">
+                  {b.extraHomes.map((h) => (
+                    <li key={h.id}>
+                      {formatInspectionTime(h.startsAt)} · {h.title ?? "Listing no longer online"}
+                      {h.address ? ` · ${h.address}` : ""}
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {!showAssistant && b.status === "confirmed" && (
+                <div className="pt-2">
+                  <RunInspection booking={b} />
+                </div>
+              )}
             </li>
           ))}
         </ul>

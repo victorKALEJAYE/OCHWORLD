@@ -21,7 +21,8 @@ function toType(r: Row): TransportType {
     isActive: r.is_active as boolean,
     sortOrder: r.sort_order as number,
     // Before migration 31 there is no vehicle column: one seat means a motorcycle.
-    vehicle: r.vehicle === "motorcycle" || (r.vehicle == null && (r.seats as number) <= 1) ? "motorcycle" : "car",
+    vehicle:
+      r.vehicle === "tricycle" ? "tricycle" : r.vehicle === "motorcycle" || (r.vehicle == null && (r.seats as number) <= 1) ? "motorcycle" : "car",
   };
 }
 
@@ -84,7 +85,7 @@ export async function getTransportTrips(): Promise<TransportTrip[] | null> {
     .from("transport_requests")
     .select(
       `${REQUEST_COLUMNS}, booking:inspection_bookings!inner(reference, status, payment_status, starts_at, contact_name, contact_phone,
-        property:properties(title, district:districts(name)), assistant:inspection_assistants(name))`
+        property:properties!inspection_bookings_property_id_fkey(title, district:districts(name)), assistant:inspection_assistants(name))`
     )
     .order("created_at", { ascending: false })
     .limit(300);

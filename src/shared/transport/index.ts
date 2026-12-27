@@ -7,6 +7,10 @@ import { z } from "zod";
 export type TransportStatus = "requested" | "arranged" | "en_route" | "completed" | "cancelled" | "unavailable";
 export type TransportRefundStatus = "none" | "due" | "refunded";
 
+export const RIDE_VEHICLES = ["motorcycle", "tricycle", "car"] as const;
+export type RideVehicle = (typeof RIDE_VEHICLES)[number];
+export const RIDE_VEHICLE_LABELS: Record<RideVehicle, string> = { motorcycle: "Motorcycle", tricycle: "Tricycle (Keke)", car: "Car" };
+
 export type TransportType = {
   id: string;
   name: string;
@@ -16,8 +20,8 @@ export type TransportType = {
   priceNaira: number;
   isActive: boolean;
   sortOrder: number;
-  /** Regular is a motorcycle, Comfort a car (migration 31). */
-  vehicle: "motorcycle" | "car";
+  /** Regular is a motorcycle, Keke Napep a tricycle (migration 40), Comfort a car. */
+  vehicle: RideVehicle;
 };
 
 export type TransportRequest = {
@@ -62,7 +66,7 @@ export const TRANSPORT_STATUS_LABELS: Record<TransportStatus, string> = {
 
 /** Customer-facing explanation of each status. */
 export const TRANSPORT_STATUS_HELP: Record<TransportStatus, string> = {
-  requested: "The OCHWORLD team is arranging a car and driver. Their details will appear here.",
+  requested: "The OCHWORLD team is arranging your ride and driver. Their details will appear here.",
   arranged: "Your driver will pick you up before the inspection.",
   en_route: "Your driver is on the way.",
   completed: "Trip completed.",
@@ -79,7 +83,7 @@ export const transportTypeSchema = z.object({
   seats: z.coerce.number().int().min(1, "At least 1 seat.").max(60),
   /** Naira added to the inspection fee when this ride is chosen (migration 36). */
   priceNaira: z.coerce.number().int("Whole naira only.").min(0, "Can't be negative.").max(10_000_000),
-  vehicle: z.enum(["motorcycle", "car"]).default("car"),
+  vehicle: z.enum(RIDE_VEHICLES).default("car"),
   sortOrder: z.coerce.number().int().min(0).max(999).default(0),
   isActive: z.boolean(),
 });
