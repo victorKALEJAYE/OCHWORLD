@@ -3,13 +3,17 @@
 import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Bell, Building2, CalendarCheck, Heart, HelpCircle, Inbox, LayoutDashboard, LogOut, MessageSquare, Plus, Scale, Settings, UserCog } from "lucide-react";
+import { Bell, Building2, CalendarCheck, ChevronRight, Heart, HelpCircle, Inbox, LogOut, MessageSquare, Plus, Scale, Settings, UserCog } from "lucide-react";
 import type { HeaderAccount } from "@/backend/auth/account";
 import { cn } from "@/shared/utils";
 
 type MenuLink = { href: string; label: string; icon: React.ComponentType<{ className?: string }> };
 
-/** The links a signed-in user gets, grouped. Shared by the desktop menu and the mobile panel. */
+/**
+ * The links a signed-in user gets, grouped. No "Overview": it is the first
+ * dashboard tab, and the name at the top of each menu opens it (owner, 28 Dec 2026).
+ * Shared by the desktop menu and the mobile panel.
+ */
 export function accountMenuGroups(account: HeaderAccount): { title?: string; links: MenuLink[] }[] {
   const groups: { title?: string; links: MenuLink[] }[] = [];
   if (!account.onboarded) {
@@ -18,7 +22,6 @@ export function accountMenuGroups(account: HeaderAccount): { title?: string; lin
   groups.push({
     title: "Your home search",
     links: [
-      { href: "/dashboard", label: "Overview", icon: LayoutDashboard },
       { href: "/dashboard#favourites", label: "Wishlist", icon: Heart },
       { href: "/dashboard#enquiries", label: "Enquiries you sent", icon: MessageSquare },
       { href: "/dashboard#legal", label: "Legal requests", icon: Scale },
@@ -127,6 +130,7 @@ export function AccountMenu({ account, unread = 0, className }: { account: Heade
         ref={panelRef}
         id={panelId}
         hidden={!open}
+        onClick={(e) => (e.target as HTMLElement).closest("a") && setOpen(false)}
         className="absolute right-0 top-full z-50 mt-3 max-h-[calc(100dvh-8rem)] w-72 max-w-[calc(100vw-2rem)] overflow-y-auto rounded-xl border bg-card text-foreground shadow-elevated ring-1 ring-black/5"
       >
         <AccountMenuContent account={account} unread={unread} />
@@ -139,13 +143,15 @@ export function AccountMenu({ account, unread = 0, className }: { account: Heade
 export function AccountMenuContent({ account, unread = 0 }: { account: HeaderAccount; unread?: number }) {
   return (
     <div>
-      <div className="flex items-center gap-3 border-b p-4">
+      <Link href="/dashboard" className="flex items-center gap-3 border-b p-4 transition-colors hover:bg-muted">
         <AccountAvatar initials={account.initials} className="size-10" />
-        <div className="min-w-0">
-          <p className="truncate text-sm font-semibold">{account.name}</p>
-          {account.email && <p className="truncate text-xs text-muted-foreground">{account.email}</p>}
-        </div>
-      </div>
+        <span className="min-w-0 flex-1">
+          <span className="sr-only">Your dashboard: </span>
+          <span className="block truncate text-sm font-semibold">{account.name}</span>
+          {account.email && <span className="block truncate text-xs text-muted-foreground">{account.email}</span>}
+        </span>
+        <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+      </Link>
       <div className="border-b py-2">
         <Link href="/dashboard/notifications" className="flex items-center gap-3 px-4 py-2.5 text-[0.95rem] font-semibold transition-colors hover:bg-muted">
           <Bell className="size-[1.1rem] text-primary-ink" aria-hidden="true" />

@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Heart, LogOut, Menu, MessageCircle, Phone, X } from "lucide-react";
+import { ChevronRight, Heart, LogOut, Menu, MessageCircle, Phone, X } from "lucide-react";
 import { AccountAvatar, accountMenuGroups } from "@/frontend/components/layout/account-menu";
 import { Button } from "@/frontend/components/ui/button";
 import { siteConfig } from "@/shared/config/site";
@@ -60,13 +60,15 @@ export function MobileNav({
       >
         {account ? (
           <div className="mb-3 border-b pb-3">
-            <div className="flex items-center gap-3 px-2 py-2">
+            <Link href="/dashboard" onClick={() => setOpen(false)} className="flex items-center gap-3 rounded-lg px-2 py-2 hover:bg-muted">
               <AccountAvatar initials={account.initials} className="size-10" />
-              <span className="min-w-0">
+              <span className="min-w-0 flex-1">
+                <span className="sr-only">Your dashboard: </span>
                 <span className="block truncate font-bold">{account.name}</span>
                 {account.email && <span className="block truncate text-sm text-muted-foreground">{account.email}</span>}
               </span>
-            </div>
+              <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+            </Link>
             <ul className="flex flex-col gap-0.5">
               {accountMenuGroups(account).flatMap((group) => group.links).map(({ href, label, icon: Icon }) => (
                 <li key={href + label}>

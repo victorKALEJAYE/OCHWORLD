@@ -47,8 +47,10 @@ import {
 import { loadMapHomes } from "@/backend/explore/actions";
 import { AboutAbuja } from "@/frontend/components/explore/about-abuja";
 import { AreaDetails } from "@/frontend/components/explore/area-details";
+import { RatingLine } from "@/frontend/components/explore/rating-line";
 import { MapSheet, type SheetState } from "@/frontend/components/explore/map-sheet";
 import { loadStreetMap } from "@/frontend/components/explore/map-style";
+import { RATING_INTRO } from "@/shared/explore/constants";
 import { bubbleRadius, landmarkOffset, type MapArea, type MapHome, type MapLandmark, type MapPhase } from "@/shared/explore/map";
 import { propertiesHref } from "@/shared/properties/filters";
 import { cn } from "@/shared/utils";
@@ -176,9 +178,8 @@ const ICON_BY_CLASS: Record<string, typeof Coffee> = {
 const iconFor = (kind: string, layer: PlaceLayer) => ICON_BY_CLASS[kind] ?? PLACES[layer].icon;
 type Place = { key: string; name: string; noun: string; kind: string; at: [number, number] };
 
-/** Rating halo: green for well rated, gold for middling, orange below 3, grey before rating. */
-const ratingColour = (score: number | null) =>
-  score === null ? "rgba(170, 170, 170, 0.18)" : score >= 4 ? "rgba(84, 170, 110, 0.5)" : score >= 3 ? "rgba(212, 164, 55, 0.48)" : "rgba(225, 110, 60, 0.48)";
+/** Rating halo: gold once rated, grey before. How good it is shows as the yellow line. */
+const ratingColour = (score: number | null) => (score === null ? "rgba(170, 170, 170, 0.18)" : "rgba(212, 164, 55, 0.48)");
 
 /** Halo colours per master-plan phase (plain colours: the map can't read CSS variables). */
 const PHASE_COLOURS: Record<MapPhase, string> = {
@@ -469,7 +470,7 @@ export function StreetSnapMap({ areas, landmarks, saved, initialArea, initialTab
         }
         const extra =
           layer === "rating"
-            ? a.score !== null ? ` · ${a.score.toFixed(1)} ★` : " · not rated"
+            ? ""
             : a.score !== null ? ` · ${a.score.toFixed(1)} ★` : a.listingCount > 0 ? ` · ${a.listingCount}` : "";
         const label = el(
           "span",
@@ -479,6 +480,13 @@ export function StreetSnapMap({ areas, landmarks, saved, initialArea, initialTab
           ),
           a.name + extra
         );
+        if (layer === "rating" && a.score !== null) {
+          const line = el("span", "mb-0.5 mt-0.5 block h-1 overflow-hidden rounded-full bg-gray-500/50");
+          const fill = el("span", cn("block h-full rounded-full", isSel ? "bg-black" : "bg-brand-gold"));
+          fill.style.width = `${(a.score / 5) * 100}%`;
+          line.append(fill);
+          label.append(line);
+        }
         button.append(ring, label);
       } else {
         button.title = a.name;
@@ -686,7 +694,7 @@ export function StreetSnapMap({ areas, landmarks, saved, initialArea, initialTab
     map.fitBounds(FCT_BOUNDS, { padding: fitPadding(30), duration: 800 });
   }
 
-  type Card = { key: string; title: string; detail: string; photo?: string; icon?: typeof Coffee; colour?: string; onClick: () => void; active: boolean };
+  type Card = { score?: number | null; key: string; title: string; detail: string; photo?: string; icon?: typeof Coffee; colour?: string; onClick: () => void; active: boolean };
   const cards: Card[] =
     placeLayer
       ? places.map((p) => ({
@@ -723,15 +731,16 @@ export function StreetSnapMap({ areas, landmarks, saved, initialArea, initialTab
           onClick: () => focusArea(l.districtSlug),
           active: false,
         }))
-      : (layer === "rating" ? [...visible].sort((x, y) => (y.score ?? -1) - (x.score ?? -1)) : visible).slice(0, 12).map((a) => ({
+      : (layer === "rating" ? [...visible].sort((x, y) => (y.score ?? -1) - (x.score ?? -1)) : visible.slice(0, 12)).map((a) => ({
           key: a.slug,
           title: a.name,
           detail:
             layer === "rating"
-              ? a.score !== null ? `${a.score.toFixed(1)} ★ · ${plural(a.listingCount, "listing")}` : `Not rated yet · ${plural(a.listingCount, "listing")}`
+              ? a.score === null ? "Not rated yet" : ""
               : layer === "cadastral"
                 ? `${a.phase ?? "Phase not recorded"} · ${plural(a.listingCount, "listing")}`
                 : `${plural(a.listingCount, "listing")}${a.score !== null ? ` · ${a.score.toFixed(1)} ★` : ""}`,
+          score: layer === "rating" ? a.score : null,
           photo: a.photo,
           onClick: () => focusArea(a.slug),
           active: a.slug === selected,
@@ -772,7 +781,7 @@ export function StreetSnapMap({ areas, landmarks, saved, initialArea, initialTab
       <p className="flex items-center gap-2 font-semibold">
         <span className="size-2 shrink-0 rounded-full bg-brand-gold" aria-hidden="true" />
         <span className="truncate">{current.name}</span>
-        {current.score !== null && <span className="shrink-0 text-brand-gold">{current.score.toFixed(1)} ★</span>}
+        {current.score !== null && layer !== "rating" && <span className="shrink-0 text-brand-gold">{current.score.toFixed(1)} ★</span>}
       </p>
       <p className="mt-0.5 text-sm text-white/70">
         {current.phase ? `${current.phase} · ` : ""}
@@ -791,8 +800,8 @@ export function StreetSnapMap({ areas, landmarks, saved, initialArea, initialTab
     </div>
   ) : (
     <div className="min-w-0">
-      <p className="font-semibold">{layer === "saved" ? "Your wishlist" : placeLayer ? `${placeNoun} in view` : layer === "fct" ? "About Abuja" : layerLabel}</p>
-      <p className="text-sm text-white/70">
+      <p className={layer === "rating" ? "text-xs font-semibold text-brand-gold" : "font-semibold"}>{layer === "saved" ? "Your wishlist" : placeLayer ? `${placeNoun} in view` : layer === "fct" ? "About Abuja" : layerLabel}</p>
+      <p className={layer === "rating" ? "text-sm font-semibold leading-snug" : "text-sm text-white/70"}>
         {layer === "saved"
           ? saved === null
             ? "Sign in to see them on the map"
@@ -803,6 +812,8 @@ export function StreetSnapMap({ areas, landmarks, saved, initialArea, initialTab
               : "Move the map to find some"
             : layer === "landmarks"
               ? plural(landmarks.length, "landmark")
+              : layer === "rating"
+                ? RATING_INTRO
               : plural(areas.length, "area")}
       </p>
     </div>
@@ -842,8 +853,8 @@ export function StreetSnapMap({ areas, landmarks, saved, initialArea, initialTab
                 setPlace(undefined);
                 // Place tabs open around the chosen area; the others start fresh.
                 if (!isPlaceLayer(l.value)) setSelected(undefined);
-                // Each tab's panel slides up from the bottom; About Abuja opens further to be read (owner, 26 Dec 2026).
-                setSheet(l.value === "fct" ? "half" : "peek");
+                // Each tab's panel slides up from the bottom; About Abuja and District Rating open further to be read (owner, 26 and 28 Dec 2026).
+                setSheet(l.value === "fct" || l.value === "rating" ? "half" : "peek");
                 // Bring a half-hidden pill fully into the row.
                 e.currentTarget.scrollIntoView({ block: "nearest", inline: "center" });
               }}
@@ -965,21 +976,8 @@ export function StreetSnapMap({ areas, landmarks, saved, initialArea, initialTab
               </li>
             </ul>
           )}
-          {layer === "rating" && (
-            <ul className="flex flex-wrap gap-2 text-xs" aria-label="Rating colours">
-              {[
-                { label: "4 ★ and up", score: 4.5 },
-                { label: "3 to 4 ★", score: 3.5 },
-                { label: "Below 3 ★", score: 2 },
-                { label: "Not rated yet", score: null },
-              ].map((r) => (
-                <li key={r.label} className="flex items-center gap-1.5 rounded-full bg-white/5 px-2.5 py-1">
-                  <span className="size-3 rounded-full" style={{ background: ratingColour(r.score) }} aria-hidden="true" />
-                  {r.label}
-                </li>
-              ))}
-              <li className="w-full text-white/60">Ratings are the OCHWORLD team&apos;s, out of 5.</li>
-            </ul>
+          {layer === "rating" && !current && (
+            <p className="text-xs text-white/60">The longer the yellow line, the better the rating. Rated by the OCHWORLD team.</p>
           )}
           {layer === "landmarks" && (
             <p className="text-xs text-white/60">
@@ -1020,7 +1018,7 @@ export function StreetSnapMap({ areas, landmarks, saved, initialArea, initialTab
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-semibold">{c.title}</span>
-                      <span className="block truncate text-xs text-white/60">{c.detail}</span>
+                      {c.score ? <RatingLine score={c.score} className="mt-2" /> : <span className="block truncate text-xs text-white/60">{c.detail}</span>}
                     </span>
                     <ChevronRight className="size-4 shrink-0 text-white/40" aria-hidden="true" />
                   </button>
@@ -1031,7 +1029,7 @@ export function StreetSnapMap({ areas, landmarks, saved, initialArea, initialTab
 
           <div className="space-y-2 border-t border-white/10 pt-4 text-xs text-white/55">
             <p>
-              Areas sit at their approximate centre; bubbles grow with the homes listed and stars are the OCHWORLD team&apos;s ratings. Home pins show
+              Areas sit at their approximate centre; bubbles grow with the homes listed and ratings are the OCHWORLD team&apos;s. Home pins show
               roughly where a home is, never the exact building. &ldquo;My location&rdquo; only moves the map on your screen: we never receive or keep it.
             </p>
           </div>
