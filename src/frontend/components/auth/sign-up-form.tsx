@@ -14,19 +14,22 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { AccountTypeToggle } from "@/frontend/components/auth/account-type-toggle";
 import { FormAlert, type AlertState } from "@/frontend/components/auth/form-alert";
 import { FormField } from "@/frontend/components/auth/form-field";
-import { OAuthButtons, OrDivider } from "@/frontend/components/auth/oauth-buttons";
+import { OAuthButtons } from "@/frontend/components/auth/oauth-buttons";
 import { PasswordInput } from "@/frontend/components/auth/password-input";
 import { PasswordStrength } from "@/frontend/components/auth/password-strength";
 import { CheckEmailCard } from "@/frontend/components/auth/check-email-card";
 import { createClient, getSiteUrl } from "@/frontend/client/supabase";
 import { friendlyAuthError } from "@/shared/auth/errors";
+import type { SocialProvider } from "@/shared/auth/providers";
 import { signUpSchema, type SignUpValues } from "@/shared/validation/auth";
 
 export function SignUpForm({
   defaultAccountType = "seeker",
   defaultOrganizationType = "agency",
   next,
+  providers,
 }: {
+  providers: SocialProvider[];
   defaultAccountType?: SignUpValues["accountType"];
   /** Organization type to preselect after signup when a professional starts here. */
   defaultOrganizationType?: "agency" | "landlord";
@@ -101,8 +104,7 @@ export function SignUpForm({
       </CardHeader>
 
       <CardContent className="space-y-6">
-        <OAuthButtons next={onboardingPath} disabled={isSubmitting} onError={(message) => setAlert({ type: "error", message })} />
-        <OrDivider label="or sign up with email" />
+        <OAuthButtons providers={providers} dividerLabel="or sign up with email" next={onboardingPath} disabled={isSubmitting} onError={(message) => setAlert({ type: "error", message })} />
 
         <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-5">
           <FormAlert state={alert} />

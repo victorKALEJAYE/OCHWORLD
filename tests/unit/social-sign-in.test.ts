@@ -1,0 +1,11 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { enabledProviders } from "@/shared/auth/providers";
+
+test("only sign-in services that are switched on get a button", () => {
+  assert.deepEqual(enabledProviders({ external: { google: true, apple: false, email: true } }), ["google"]);
+  assert.deepEqual(enabledProviders({ external: { apple: true, google: true } }), ["google", "apple"]);
+  assert.deepEqual(enabledProviders({ external: { google: "true" } }), []);
+  assert.deepEqual(enabledProviders({}), []);
+  assert.deepEqual(enabledProviders(null), []);
+});

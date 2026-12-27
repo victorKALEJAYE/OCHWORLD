@@ -34,6 +34,8 @@ export default function PrivacyPage() {
           <ul>
             <li>
               <strong>Your account:</strong> your name, email address and phone number, so you can sign in, save homes and book inspections.
+              If you choose to sign in with Google or Apple, they send us your name, email address and, from Google, your profile picture; we
+              never see your Google or Apple password.
             </li>
             <li>
               <strong>Enquiries:</strong> your name, email, phone (if you give it) and message, so the property manager or owner can reply to you.

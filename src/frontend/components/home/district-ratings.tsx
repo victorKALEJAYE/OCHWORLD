@@ -4,7 +4,8 @@ import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { ChevronRight, MapPin } from "lucide-react";
-import { RATING_CATEGORIES } from "@/shared/explore/constants";
+import { RatingLine } from "@/frontend/components/explore/rating-line";
+import { RATING_INTRO } from "@/shared/explore/constants";
 import type { HomeDistrict } from "@/backend/explore/queries";
 import { pluralize } from "@/shared/format";
 import { areaMapHref } from "@/shared/explore/map";
@@ -13,14 +14,14 @@ import { cn } from "@/shared/utils";
 
 /**
  * "District Rating" from the owner's 15 Dec 2026 design: a list of districts
- * (chips on phones) beside the chosen one's team scores, with a link to
- * SnapMap. Scores are the OCHWORLD team's, out of 5; unrated districts say so.
+ * (chips on phones) beside the chosen one, with a link to SnapMap. The
+ * OCHWORLD team's rating is one yellow line; an unrated district shows none.
  */
 export function DistrictRatingsStrip({ districts }: { districts: HomeDistrict[] }) {
   const [slug, setSlug] = useState(districts[0]?.slug);
   const current = districts.find((d) => d.slug === slug) ?? districts[0];
   if (!current) return null;
-  const scored = RATING_CATEGORIES.filter((c) => current.ratings[c.value]);
+  const anyRated = districts.some((d) => d.score !== null);
 
   return (
     <section className="mx-auto mt-8 max-w-content px-4 sm:mt-12 sm:px-6" aria-labelledby="district-rating">
@@ -40,6 +41,9 @@ export function DistrictRatingsStrip({ districts }: { districts: HomeDistrict[] 
             <ChevronRight className="size-4" aria-hidden="true" />
           </Link>
         </div>
+
+        {/* Same as the map (owner, 28 Dec 2026): his sentence, then one yellow line each. Shown once a district is rated. */}
+        {anyRated && <p className="mb-4 max-w-3xl font-semibold leading-snug">{RATING_INTRO}</p>}
 
         <div className="grid gap-4 lg:grid-cols-[22rem_1fr] lg:gap-6">
           {/* Phones: chips. Laptops: cards. */}
@@ -66,12 +70,8 @@ export function DistrictRatingsStrip({ districts }: { districts: HomeDistrict[] 
                         {d.phase ? `${d.phase} · ` : ""}
                         {pluralize(d.listingCount, "home")}
                       </span>
+                      {d.score !== null && <RatingLine score={d.score} className="mt-1.5 hidden lg:block" />}
                     </span>
-                    {d.score !== null && (
-                      <span className={cn("rounded-full px-2 py-0.5 text-xs font-bold", active ? "bg-brand-gold text-black" : "bg-black text-brand-gold")}>
-                        {d.score.toFixed(1)} ★
-                      </span>
-                    )}
                   </button>
                 </li>
               );
@@ -86,34 +86,11 @@ export function DistrictRatingsStrip({ districts }: { districts: HomeDistrict[] 
                 <h3 className="mt-2 font-display text-xl font-extrabold sm:text-2xl">{current.name}</h3>
                 {current.summary && <p className="mt-1 line-clamp-1 text-sm text-muted-foreground sm:line-clamp-2">{current.summary}</p>}
               </div>
-              {current.score !== null && (
-                <div className="shrink-0 text-right">
-                  <p className="text-xs text-muted-foreground">Overall score</p>
-                  <p className="font-display text-3xl font-extrabold text-primary-ink sm:text-4xl">{current.score.toFixed(1)}</p>
-                </div>
-              )}
             </div>
 
-            {scored.length > 0 && (
-              <dl className="mt-5 grid gap-x-6 gap-y-4 sm:grid-cols-2">
-                {scored.map(({ value, label }) => {
-                  const score = current.ratings[value]!.score;
-                  return (
-                    <div key={value}>
-                      <div className="flex justify-between text-sm">
-                        <dt>{label}</dt>
-                        <dd className="font-bold">{score}/5</dd>
-                      </div>
-                      <span aria-hidden="true" className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-muted">
-                        <span className={cn("block h-full rounded-full", value === "flood_safety" ? "bg-success" : "bg-primary")} style={{ width: `${(score / 5) * 100}%` }} />
-                      </span>
-                    </div>
-                  );
-                })}
-              </dl>
-            )}
+            {current.score !== null && <RatingLine score={current.score} className="mt-5" />}
 
-            <div className={cn("flex flex-wrap items-center justify-between gap-3", scored.length > 0 ? "mt-5 border-t pt-4" : "mt-3")}>
+            <div className={cn("flex flex-wrap items-center justify-between gap-3", current.score !== null ? "mt-5 border-t pt-4" : "mt-3")}>
               <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
                 <MapPin className="size-4 text-primary-ink" aria-hidden="true" /> {pluralize(current.listingCount, "home")} listed
               </p>

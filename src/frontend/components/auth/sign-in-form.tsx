@@ -12,13 +12,14 @@ import { Input } from "@/frontend/components/ui/input";
 import { IconField } from "@/frontend/components/auth/auth-shell";
 import { FormAlert, type AlertState } from "@/frontend/components/auth/form-alert";
 import { FormField } from "@/frontend/components/auth/form-field";
-import { OAuthButtons, OrDivider } from "@/frontend/components/auth/oauth-buttons";
+import { OAuthButtons } from "@/frontend/components/auth/oauth-buttons";
 import { PasswordInput } from "@/frontend/components/auth/password-input";
 import { createClient } from "@/frontend/client/supabase";
 import { friendlyAuthError } from "@/shared/auth/errors";
+import type { SocialProvider } from "@/shared/auth/providers";
 import { signInSchema, type SignInValues } from "@/shared/validation/auth";
 
-export function SignInForm({ next, initialError }: { next: string; initialError?: string }) {
+export function SignInForm({ next, initialError, providers }: { next: string; initialError?: string; providers: SocialProvider[] }) {
   const router = useRouter();
   const [alert, setAlert] = React.useState<AlertState>(initialError ? { type: "error", message: initialError } : null);
 
@@ -47,8 +48,7 @@ export function SignInForm({ next, initialError }: { next: string; initialError?
   // The heading ("Welcome back") is in the photo band of <AuthShell>; this is the card.
   return (
     <div className="space-y-5">
-      <OAuthButtons next={next} disabled={isSubmitting} onError={(message) => setAlert({ type: "error", message })} long />
-      <OrDivider />
+      <OAuthButtons providers={providers} next={next} disabled={isSubmitting} onError={(message) => setAlert({ type: "error", message })} long />
 
       <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
         <FormAlert state={alert} />
