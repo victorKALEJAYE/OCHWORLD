@@ -3,12 +3,13 @@ import { cn } from "@/shared/utils";
 
 /**
  * Our own side-view drawings for the ride options (owner, 18 Dec 2026):
- * Regular is a motorcycle, Keke Napep a tricycle, Comfort a car. Gold body, dark tyres; they follow
+ * Regular is a motorcycle, Keke Napep a tricycle, Comfort a car, Executive a
+ * black car. Gold body, dark tyres; they follow
  * the theme through currentColor and the primary colour.
  */
-export function RideArt({ vehicle, className }: { vehicle: RideVehicle; className?: string }) {
+export function RideArt({ vehicle, name, className }: { vehicle: RideVehicle; name?: string; className?: string }) {
   if (vehicle === "tricycle") return <Keke className={className} />;
-  return vehicle === "motorcycle" ? <Motorcycle className={className} /> : <CarArt className={className} />;
+  return vehicle === "motorcycle" ? <Motorcycle className={className} /> : <CarArt className={className} black={/executive/i.test(name ?? "")} />;
 }
 
 function Motorcycle({ className }: { className?: string }) {
@@ -63,18 +64,18 @@ function Keke({ className }: { className?: string }) {
   );
 }
 
-function CarArt({ className }: { className?: string }) {
+function CarArt({ className, black = false }: { className?: string; black?: boolean }) {
   return (
     <svg viewBox="0 0 120 72" role="img" aria-label="Car" className={cn("h-auto w-full", className)}>
       <ellipse cx="60" cy="68" rx="54" ry="3" className="fill-foreground/10" />
       {/* body */}
       <path
         d="M8 50 Q6 40 14 38 L30 34 L44 20 Q48 16 56 16 L78 16 Q86 16 92 22 L102 34 L110 36 Q116 38 116 46 L116 50 Q116 54 112 54 L8 54 Q6 54 8 50 Z"
-        className="fill-primary"
+        className={black ? "fill-foreground" : "fill-primary"}
       />
       {/* windows */}
-      <path d="M48 22 Q50 20 54 20 L66 20 L66 34 L36 34 Z" className="fill-foreground/80" />
-      <path d="M70 20 L80 20 Q86 20 90 25 L97 34 L70 34 Z" className="fill-foreground/80" />
+      <path d="M48 22 Q50 20 54 20 L66 20 L66 34 L36 34 Z" className={black ? "fill-primary" : "fill-foreground/80"} />
+      <path d="M70 20 L80 20 Q86 20 90 25 L97 34 L70 34 Z" className={black ? "fill-primary" : "fill-foreground/80"} />
       {/* door line and handle */}
       <path d="M68 20 L68 52" className="stroke-foreground/30" strokeWidth="1.5" />
       <rect x="72" y="38" width="7" height="2" rx="1" className="fill-foreground/50" />

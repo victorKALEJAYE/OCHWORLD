@@ -194,7 +194,7 @@ export function SavedHomesPanel({ properties }: { properties: PropertyCardData[]
   return (
     <DashboardSection
       id="favourites"
-      title="Favourites"
+      title="Wishlist"
       action={
         <Link href="/properties" className="link text-sm">
           Browse properties
@@ -206,7 +206,7 @@ export function SavedHomesPanel({ properties }: { properties: PropertyCardData[]
       ) : (
         <EmptyState
           icon={Heart}
-          title="No favourites yet"
+          title="Your wishlist is empty"
           description="Tap the heart on any property to keep it here."
           className="bg-background"
           action={

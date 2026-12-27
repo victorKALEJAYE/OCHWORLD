@@ -30,7 +30,7 @@ type Props = {
   types: InspectionType[];
   /** Which kind is chosen at the start (from the listing's Physical / Virtual boxes). */
   initialMode?: "physical" | "virtual";
-  /** Ride options (Regular, Keke Napep, Comfort). Empty: physical inspections have no ride option. */
+  /** Ride options (Regular, Keke Napep, Comfort, Executive). Empty: physical inspections have no ride option. */
   transportTypes: TransportType[];
   pickupAreas: PickupEstimate[];
   /** Google Maps Embed key (limited to our websites). Absent: the drawn trip only. */
@@ -531,7 +531,7 @@ export function InspectionWizard({ property, types, initialMode = "physical", tr
                     <RideRow
                       selected={selected}
                       onSelect={() => setRide(r.id)}
-                      icon={<RideArt vehicle={r.vehicle} className="w-10" />}
+                      icon={<RideArt vehicle={r.vehicle} name={r.name} className="w-10" />}
                       title={r.name}
                       detail={r.description ?? `${RIDE_VEHICLE_LABELS[r.vehicle]} · ${r.seats === 1 ? "1 person" : `up to ${r.seats} people`}`}
                       price={feeText(fee + r.priceNaira)}

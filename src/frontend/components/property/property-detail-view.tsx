@@ -250,7 +250,7 @@ export function PropertyDetailView({ property, similar, viewer, saved, ratings =
             {/* Owner, 19 Dec 2026: the agent contact card and enquiry form were removed; booking an inspection is the way in. */}
             <FavouriteButton propertyId={property.id} initialFavourite={saved} variant="full" />
             {!viewer && (
-              <p className="text-center text-xs text-muted-foreground">Sign in to keep favourites and track your inspections.</p>
+              <p className="text-center text-xs text-muted-foreground">Sign in to keep a wishlist and track your inspections.</p>
             )}
           </aside>
         </div>

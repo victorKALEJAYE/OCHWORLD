@@ -82,7 +82,11 @@ export default async function OperationsSettingsPage() {
       <Section title="Inspection fees">
         <div className="space-y-3">
           <p className="text-sm text-muted-foreground">
-            What the customer pays for the inspection. The ride they choose is added on top (prices are on the Transport page).
+            What the customer pays for the inspection. The ride they choose is added on top:{" "}
+            <Link href="/dashboard/transport#rides" className="font-semibold text-primary-ink underline">
+              set ride prices, including Keke and Executive
+            </Link>
+            .
           </p>
           {data.types
             .filter((t) => t.slug !== "land")

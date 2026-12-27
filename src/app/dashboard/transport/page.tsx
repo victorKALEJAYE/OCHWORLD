@@ -6,7 +6,8 @@ import { DashboardSection } from "@/frontend/components/dashboard/dashboard-sect
 import { DashboardPageHeader } from "@/frontend/components/dashboard/page-header";
 import { EmptyState } from "@/frontend/components/feedback/empty-state";
 import { ErrorState } from "@/frontend/components/feedback/error-state";
-import { ArrangeTripForm, TransportTypeForm } from "@/frontend/components/transport/transport-forms";
+import { RideOptions } from "@/frontend/components/transport/ride-options";
+import { ArrangeTripForm } from "@/frontend/components/transport/transport-forms";
 import { Badge } from "@/frontend/components/ui/badge";
 import { Button } from "@/frontend/components/ui/button";
 import { requireOnboardedAccount } from "@/backend/auth/account";
@@ -16,7 +17,6 @@ import { getTransportWorkList, type WorkItem } from "@/backend/transport/service
 import { formatNaira } from "@/shared/format";
 import { formatInspectionDate, formatInspectionTime } from "@/shared/inspections/format";
 import { TRANSPORT_STATUS_LABELS, type TransportType } from "@/shared/transport";
-import { RIDE_VEHICLE_LABELS } from "@/shared/transport";
 
 export const metadata: Metadata = { title: "Transport" };
 
@@ -76,6 +76,8 @@ export default async function TransportPage() {
     <>
       {header}
 
+      {isAdmin && types && <RideOptions types={types} />}
+
       <DashboardSection title={`To do (${open.length})`}>
         {open.length === 0 ? (
           <EmptyState icon={Car} title="No trips to arrange" className="bg-background" />
@@ -95,25 +97,6 @@ export default async function TransportPage() {
               <TripCard key={w.trip.id} item={w} isAdmin={isAdmin} />
             ))}
           </ul>
-        </DashboardSection>
-      )}
-
-      {isAdmin && types && (
-        <DashboardSection title={`Ride options (${types.length})`}>
-          <div className="space-y-4">
-            {types.map((t) => (
-              <details key={t.id} className="rounded-lg border bg-background p-4 shadow-card">
-                <summary className="cursor-pointer font-semibold">
-                  {t.name} · {RIDE_VEHICLE_LABELS[t.vehicle]} · up to {t.seats} · {t.priceNaira === 0 ? (t.isActive ? "free" : "no price yet") : `${formatNaira(t.priceNaira)} on top of the fee`}{" "}
-                  <Badge variant={t.isActive ? "success" : "neutral"}>{t.isActive ? "On offer" : "Off"}</Badge>
-                </summary>
-                <div className="mt-4">
-                  <TransportTypeForm type={t} />
-                </div>
-              </details>
-            ))}
-            {/* Owner, 18 Dec 2026: fixed ride options, so no "add" form. Keke Napep (27 Dec 2026) starts off until it has a price. */}
-          </div>
         </DashboardSection>
       )}
     </>

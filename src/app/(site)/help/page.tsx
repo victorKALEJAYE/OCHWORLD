@@ -39,7 +39,7 @@ const sections: { title: string; id: string; items: QA[] }[] = [
       },
       {
         q: "How do I save a home?",
-        a: "Tap the heart on a listing while signed in. Your saved homes are under Favourites in your account menu, and on the Saved tab of the Explore map.",
+        a: "Tap the heart on a listing while signed in. Your saved homes are under Wishlist in your account menu, and on the Wishlist tab of the Explore map.",
       },
     ],
   },
@@ -79,7 +79,7 @@ const sections: { title: string; id: string; items: QA[] }[] = [
     items: [
       {
         q: "Can OCHWORLD take me to the inspection?",
-        a: "Yes, for physical inspections. Choose from the rides on offer: Regular (motorcycle, one person), Comfort (car) and, when available, Keke Napep (tricycle). Tell us where to pick you up, and we collect you before your time. You can also choose your own transport and meet us at the gate. Pick the area you are coming from to see about how long the trip takes and when to set off.",
+        a: "Yes, for physical inspections. Choose from the rides on offer: Regular (motorcycle, one person), Comfort (car) and, when available, Keke Napep (tricycle) and Executive (executive car). Tell us where to pick you up, and we collect you before your time. You can also choose your own transport and meet us at the gate. Pick the area you are coming from to see about how long the trip takes and when to set off.",
       },
       {
         q: "How much does it cost?",

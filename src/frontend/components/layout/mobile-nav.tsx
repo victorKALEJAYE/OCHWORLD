@@ -94,7 +94,7 @@ export function MobileNav({
             <span className="grid size-9 place-items-center rounded-lg bg-muted text-primary-ink">
               <Heart className="size-[1.1rem]" aria-hidden="true" />
             </span>
-            Saved homes (sign in)
+            Wishlist (sign in)
           </Link>
         )}
         <div className={cn("mt-5 grid gap-3", signedIn ? "grid-cols-1" : "grid-cols-2")}>

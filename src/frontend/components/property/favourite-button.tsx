@@ -38,7 +38,7 @@ export function FavouriteButton({ propertyId, initialFavourite, variant = "icon"
     startTransition(async () => {
       const result = await setFavourite(propertyId, next);
       if (result.status === "ok") {
-        setMessage(next ? "Added to favourites" : "Removed from favourites");
+        setMessage(next ? "Added to your wishlist" : "Removed from your wishlist");
         if (next) {
           noteAction(propertyId, "save");
           const outcome = searchOutcomeFor(propertyId, "save");
@@ -51,12 +51,12 @@ export function FavouriteButton({ propertyId, initialFavourite, variant = "icon"
         const back = window.location.pathname + window.location.search;
         router.push(`/sign-in?next=${encodeURIComponent(back)}`);
       } else {
-        setMessage("Couldn't update favourites. Please try again.");
+        setMessage("Couldn't update your wishlist. Please try again.");
       }
     });
   }
 
-  const label = favourite ? "Remove from favourites" : "Add to favourites";
+  const label = favourite ? "Remove from wishlist" : "Add to wishlist";
   const heart = (
     <Heart
       aria-hidden="true"
@@ -89,7 +89,7 @@ export function FavouriteButton({ propertyId, initialFavourite, variant = "icon"
           className={cn("w-full", className)}
         >
           {heart}
-          {favourite ? "In your favourites" : "Add to favourites"}
+          {favourite ? "In your wishlist" : "Add to wishlist"}
         </Button>
       )}
       <span role="status" className="sr-only">

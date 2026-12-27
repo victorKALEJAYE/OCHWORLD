@@ -58,7 +58,7 @@ export function ArrangeTripForm({ trip }: { trip: TransportRequest }) {
   );
 }
 
-/** OCHWORLD team: edit a ride option (Regular, Keke Napep or Comfort) and its price, added to the inspection fee. */
+/** OCHWORLD team: edit a ride option (Regular, Keke Napep, Comfort or Executive) and its price, added to the inspection fee. */
 export function TransportTypeForm({ type }: { type?: TransportType }) {
   const [state, action, pending] = useActionState(saveTransportType, IDLE);
   return (
@@ -92,7 +92,7 @@ export function TransportTypeForm({ type }: { type?: TransportType }) {
       </div>
       <div className="flex flex-wrap items-center gap-4 sm:col-span-2 lg:col-span-5">
         <label className="flex items-center gap-2 text-sm">
-          <input type="checkbox" name="isActive" defaultChecked={type?.isActive ?? true} className="size-4" /> On offer
+          <input type="checkbox" name="isActive" defaultChecked={type?.isActive ?? true} className="size-4" /> Customers can choose this ride
         </label>
         <Button type="submit" size="sm" disabled={pending}>
           {pending && <Loader2 className="animate-spin" aria-hidden="true" />} {type ? "Save" : "Add vehicle type"}

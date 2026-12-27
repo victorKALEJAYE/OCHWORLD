@@ -19,7 +19,7 @@ export function accountMenuGroups(account: HeaderAccount): { title?: string; lin
     title: "Your home search",
     links: [
       { href: "/dashboard", label: "Overview", icon: LayoutDashboard },
-      { href: "/dashboard#favourites", label: "Favourites", icon: Heart },
+      { href: "/dashboard#favourites", label: "Wishlist", icon: Heart },
       { href: "/dashboard#enquiries", label: "Enquiries you sent", icon: MessageSquare },
       { href: "/dashboard#legal", label: "Legal requests", icon: Scale },
       { href: "/dashboard/inspections", label: "My inspections", icon: CalendarCheck },

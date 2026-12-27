@@ -98,7 +98,7 @@ const LAYERS: { value: Layer; label: string; icon: typeof Coffee }[] = [
   { value: "landmarks", label: "Landmarks", icon: Landmark },
   { value: "cadastral", label: "Cadastrals", icon: Layers },
   { value: "parks", label: "Parks", icon: Trees },
-  { value: "saved", label: "Saved", icon: Heart },
+  { value: "saved", label: "Wishlist", icon: Heart },
   { value: "restaurants", label: "Restaurants", icon: UtensilsCrossed },
   { value: "cafes", label: "Café", icon: Coffee },
   // Owner, 21 Dec 2026: everyday places near a home.
@@ -791,7 +791,7 @@ export function StreetSnapMap({ areas, landmarks, saved, initialArea, initialTab
     </div>
   ) : (
     <div className="min-w-0">
-      <p className="font-semibold">{layer === "saved" ? "Your saved homes" : placeLayer ? `${placeNoun} in view` : layer === "fct" ? "About Abuja" : layerLabel}</p>
+      <p className="font-semibold">{layer === "saved" ? "Your wishlist" : placeLayer ? `${placeNoun} in view` : layer === "fct" ? "About Abuja" : layerLabel}</p>
       <p className="text-sm text-white/70">
         {layer === "saved"
           ? saved === null
@@ -933,7 +933,7 @@ export function StreetSnapMap({ areas, landmarks, saved, initialArea, initialTab
           {layer === "saved" && saved === null && (
             <div className="flex items-center gap-3 rounded-2xl bg-white/5 p-3">
               <Heart className="size-5 shrink-0 text-brand-gold" aria-hidden="true" />
-              <span className="flex-1">Sign in to see the homes you&apos;ve saved on the map.</span>
+              <span className="flex-1">Sign in to see your wishlist on the map.</span>
               <Link href="/sign-in?next=%2Fareas" className="shrink-0 font-semibold text-brand-gold hover:underline">
                 Sign in
               </Link>
@@ -942,12 +942,12 @@ export function StreetSnapMap({ areas, landmarks, saved, initialArea, initialTab
           {layer === "saved" && saved !== null && (
             <p className="text-white/70">
               {savedHomes.length === 0
-                ? "None of your saved homes has a map point yet. "
+                ? "None of the homes in your wishlist has a map point yet. "
                 : saved.slugs.length > savedHomes.length
                   ? `${plural(saved.slugs.length - savedHomes.length, "saved home")} ${saved.slugs.length - savedHomes.length === 1 ? "has" : "have"} no map point yet. `
                   : "Pins show roughly where each home is, never the exact building. "}
               <Link href="/dashboard#favourites" className="font-semibold text-brand-gold underline">
-                All your saved homes
+                Open your wishlist
               </Link>
             </p>
           )}

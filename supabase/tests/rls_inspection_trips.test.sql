@@ -65,6 +65,8 @@ select pg_temp.check('and its name is the one the pages use', exists (select 1 f
 select pg_temp.check('extra homes start switched off', (select extra_homes_pricing = 'off' and max_homes = 5 from public.inspection_settings));
 select pg_temp.check('Keke starts off, for the super admin to price',
   (select not is_active and price_naira = 0 and seats = 3 from public.transport_categories where vehicle = 'tricycle'));
+select pg_temp.check('Executive starts off, for the super admin to price',
+  (select count(*) = 1 and bool_and(not is_active and price_naira = 0) from public.transport_categories where name = 'Executive'));
 set role authenticated;
 select pg_temp.me('c1000000-0000-4000-a000-000000004001');
 select pg_temp.fails('no extra homes while switched off', $$select pg_temp.hold('trip-1', '10:00', array['trip-2'])$$, 'extra_homes_off');

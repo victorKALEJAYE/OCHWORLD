@@ -119,6 +119,7 @@ Owner's choices (14 Dec 2026): a flat price per vehicle type (Car, up to 4, to s
 - **Start and End:** `start_inspection` (from an hour before, confirmed bookings) and `end_inspection` (marks it completed), for the booking's assistant or the team. Once started, the customer can't cancel or move it.
 - **Ratings:** `rate_inspection`, once per completed booking, by its customer. `inspection_ratings` is readable only by platform admins (**Operations → Agent ratings**) and the customer who wrote it.
 - **Keke Napep:** a third ride (`transport_categories.vehicle = 'tricycle'`, up to 3 people), switched off with no price until the super admin prices it and ticks "On offer" on **Transport**.
+- **Executive** (migration 42, 28 Dec 2026): a fourth ride, a car for up to 4, also off with no price. Rides and prices come first on the Transport page (`/dashboard/transport#rides`).
 - A listing's organization sees and hears about its own home and time only. Deleting or hiding a listing also looks at trips it is an extra home on.
 - Tests: `rls_inspection_trips.test.sql`.
 
