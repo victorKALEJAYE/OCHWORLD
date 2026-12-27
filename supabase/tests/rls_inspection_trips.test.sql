@@ -62,11 +62,13 @@ select pg_temp.check('the API sees one link from a booking to its property', not
   select 1 from pg_constraint k where k.conrelid = 'public.inspection_extra_homes'::regclass and k.contype = 'p'
     and (select count(*) from pg_attribute a where a.attrelid = k.conrelid and a.attnum = any (k.conkey) and a.attname in ('booking_id', 'property_id')) = 2));
 select pg_temp.check('and its name is the one the pages use', exists (select 1 from pg_constraint where conname = 'inspection_bookings_property_id_fkey'));
-select pg_temp.check('extra homes start switched off', (select extra_homes_pricing = 'off' and max_homes = 5 from public.inspection_settings));
-select pg_temp.check('Keke starts off, for the super admin to price',
-  (select not is_active and price_naira = 0 and seats = 3 from public.transport_categories where vehicle = 'tricycle'));
-select pg_temp.check('Executive starts off, for the super admin to price',
-  (select count(*) = 1 and bool_and(not is_active and price_naira = 0) from public.transport_categories where name = 'Executive'));
+select pg_temp.check('extra homes start at 5,000 each (migration 43)', (select extra_homes_pricing = 'extra_fee' and extra_home_price = 5000 and max_homes = 5 from public.inspection_settings));
+select pg_temp.check('Keke starts on offer at 5,000',
+  (select is_active and price_naira = 5000 and seats = 3 from public.transport_categories where vehicle = 'tricycle'));
+select pg_temp.check('Executive starts on offer at 9,000',
+  (select count(*) = 1 and bool_and(is_active and price_naira = 9000) from public.transport_categories where name = 'Executive'));
+-- The checks below start from switched off.
+update public.inspection_settings set extra_homes_pricing = 'off', extra_home_price = 0;
 set role authenticated;
 select pg_temp.me('c1000000-0000-4000-a000-000000004001');
 select pg_temp.fails('no extra homes while switched off', $$select pg_temp.hold('trip-1', '10:00', array['trip-2'])$$, 'extra_homes_off');
@@ -74,7 +76,7 @@ update public.inspection_settings set extra_homes_pricing = 'one_fee';
 select pg_temp.check('a customer cannot change the price rule', (select extra_homes_pricing = 'off' from public.inspection_settings));
 update public.transport_categories set price_naira = 1, is_active = true where vehicle = 'tricycle';
 reset role;
-select pg_temp.check('a customer cannot price a ride', (select price_naira = 0 from public.transport_categories where vehicle = 'tricycle'));
+select pg_temp.check('a customer cannot price a ride', (select price_naira = 5000 from public.transport_categories where vehicle = 'tricycle'));
 
 set role authenticated;
 select pg_temp.me('d1000000-0000-4000-a000-000000004006');

@@ -53,9 +53,9 @@ select pg_temp.check('guests are offered exactly Physical and Virtual',
 select pg_temp.check('the types say which is virtual',
   (select mode from public.inspection_types where slug = 'virtual') = 'virtual'
   and (select mode from public.inspection_types where slug = 'standard') = 'physical');
-select pg_temp.check('the ride options are Regular (motorcycle) and Comfort (car), with their starting prices',
+select pg_temp.check('the ride options are Regular, Keke Napep, Comfort and Executive, with their starting prices',
   (select array_agg(name || ':' || vehicle || ':' || price_naira order by sort_order) from public.transport_categories where is_active)
-    = array['Regular:motorcycle:4200', 'Comfort:car:5800']);
+    = array['Regular:motorcycle:4200', 'Keke Napep:tricycle:5000', 'Comfort:car:5800', 'Executive:car:9000']);
 select pg_temp.check('virtual inspections have free times too',
   exists (select 1 from public.inspection_available_slots(pg_temp.id('prop'), pg_temp.id('virtual'), (select v from ids where k = 'day')::date)));
 reset role;

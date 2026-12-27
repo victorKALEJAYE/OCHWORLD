@@ -112,7 +112,7 @@ set role authenticated;
 select set_config('request.jwt.claim.sub', 'c2000000-0000-4000-a000-0000000000c2', false);
 select pg_temp.check('customers cannot see other customers'' trips', (select count(*) from public.transport_requests) = 0);
 insert into ids select 'b2', public.hold_inspection(pg_temp.id('prop'), pg_temp.id('type'), pg_temp.at('14:00'), true,
-  'Garki Area 11', 'Customer Two', '08030000002', gen_random_uuid(), null, 3)::text;
+  'Garki Area 11', 'Customer Two', '08030000002', gen_random_uuid(), null, 4)::text;
 select pg_temp.check('without a type, the first option that fits is used',
   (select category_name from public.transport_requests where booking_id = pg_temp.id('b2')) = 'Comfort');
 insert into ids select 'r2', id::text from public.transport_requests where booking_id = pg_temp.id('b2');
