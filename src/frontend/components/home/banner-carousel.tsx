@@ -91,9 +91,9 @@ export function BannerCarousel({ banners }: { banners: Banner[] }) {
                     <Image src={b.image} alt="" fill sizes="(min-width: 1280px) 560px, 50vw" className="object-cover" />
                   </span>
                 )}
-                <span className={cn("flex flex-col items-start justify-center p-5 sm:p-9 lg:p-12", b.image ? "w-[60%] sm:w-[52%]" : "w-full")}>
+                <span className={cn("flex flex-col items-start justify-center p-5 sm:px-8 sm:py-5 lg:p-12", b.image ? "w-[60%] sm:w-[52%]" : "w-full")}>
                   <span className={cn("text-[0.65rem] font-bold uppercase tracking-[0.12em] sm:text-sm", tone.kicker)}>{b.kicker}</span>
-                  <span className="mt-1 font-display text-xl font-extrabold leading-tight sm:text-3xl lg:text-4xl">{b.title}</span>
+                  <span className="mt-1 font-display text-xl font-extrabold leading-tight sm:text-2xl md:text-3xl lg:text-4xl">{b.title}</span>
                   <span className="mt-1.5 text-xs leading-snug sm:mt-3 sm:text-base">{b.text}</span>
                   <span className={cn("mt-3 inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold sm:mt-5 sm:px-5 sm:py-2.5 sm:text-sm", tone.action)}>
                     {b.action} <ArrowRight className="size-3.5 sm:size-4" aria-hidden="true" />
