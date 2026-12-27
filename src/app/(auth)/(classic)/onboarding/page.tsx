@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: "Set up your account" };
 type Props = { searchParams: Promise<{ type?: string }> };
 
 /**
- * Every new account passes through here once (email, Google and Apple alike),
+ * Every new account passes through here once (email and Google alike),
  * because OAuth sign-ups never see the sign-up form's account-type choice.
  */
 export default async function OnboardingPage({ searchParams }: Props) {

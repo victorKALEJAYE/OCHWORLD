@@ -41,7 +41,7 @@ or `agent`. One user can belong to several organizations.
                                  ▼
  ┌────────────────────────────── Supabase ──────────────────────────────────────┐
  │ Postgres + Row Level Security   ← the security boundary                      │
- │ Auth (email/password, Google, Apple)                                         │
+ │ Auth (email/password, Google)                                                │
  │ Storage: property-images/<organization_id>/<property_id>/<file>              │
  └──────────────────────────────────────────────────────────────────────────────┘
 

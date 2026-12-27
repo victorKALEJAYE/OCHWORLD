@@ -1,7 +1,7 @@
 import { enabledProviders, type SocialProvider } from "@/shared/auth/providers";
 
 /**
- * Which of Google and Apple are switched on in Supabase (Authentication →
+ * Whether Google sign-in is switched on in Supabase (Authentication →
  * Providers), so the pages never show a button that can't work. A change there
  * shows within about a minute, with no new release. If Supabase can't be asked,
  * only email sign-in is offered.

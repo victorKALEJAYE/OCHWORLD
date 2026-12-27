@@ -1,5 +1,5 @@
 /** Sign-in services besides email, in the order their buttons appear. */
-export const SOCIAL_PROVIDERS = ["google", "apple"] as const;
+export const SOCIAL_PROVIDERS = ["google"] as const;
 export type SocialProvider = (typeof SOCIAL_PROVIDERS)[number];
 
 /** The services switched on, from Supabase's public auth settings. Anything unexpected counts as off. */

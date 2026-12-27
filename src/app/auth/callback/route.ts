@@ -3,7 +3,7 @@ import { createClient } from "@/backend/db/server";
 import { safeNextPath } from "@/shared/validation/auth";
 
 /**
- * Google, Apple, email-confirmation and password-reset links all land here.
+ * Google, email-confirmation and password-reset links all land here.
  * We swap the one-time code for a session cookie, then send the user on.
  */
 export async function GET(request: NextRequest) {

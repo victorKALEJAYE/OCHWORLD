@@ -3,7 +3,7 @@
 import * as React from "react";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/frontend/components/ui/button";
-import { AppleIcon, GoogleIcon } from "@/frontend/components/icons";
+import { GoogleIcon } from "@/frontend/components/icons";
 import { createClient, getSiteUrl } from "@/frontend/client/supabase";
 import { friendlyAuthError } from "@/shared/auth/errors";
 import type { SocialProvider } from "@/shared/auth/providers";
@@ -12,7 +12,6 @@ import Link from "next/link";
 
 const BUTTONS: { id: SocialProvider; label: string; Icon: React.ComponentType<{ className?: string }> }[] = [
   { id: "google", label: "Google", Icon: GoogleIcon },
-  { id: "apple", label: "Apple", Icon: AppleIcon },
 ];
 
 type OAuthButtonsProps = {
@@ -26,7 +25,7 @@ type OAuthButtonsProps = {
   dividerLabel?: string;
 };
 
-/** Google and Apple buttons with the "or use email" divider under them. */
+/** The Google button with the "or use email" divider under them. */
 export function OAuthButtons({ providers, next = "/dashboard", disabled, onError, long = false, dividerLabel }: OAuthButtonsProps) {
   const [pending, setPending] = React.useState<SocialProvider | null>(null);
 
@@ -39,7 +38,7 @@ export function OAuthButtons({ providers, next = "/dashboard", disabled, onError
         options: { redirectTo: `${getSiteUrl()}/auth/callback?next=${encodeURIComponent(next)}` },
       });
       if (error) throw error;
-      // On success the browser leaves for Google/Apple, so keep the spinner.
+      // On success the browser leaves for Google, so keep the spinner.
     } catch (err) {
       onError(friendlyAuthError(err));
       setPending(null);
