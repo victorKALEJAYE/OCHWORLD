@@ -15,7 +15,7 @@ import type { PropertyCardData } from "@/shared/properties/types";
 
 /**
  * Homepage from the owner's 15 Dec 2026 design ("Buy Smart. Invest Safely"):
- * hero with search, hot deals, affordable packages, three offer cards,
+ * hero with search, hot deals, affordable packages, large sliding offer banners,
  * featured, homes for rent, district rating (with SnapMap), partners, and the
  * landmarks / legal row. The "Show homes near" bar was removed (owner, 18 Dec
  * 2026): signed-in users are asked about location once (LocationPrompt) and
