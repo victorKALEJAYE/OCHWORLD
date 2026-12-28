@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { MAP_SIZE, bubbleRadius, landmarkOffset, projectCentres } from "@/shared/explore/map";
+import { MAP_SIZE, bubbleRadius, cameraForBox, fromWorldPixel, landmarkOffset, projectCentres, worldPixel, type Box } from "@/shared/explore/map";
 
 describe("SnapMap projection", () => {
   it("keeps north up and east right", () => {
@@ -47,5 +47,33 @@ describe("SnapMap bubbles", () => {
     const b = landmarkOffset(1, 2);
     assert.notDeepEqual(a, b);
     assert.deepEqual(landmarkOffset(0, 0), [0, 0]);
+  });
+});
+
+describe("Google map camera", () => {
+  const box: Box = [7.3, 8.95, 7.55, 9.2];
+
+  it("turns a point into world pixels and back", () => {
+    const [lng, lat] = fromWorldPixel(worldPixel([7.4913, 9.0579], 13), 13);
+    assert.ok(Math.abs(lng - 7.4913) < 1e-6 && Math.abs(lat - 9.0579) < 1e-6);
+  });
+
+  it("shows the whole box inside the padding, and no zoom closer would", () => {
+    const width = 1280, height = 800;
+    const padding = { top: 90, bottom: 70, left: 440, right: 100 };
+    const { centre, zoom } = cameraForBox(box, width, height, padding, 8, 18);
+    const [cx, cy] = worldPixel(centre, zoom);
+    const [x1, y1] = worldPixel([box[0], box[3]], zoom);
+    const [x2, y2] = worldPixel([box[2], box[1]], zoom);
+    assert.ok(x1 - cx + width / 2 >= padding.left - 0.01, "clear of the panel");
+    assert.ok(x2 - cx + width / 2 <= width - padding.right + 0.01);
+    assert.ok(y1 - cy + height / 2 >= padding.top - 0.01);
+    assert.ok(y2 - cy + height / 2 <= height - padding.bottom + 0.01);
+    assert.ok(2 * (x2 - x1) > width - 540 || 2 * (y2 - y1) > height - 160, "the closest zoom that fits");
+  });
+
+  it("stays between the zoom limits", () => {
+    assert.equal(cameraForBox(box, 50, 50, 0, 8, 18).zoom, 8);
+    assert.equal(cameraForBox([7.4, 9, 7.4001, 9.0001], 1280, 800, 0, 8, 14).zoom, 14);
   });
 });

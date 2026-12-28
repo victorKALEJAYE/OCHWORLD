@@ -15,6 +15,10 @@ type Props = {
   reopenLabel: string;
   label: string;
   children: ReactNode;
+  /** Told how many pixels at the bottom of the map a phone panel covers (0 on laptops; a full panel counts as half). */
+  onCover?: (pixels: number) => void;
+  /** Leaves the map's bottom-left corner free on laptops, for Google's logo. */
+  raised?: boolean;
 };
 
 /** Least height of the peeking strip (handle + header); it grows to fit the header. */
@@ -41,7 +45,7 @@ function useIsWide() {
  * (peek, half, full; drag the handle or tap it; drag down or × to hide), on
  * laptops a panel down the left side. The map stays usable around it.
  */
-export function MapSheet({ state, onState, header, reopenLabel, label, children }: Props) {
+export function MapSheet({ state, onState, header, reopenLabel, label, children, onCover, raised }: Props) {
   const wide = useIsWide();
   const root = useRef<HTMLDivElement>(null);
   const [parentH, setParentH] = useState(0);
@@ -80,6 +84,8 @@ export function MapSheet({ state, onState, header, reopenLabel, label, children 
     closed: height + 12,
   };
   const offset = drag ?? offsets[state];
+  const covered = wide || state === "closed" ? 0 : height - offsets[state === "full" ? "half" : state];
+  useEffect(() => onCover?.(covered), [covered, onCover]);
   const bodyHeight = Math.max(0, height - offsets[state === "closed" ? "peek" : state] - peekH);
 
   function onPointerDown(e: React.PointerEvent) {
@@ -130,7 +136,10 @@ export function MapSheet({ state, onState, header, reopenLabel, label, children 
         ) : (
           <section
             aria-label={label}
-            className="absolute bottom-4 left-4 top-[4.5rem] z-20 flex w-[24rem] flex-col overflow-hidden rounded-3xl border border-white/10 bg-[#1c1a17]/95 text-white shadow-2xl shadow-black/50 backdrop-blur-md"
+            className={cn(
+              "absolute left-4 top-[4.5rem] z-20 flex w-[24rem] flex-col overflow-hidden rounded-3xl border border-white/10 bg-[#1c1a17]/95 text-white shadow-2xl shadow-black/50 backdrop-blur-md",
+              raised ? "bottom-10" : "bottom-4"
+            )}
           >
             <div className="flex items-start gap-2 border-b border-white/10 px-5 py-4">
               <div className="min-w-0 flex-1">{header}</div>

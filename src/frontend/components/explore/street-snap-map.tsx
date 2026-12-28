@@ -4,7 +4,6 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import type { FilterSpecification, GeoJSONSource, LngLatBoundsLike, Map as MapLibreMap, Marker } from "maplibre-gl";
 import {
   Baby,
   Banknote,
@@ -49,30 +48,31 @@ import { AboutAbuja } from "@/frontend/components/explore/about-abuja";
 import { AreaDetails } from "@/frontend/components/explore/area-details";
 import { RatingLine } from "@/frontend/components/explore/rating-line";
 import { MapSheet, type SheetState } from "@/frontend/components/explore/map-sheet";
-import { loadStreetMap } from "@/frontend/components/explore/map-style";
+import { startGoogleMap } from "@/frontend/components/explore/google-engine";
+import type { FoundPlace, MapEngine, PlaceGroup } from "@/frontend/components/explore/map-engine";
+import { startStreetMap } from "@/frontend/components/explore/street-engine";
 import { RATING_INTRO } from "@/shared/explore/constants";
-import { bubbleRadius, landmarkOffset, type MapArea, type MapHome, type MapLandmark, type MapPhase } from "@/shared/explore/map";
+import { bubbleRadius, landmarkOffset, type MapArea, type MapHome, type Box, type MapLandmark, type MapPhase } from "@/shared/explore/map";
 import { propertiesHref } from "@/shared/properties/filters";
 import { cn } from "@/shared/utils";
 
 /**
- * SnapMap on a real street map (Phase 19, owner's choice on 16 Dec 2026):
- * MapLibre GL JS (open source) drawing OpenFreeMap's free dark style, with our
- * area bubbles and layers on top, and everything else in a sheet over
- * the map (map-first, owner 18 Dec 2026). No key, no account, no cookies, no
- * bill. "My location" asks the browser only when tapped and only moves the
+ * SnapMap on a real street map: Google Maps when `googleKey` is given (owner,
+ * 28 Dec 2026; google-engine.ts), else MapLibre GL JS drawing OpenFreeMap's free
+ * dark style (16 Dec 2026; street-engine.ts), with our area bubbles and layers on top, and everything else in a sheet over
+ * the map (map-first, owner 18 Dec 2026). "My location" asks the browser only when tapped and only moves the
  * map: the position is never sent or stored. Listing
  * pins (migration 29) sit at the approximate point the database made, 150-350 m
  * from the agency's pin, never the exact spot. If the map can't start
- * (no WebGL, host unreachable) `onFail` swaps in the drawn fallback.
+ * (no WebGL, host unreachable, key refused) `onFail` swaps in the next one.
  */
 
 /** Abuja and its satellite towns, with room around them (west, south, east, north). */
-const MAX_BOUNDS: LngLatBoundsLike = [6.75, 8.5, 7.9, 9.55];
+const MAX_BOUNDS: Box = [6.75, 8.5, 7.9, 9.55];
 /** The whole Federal Capital Territory, for "Show all of Abuja" (owner, 19 Dec 2026: zoom out to see the Abuja map). */
-const FCT_BOUNDS: LngLatBoundsLike = [6.75, 8.4, 7.65, 9.35];
+const FCT_BOUNDS: Box = [6.75, 8.4, 7.65, 9.35];
 /** How far the map may be dragged and zoomed out: Abuja and the states around it. */
-const PAN_BOUNDS: LngLatBoundsLike = [5.6, 7.6, 9.0, 10.4];
+const PAN_BOUNDS: Box = [5.6, 7.6, 9.0, 10.4];
 const LOAD_TIMEOUT_MS = 15000;
 const MAP_LABEL = "SnapMap: street map of Abuja areas. Drag to move, pinch or use the buttons to zoom.";
 /** From this zoom every area shows its photo and name, not just the busy ones. */
@@ -84,11 +84,11 @@ const isPhone = () => window.innerWidth < 640;
 const fitPadding = (base: number) =>
   window.innerWidth >= 1024 ? { top: 90, bottom: base, left: 440, right: base + 30 } : base;
 
-/** The same, with the half-open panel covering the bottom of the screen on phones. */
-const aboveSheet = (base: number) =>
-  window.innerWidth >= 1024 ? fitPadding(base) : { top: 80, bottom: Math.round(window.innerHeight * 0.5), left: 30, right: 60 };
+/** The same, with the half-open panel covering the bottom of the screen on phones (Google's map shrinks above it instead: `resizes`). */
+const aboveSheet = (base: number, resizes: boolean) =>
+  window.innerWidth >= 1024 || resizes ? fitPadding(base) : { top: 80, bottom: Math.round(window.innerHeight * 0.5), left: 30, right: 60 };
 /** Shifts an area's centre up on phones, clear of the half-open panel. */
-const sheetOffset = (): [number, number] => (window.innerWidth >= 1024 ? [200, 0] : [0, -Math.round(window.innerHeight * 0.2)]);
+const sheetOffset = (resizes: boolean): [number, number] => (window.innerWidth >= 1024 ? [200, 0] : resizes ? [0, 0] : [0, -Math.round(window.innerHeight * 0.2)]);
 
 /** The owner's tabs (16 Dec 2026). Hot deals show as red pins on "All Zones". */
 type Layer = "fct" | "all" | "rating" | "landmarks" | "cadastral" | "parks" | "saved" | "restaurants" | "cafes" | "shops" | "banks" | "health" | "schools" | "hotels";
@@ -117,30 +117,32 @@ const LAYERS: { value: Layer; label: string; icon: typeof Coffee }[] = [
  * it up to date, so the page says it may be incomplete.
  */
 type PlaceLayer = "parks" | "restaurants" | "cafes" | "shops" | "banks" | "health" | "schools" | "hotels";
-/** `classes` are OpenMapTiles poi classes; `nouns` names a single place by its class (else `noun`). */
-const PLACES: Record<PlaceLayer, { classes: string[]; colour: string; noun: string; plural: string; icon: typeof Coffee; nouns?: Record<string, string> }> = {
-  parks: { classes: ["park"], colour: "#5fb36a", noun: "Park", plural: "Parks", icon: Trees },
-  restaurants: { classes: ["restaurant", "fast_food"], colour: "#e8833a", noun: "Restaurant", plural: "Restaurants", icon: UtensilsCrossed },
-  cafes: { classes: ["cafe"], colour: "#c9a46a", noun: "Café", plural: "Cafés", icon: Coffee },
+/** `classes` are OpenMapTiles poi classes, `googleTypes` Google's place types; `nouns` names a single place by its class (else `noun`). */
+const PLACES: Record<PlaceLayer, PlaceGroup & { noun: string; plural: string; icon: typeof Coffee; nouns?: Record<string, string> }> = {
+  parks: { classes: ["park"], googleTypes: ["park"], colour: "#5fb36a", noun: "Park", plural: "Parks", icon: Trees },
+  restaurants: { classes: ["restaurant", "fast_food"], googleTypes: ["restaurant", "fast_food_restaurant"], colour: "#e8833a", noun: "Restaurant", plural: "Restaurants", icon: UtensilsCrossed },
+  cafes: { classes: ["cafe"], googleTypes: ["cafe", "coffee_shop"], colour: "#c9a46a", noun: "Café", plural: "Cafés", icon: Coffee },
   health: {
     classes: ["hospital", "pharmacy", "doctors", "dentist", "clinic"],
+    googleTypes: ["hospital", "pharmacy", "doctor", "dentist", "dental_clinic"],
     colour: "#e5484d",
     noun: "Hospital",
     plural: "Hospitals, clinics and pharmacies",
     icon: Hospital,
     nouns: { pharmacy: "Pharmacy", doctors: "Clinic", clinic: "Clinic", dentist: "Dentist" },
   },
-  schools: { classes: ["school", "college", "kindergarten"], colour: "#5b8def", noun: "School", plural: "Schools", icon: GraduationCap, nouns: { college: "College or university", kindergarten: "Nursery school" } },
+  schools: { classes: ["school", "college", "kindergarten"], googleTypes: ["school", "primary_school", "secondary_school", "preschool", "university"], colour: "#5b8def", noun: "School", plural: "Schools", icon: GraduationCap, nouns: { college: "College or university", kindergarten: "Nursery school" } },
   shops: {
     classes: ["shop", "grocery", "clothing_store", "department_store", "mall", "bakery", "hardware", "furniture", "mobile_phone", "electronics", "marketplace", "alcohol_shop", "beauty"],
+    googleTypes: ["supermarket", "grocery_store", "shopping_mall", "market", "convenience_store", "department_store", "clothing_store", "electronics_store", "bakery"],
     colour: "#b57edc",
     noun: "Shop",
     plural: "Shops and markets",
     icon: ShoppingBag,
     nouns: { grocery: "Supermarket", mall: "Shopping mall", department_store: "Shopping mall", marketplace: "Market" },
   },
-  banks: { classes: ["bank", "atm"], colour: "#3fb8a5", noun: "Bank", plural: "Banks", icon: Landmark, nouns: { atm: "ATM" } },
-  hotels: { classes: ["lodging"], colour: "#d4a437", noun: "Hotel", plural: "Hotels", icon: BedDouble },
+  banks: { classes: ["bank", "atm"], googleTypes: ["bank", "atm"], colour: "#3fb8a5", noun: "Bank", plural: "Banks", icon: Landmark, nouns: { atm: "ATM" } },
+  hotels: { classes: ["lodging"], googleTypes: ["hotel", "lodging", "guest_house"], colour: "#d4a437", noun: "Hotel", plural: "Hotels", icon: BedDouble },
 };
 /** What to call one place, from its tile class. */
 const NOUN_BY_CLASS = new Map<string, string>(
@@ -201,7 +203,7 @@ const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 const lngLat = (a: MapArea): [number, number] => [a.centre[1], a.centre[0]];
 
 /** Bounds around the given areas, padded so a single area still makes a box. */
-function boundsOf(list: MapArea[]): [number, number, number, number] | null {
+function boundsOf(list: MapArea[]): Box | null {
   if (list.length === 0) return null;
   const lngs = list.map((a) => a.centre[1]);
   const lats = list.map((a) => a.centre[0]);
@@ -209,7 +211,7 @@ function boundsOf(list: MapArea[]): [number, number, number, number] | null {
   return [Math.min(...lngs) - pad, Math.min(...lats) - pad, Math.max(...lngs) + pad, Math.max(...lats) + pad];
 }
 
-const centreOf = (b: [number, number, number, number]): [number, number] => [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2];
+const centreOf = (b: Box): [number, number] => [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2];
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, className: string, text?: string) {
   const node = document.createElement(tag);
@@ -218,16 +220,19 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, className: string, te
   return node;
 }
 
-/** A place from the street map's tiles, named in English where it has one. */
-function toPlace(props: Record<string, unknown>, lng: number, lat: number, noun?: string): Place {
-  const kind = String(props.class ?? "");
-  const label = NOUN_BY_CLASS.get(kind) ?? noun ?? "Place";
-  const name = String(props["name:en"] ?? props.name ?? "") || `Unnamed ${label.toLowerCase()}`;
-  return { key: `${name}@${lng.toFixed(5)},${lat.toFixed(5)}`, name, noun: label, kind, at: [lat, lng] };
+/** A place from the map, with a word for what it is. */
+function toPlace(found: FoundPlace, noun = "Place"): Place {
+  const label = NOUN_BY_CLASS.get(found.kind) ?? noun;
+  const name = found.name || `Unnamed ${label.toLowerCase()}`;
+  const [lng, lat] = found.at;
+  return { key: `${name}@${lng.toFixed(5)},${lat.toFixed(5)}`, name, noun: label, kind: found.kind, at: [lat, lng] };
 }
 
+/** How many places the list shows from the street map's tiles; Google sends at most 20. */
+const STREET_LIST_MAX = 12;
+
 /** `saved`: the visitor's saved homes (all slugs, pins for those with a point), or null when signed out. */
-type Props = { areas: MapArea[]; landmarks: MapLandmark[]; saved: { slugs: string[]; homes: MapHome[] } | null; initialArea?: string; initialTab?: "fct" | "landmarks"; onFail: () => void };
+type Props = { areas: MapArea[]; landmarks: MapLandmark[]; saved: { slugs: string[]; homes: MapHome[] } | null; initialArea?: string; initialTab?: "fct" | "landmarks"; googleKey?: string; onFail: () => void };
 
 /** Home pins show from this zoom; they load for the part of the map in view. */
 const PIN_ZOOM = DETAIL_ZOOM;
@@ -243,7 +248,7 @@ const HOME_FILTERS: { value: HomeFilter; label: string }[] = [
 const homePinSvg = (fill: string, stroke: string) =>
   `<svg xmlns="http://www.w3.org/2000/svg" width="30" height="36" viewBox="0 0 30 36" aria-hidden="true"><path d="M15 35s12-10.4 12-20.5A12 12 0 0 0 3 14.5C3 24.6 15 35 15 35z" fill="${fill}" stroke="${stroke}" stroke-width="2"/><path d="M9.5 15.5 15 11l5.5 4.5V21h-11z" fill="#111"/></svg>`;
 
-export function StreetSnapMap({ areas, landmarks, saved, initialArea, initialTab, onFail }: Props) {
+export function StreetSnapMap({ areas, landmarks, saved, initialArea, initialTab, googleKey, onFail }: Props) {
   const [layer, setLayer] = useState<Layer>(initialTab ?? "all");
   const [selected, setSelected] = useState<string | undefined>(initialArea); // none until the visitor picks one (owner, 26 Dec 2026)
   const [ready, setReady] = useState(false);
@@ -257,12 +262,15 @@ export function StreetSnapMap({ areas, landmarks, saved, initialArea, initialTab
   const [homeFilter, setHomeFilter] = useState<HomeFilter>("all");
   const [locating, setLocating] = useState(false);
   const [toast, setToast] = useState<string>();
-  const youMarker = useRef<Marker | null>(null);
+  const [stale, setStale] = useState(false);
+  const [placesState, setPlacesState] = useState<"loading" | "ready" | "failed">("ready");
+  const [cover, setCover] = useState(0);
+  const google = googleKey !== undefined;
+  const youMarker = useRef<(() => void) | null>(null);
   const pinRequest = useRef(0);
   const container = useRef<HTMLDivElement>(null);
-  const mapRef = useRef<MapLibreMap | null>(null);
-  const markerClass = useRef<typeof Marker | null>(null);
-  const markers = useRef<Marker[]>([]);
+  const mapRef = useRef<MapEngine | null>(null);
+  const markers = useRef<(() => void)[]>([]);
   const failRef = useRef(onFail);
   failRef.current = onFail;
 
@@ -277,137 +285,78 @@ export function StreetSnapMap({ areas, landmarks, saved, initialArea, initialTab
   const shownHomes = useMemo(() => (layer === "all" ? filteredInView : layer === "saved" ? savedHomes : []), [filteredInView, layer, savedHomes]);
   const placeLayer = isPlaceLayer(layer);
 
+  // Which place tab is open, for the map's callbacks.
+  const placeRef = useRef<PlaceLayer | null>(null);
+  placeRef.current = placeLayer ? layer : null;
+
   // Start the map once. The library loads only on this page, in the browser.
   useEffect(() => {
-    let cancelled = false;
-    let loaded = false;
-    let map: MapLibreMap | undefined;
+    const stop = new AbortController();
     const fail = (why: unknown) => {
-      if (cancelled || loaded) return;
-      console.warn("SnapMap: street map unavailable, showing the drawing instead.", why);
-      cancelled = true;
-      map?.remove();
+      if (stop.signal.aborted) return;
+      console.warn(`SnapMap: ${google ? "Google" : "street"} map unavailable, using the backup.`, why);
+      stop.abort();
       failRef.current();
     };
     const timer = window.setTimeout(() => fail("timed out"), LOAD_TIMEOUT_MS);
-
-    // OpenFreeMap's dark style (free, no key, commercial use allowed; checked
-    // 16 Dec 2026), repainted in OCHWORLD's warmer, lighter charcoal before it draws.
-    loadStreetMap()
-      .then(({ ml, style }) => {
-        if (cancelled || !container.current) return;
-        markerClass.current = ml.Marker;
-        const start = initialArea ? bySlug.get(initialArea) : undefined;
-        map = new ml.Map({
-          container: container.current,
-          style,
-          ...(start
-            ? { center: lngLat(start), zoom: 13 }
-            : startBounds && isPhone()
-            ? { center: centreOf(startBounds), zoom: PHONE_START_ZOOM }
-            : { bounds: startBounds ?? undefined, fitBoundsOptions: { padding: fitPadding(70), maxZoom: 13 } }),
-          minZoom: 7,
-          maxZoom: 17.5,
-          maxBounds: PAN_BOUNDS,
-          renderWorldCopies: false,
-          dragRotate: false,
-          pitchWithRotate: false,
-          attributionControl: { compact: true },
-        });
-        // MapLibre labels its container just "Map"; say what this one is.
-        map.getContainer().setAttribute("aria-label", MAP_LABEL);
-        map.touchZoomRotate.disableRotation();
-        map.keyboard.disableRotation();
-        mapRef.current = map;
-        // Only a style that can't load means "no map"; a missing tile is not worth giving up for.
-        map.on("error", (e) => {
-          if (!map?.isStyleLoaded()) fail(e.error);
-        });
-        map.on("zoomend", () => setDetail((map?.getZoom() ?? 0) >= DETAIL_ZOOM));
-        map.on("load", () => {
-          loaded = true;
-          window.clearTimeout(timer);
-          map!.addSource("areas", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
-          map!.addLayer({
-            id: "area-halo",
-            type: "circle",
-            source: "areas",
-            paint: {
-              "circle-color": ["get", "colour"],
-              "circle-blur": 0.35,
-              "circle-radius": ["interpolate", ["linear"], ["zoom"], 10, ["*", ["get", "r"], 0.4], 12, ["*", ["get", "r"], 0.85], 14, ["*", ["get", "r"], 1.6], 16, ["*", ["get", "r"], 3]],
-            },
-          });
-          // Parks, restaurants, cafés, hospitals, schools, shops, banks and hotels from the street map's own tiles, hidden until their tab.
-          if (map!.getSource("openmaptiles")) {
-            map!.addLayer({
-              id: "place-park-area",
-              type: "fill",
-              source: "openmaptiles",
-              "source-layer": "landuse",
-              filter: ["==", ["get", "class"], "park"],
-              layout: { visibility: "none" },
-              paint: { "fill-color": "rgba(95, 179, 106, 0.35)", "fill-outline-color": "rgba(95, 179, 106, 0.8)" },
-            });
-            map!.addLayer({
-              id: "place-dots",
-              type: "circle",
-              source: "openmaptiles",
-              "source-layer": "poi",
-              filter: ["in", ["get", "class"], ["literal", []]],
-              layout: { visibility: "none" },
-              paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 11, 4, 14, 6.5, 16, 9], "circle-color": "#e8833a", "circle-stroke-color": "#111", "circle-stroke-width": 1.5 },
-            });
-            map!.addLayer({
-              id: "place-names",
-              type: "symbol",
-              source: "openmaptiles",
-              "source-layer": "poi",
-              minzoom: 14,
-              filter: ["in", ["get", "class"], ["literal", []]],
-              layout: {
-                visibility: "none",
-                "text-field": ["coalesce", ["get", "name:en"], ["get", "name"]],
-                "text-font": ["Noto Sans Regular"],
-                "text-size": 12,
-                "text-offset": [0, 1.1],
-                "text-anchor": "top",
-                "text-optional": true,
-              },
-              paint: { "text-color": "#f3ede2", "text-halo-color": "rgba(20, 18, 15, 0.9)", "text-halo-width": 1.4 },
-            });
-            map!.on("click", "place-dots", (e) => {
-              const f = e.features?.[0];
-              if (!f || f.geometry.type !== "Point") return;
-              const [lng, lat] = f.geometry.coordinates;
-              setPlace(toPlace(f.properties as Record<string, unknown>, lng, lat));
-              setSheet((st) => (st === "closed" ? "peek" : st));
-            });
-            map!.on("mouseenter", "place-dots", () => (map!.getCanvas().style.cursor = "pointer"));
-            map!.on("mouseleave", "place-dots", () => (map!.getCanvas().style.cursor = ""));
+    const noun = () => (placeRef.current ? PLACES[placeRef.current].noun : undefined);
+    const area = initialArea ? bySlug.get(initialArea) : undefined;
+    const options = {
+      container: container.current!,
+      start: area
+        ? { centre: lngLat(area), zoom: 13 }
+        : startBounds && isPhone()
+          ? { centre: centreOf(startBounds), zoom: PHONE_START_ZOOM }
+          : { box: startBounds ?? FCT_BOUNDS, padding: fitPadding(70), maxZoom: 13 },
+      panBox: PAN_BOUNDS,
+      minZoom: 7,
+      maxZoom: 17.5,
+      label: MAP_LABEL,
+      signal: stop.signal,
+      events: {
+        onFail: fail,
+        onZoom: (zoom: number) => setDetail(zoom >= DETAIL_ZOOM),
+        // A tap on empty map puts the panel away.
+        onTap: (onPlace: boolean) => {
+          setHomeSlug(undefined);
+          if (onPlace) return;
+          setPlace(undefined);
+          setSelected(undefined);
+          setSheet("closed");
+        },
+        onPlace: (found: FoundPlace) => {
+          setPlace(toPlace(found, noun()));
+          setSheet((st) => (st === "closed" ? "peek" : st));
+        },
+        onPlaces: (found: FoundPlace[], state: "loading" | "ready" | "failed") => {
+          let list = found.map((f) => toPlace(f, noun()));
+          if (!google) {
+            const seen = new Set<string>();
+            list = list.filter((p) => !seen.has(p.name) && seen.add(p.name)).slice(0, STREET_LIST_MAX);
           }
-          // A tap on empty map puts the panel away; taps on markers count as map taps too, so skip those.
-          map!.on("click", (e) => {
-            if ((e.originalEvent.target as HTMLElement | null)?.closest(".maplibregl-marker")) return;
-            setHomeSlug(undefined);
-            if (map!.queryRenderedFeatures(e.point, { layers: map!.getLayer("place-dots") ? ["place-dots"] : [] }).length) return;
-            setPlace(undefined);
-            setSelected(undefined);
-            setSheet("closed");
-          });
-          setDetail(map!.getZoom() >= DETAIL_ZOOM);
-          setReady(true);
-        });
+          setPlaces(list);
+          setPlacesState(state);
+          setStale(false);
+        },
+        onPlacesStale: () => setStale(true),
+      },
+    };
+    (googleKey !== undefined ? startGoogleMap(googleKey, options) : startStreetMap(options))
+      .then((engine) => {
+        if (stop.signal.aborted) return;
+        window.clearTimeout(timer);
+        mapRef.current = engine;
+        setDetail(engine.zoom() >= DETAIL_ZOOM);
+        setReady(true);
       })
       .catch(fail);
 
     return () => {
-      cancelled = true;
       window.clearTimeout(timer);
-      markers.current.forEach((m) => m.remove());
+      markers.current.forEach((remove) => remove());
       markers.current = [];
-      map?.remove();
       mapRef.current = null;
+      stop.abort();
     };
     // Once: later changes go through the effects below.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -416,31 +365,26 @@ export function StreetSnapMap({ areas, landmarks, saved, initialArea, initialTab
   // Halos and markers follow the layer, the selection and the zoom level.
   useEffect(() => {
     const map = mapRef.current;
-    const MarkerCtor = markerClass.current;
-    if (!ready || !map || !MarkerCtor) return;
+    if (!ready || !map) return;
 
     const maxCount = Math.max(0, ...areas.map((a) => a.listingCount));
-    (map.getSource("areas") as GeoJSONSource | undefined)?.setData({
-      type: "FeatureCollection",
+    map.setHalos(
       // No halos on the place and saved tabs: the places and pins matter there.
-      features: (placeLayer || layer === "saved" ? [] : visible).map((a) => ({
-        type: "Feature",
-        geometry: { type: "Point", coordinates: lngLat(a) },
-        properties: {
-          r: layer === "rating" ? 34 : bubbleRadius(a.listingCount, maxCount),
-          colour:
-            layer === "cadastral"
-              ? PHASE_COLOURS[a.phase ?? "Satellite town"]
-              : layer === "rating"
-                ? ratingColour(a.score)
-                : a.listingCount > 0
-                  ? GOLD_HALO
-                  : QUIET_HALO,
-        },
-      })),
-    });
+      (placeLayer || layer === "saved" ? [] : visible).map((a) => ({
+        at: lngLat(a),
+        r: layer === "rating" ? 34 : bubbleRadius(a.listingCount, maxCount),
+        colour:
+          layer === "cadastral"
+            ? PHASE_COLOURS[a.phase ?? "Satellite town"]
+            : layer === "rating"
+              ? ratingColour(a.score)
+              : a.listingCount > 0
+                ? GOLD_HALO
+                : QUIET_HALO,
+      }))
+    );
 
-    markers.current.forEach((m) => m.remove());
+    markers.current.forEach((remove) => remove());
     markers.current = [];
 
     for (const a of visible) {
@@ -496,17 +440,14 @@ export function StreetSnapMap({ areas, landmarks, saved, initialArea, initialTab
         e.stopPropagation();
         focusArea(a.slug);
       });
-      const marker = new MarkerCtor({ element: button, anchor: "center" }).setLngLat(lngLat(a)).addTo(map);
-      if (isSel) marker.getElement().style.zIndex = "3";
-      else if (prominent) marker.getElement().style.zIndex = "2";
-      markers.current.push(marker);
+      markers.current.push(map.addMarker(button, lngLat(a), { anchor: "center", z: isSel ? 3 : prominent ? 2 : undefined }));
     }
 
     // Listings, once zoomed in far enough for the areas to spread out (saved homes at any zoom). Above the areas.
     if (detail || layer === "saved") {
       for (const h of shownHomes) {
         const isSel = h.slug === homeSlug;
-        // MapLibre moves the marker with a transform on the outer element, so the pin scales inside it.
+        // The map moves the marker with a transform on the outer element, so the pin scales inside it.
         const holder = el("span", "block");
         const button = el("button", cn("block origin-bottom transition-transform hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white", isSel && "scale-125"));
         button.type = "button";
@@ -519,9 +460,7 @@ export function StreetSnapMap({ areas, landmarks, saved, initialArea, initialTab
           setSheet((st) => (st === "closed" ? "peek" : st));
         });
         holder.append(button);
-        const marker = new MarkerCtor({ element: holder, anchor: "bottom" }).setLngLat([h.point[1], h.point[0]]).addTo(map);
-        marker.getElement().style.zIndex = isSel ? "6" : "5";
-        markers.current.push(marker);
+        markers.current.push(map.addMarker(holder, [h.point[1], h.point[0]], { anchor: "bottom", z: isSel ? 6 : 5 }));
       }
     }
 
@@ -536,9 +475,7 @@ export function StreetSnapMap({ areas, landmarks, saved, initialArea, initialTab
           const icon = el("span", "grid size-9 place-items-center rounded-full border-2 border-brand-gold bg-black text-brand-gold shadow-lg");
           icon.innerHTML = LANDMARK_SVG;
           chip.append(icon, el("span", "whitespace-nowrap rounded-full bg-black/90 px-2 py-0.5 text-[0.7rem] font-bold text-white ring-1 ring-white/15", l.name));
-          const marker = new MarkerCtor({ element: chip, anchor: "center", offset: landmarkOffset(i, list.length, 70) }).setLngLat(lngLat(area)).addTo(map);
-          marker.getElement().style.zIndex = "4";
-          markers.current.push(marker);
+          markers.current.push(map.addMarker(chip, lngLat(area), { anchor: "center", offset: landmarkOffset(i, list.length, 70), z: 4 }));
         });
       }
     }
@@ -554,66 +491,42 @@ export function StreetSnapMap({ areas, landmarks, saved, initialArea, initialTab
     const load = () => {
       window.clearTimeout(timer);
       timer = window.setTimeout(async () => {
-        if (map.getZoom() < PIN_ZOOM) return;
-        const b = map.getBounds();
+        if (map.zoom() < PIN_ZOOM) return;
+        const [west, south, east, north] = map.box();
         const id = ++pinRequest.current;
         setPins((p) => ({ ...p, loading: true }));
-        const res = await loadMapHomes({ west: b.getWest(), south: b.getSouth(), east: b.getEast(), north: b.getNorth() }).catch(() => null);
+        const res = await loadMapHomes({ west, south, east, north }).catch(() => null);
         if (id !== pinRequest.current) return; // a newer view has asked since
         if (res) setInView(res.homes);
         setPins({ loading: false, capped: res?.capped ?? false, failed: res === null });
       }, 350);
     };
     load();
-    map.on("moveend", load);
+    const off = map.onMoveEnd(load);
     return () => {
       window.clearTimeout(timer);
-      map.off("moveend", load);
+      off();
     };
   }, [ready, layer]);
 
   // Places: show the chosen kind, and move close enough in to see them.
   useEffect(() => {
     const map = mapRef.current;
-    if (!ready || !map || !map.getLayer("place-dots")) return;
-    const show = placeLayer ? "visible" : "none";
-    const filter = ["in", ["get", "class"], ["literal", placeLayer ? PLACES[layer].classes : []]] as unknown as FilterSpecification;
-    map.setFilter("place-dots", filter);
-    map.setFilter("place-names", filter);
-    map.setPaintProperty("place-dots", "circle-color", placeLayer ? PLACES[layer].colour : "#e8833a");
-    map.setLayoutProperty("place-dots", "visibility", show);
-    map.setLayoutProperty("place-names", "visibility", show);
-    map.setLayoutProperty("place-park-area", "visibility", layer === "parks" ? "visible" : "none");
+    if (!ready || !map) return;
     setPlace(undefined);
     setPlaces([]);
-    if (!placeLayer) return;
-
-    // The list under the map: places in view, refreshed as the map moves.
-    const kind = layer;
-    const refresh = () => {
-      const seen = new Set<string>();
-      const list: Place[] = [];
-      for (const f of map.queryRenderedFeatures({ layers: ["place-dots"] })) {
-        if (f.geometry.type !== "Point") continue;
-        const p = toPlace(f.properties as Record<string, unknown>, f.geometry.coordinates[0], f.geometry.coordinates[1], PLACES[kind].noun);
-        if (seen.has(p.name)) continue;
-        seen.add(p.name);
-        list.push(p);
-        if (list.length >= 12) break;
+    setPlacesState("ready");
+    setStale(false);
+    if (placeLayer) {
+      // Open on the chosen area, else where the visitor is looking, else (zoomed right out) the city's busy middle.
+      const area = selected ? bySlug.get(selected) : undefined;
+      const zoom = map.zoom();
+      if (zoom < PLACE_ZOOM || zoom > PLACE_ZOOM + 1.5) {
+        const middle = zoom < WIDE_ZOOM && startBounds ? centreOf(startBounds) : map.centre();
+        map.fly({ centre: area ? lngLat(area) : middle, zoom: PLACE_ZOOM });
       }
-      setPlaces(list);
-    };
-    map.on("idle", refresh);
-    // Open on the chosen area, else where the visitor is looking, else (zoomed right out) the city's busy middle.
-    const area = selected ? bySlug.get(selected) : undefined;
-    const zoom = map.getZoom();
-    if (zoom < PLACE_ZOOM || zoom > PLACE_ZOOM + 1.5) {
-      const middle = zoom < WIDE_ZOOM && startBounds ? centreOf(startBounds) : map.getCenter();
-      map.flyTo({ center: area ? lngLat(area) : middle, zoom: PLACE_ZOOM, duration: 800 });
     }
-    return () => {
-      map.off("idle", refresh);
-    };
+    map.showPlaces(placeLayer ? PLACES[layer] : null);
     // Runs when the tab changes, not on every selection.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, layer]);
@@ -622,12 +535,12 @@ export function StreetSnapMap({ areas, landmarks, saved, initialArea, initialTab
   useEffect(() => {
     const map = mapRef.current;
     if (!ready || !map) return;
-    if (layer === "fct" && fctBounds) map.fitBounds(fctBounds, { padding: aboveSheet(50), duration: 800 });
+    if (layer === "fct" && fctBounds) map.fit(fctBounds, { padding: aboveSheet(50, google) });
     if (layer === "saved" && savedHomes.length > 0) {
       const lats = savedHomes.map((h) => h.point[0]);
       const lngs = savedHomes.map((h) => h.point[1]);
       const pad = 0.01;
-      map.fitBounds([Math.min(...lngs) - pad, Math.min(...lats) - pad, Math.max(...lngs) + pad, Math.max(...lats) + pad], { padding: fitPadding(70), maxZoom: 14.5, duration: 800 });
+      map.fit([Math.min(...lngs) - pad, Math.min(...lats) - pad, Math.max(...lngs) + pad, Math.max(...lats) + pad], { padding: fitPadding(70), maxZoom: 14.5 });
     }
     // Only when the tab changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -639,13 +552,13 @@ export function StreetSnapMap({ areas, landmarks, saved, initialArea, initialTab
     setSheet("half");
     const area = bySlug.get(slug);
     const map = mapRef.current;
-    if (area && map) map.flyTo({ center: lngLat(area), zoom: Math.max(map.getZoom(), 13), offset: sheetOffset(), duration: 900 });
+    if (area && map) map.fly({ centre: lngLat(area), zoom: Math.max(map.zoom(), 13), offset: sheetOffset(google) });
   }
 
   // Opened from a link to one area: move it clear of the panel.
   useEffect(() => {
     const area = initialArea ? bySlug.get(initialArea) : undefined;
-    if (ready && area) mapRef.current?.easeTo({ center: lngLat(area), offset: sheetOffset(), duration: 0 });
+    if (ready && area) mapRef.current?.fly({ centre: lngLat(area), offset: sheetOffset(google), instant: true });
     // Once, when the map is up.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready]);
@@ -661,23 +574,21 @@ export function StreetSnapMap({ areas, landmarks, saved, initialArea, initialTab
    */
   function showMyLocation() {
     const map = mapRef.current;
-    const MarkerCtor = markerClass.current;
-    if (!map || !MarkerCtor) return;
+    if (!map) return;
     if (!("geolocation" in navigator)) return say("This browser can't share a location.");
     setLocating(true);
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         setLocating(false);
         const at: [number, number] = [pos.coords.longitude, pos.coords.latitude];
-        const [w, s, e, n] = MAX_BOUNDS as [number, number, number, number];
+        const [w, s, e, n] = MAX_BOUNDS;
         if (at[0] < w || at[0] > e || at[1] < s || at[1] > n) return say("You seem to be outside Abuja, so the map stays on the city.");
-        youMarker.current?.remove();
+        youMarker.current?.();
         const dot = el("span", "block size-4 rounded-full border-[3px] border-white bg-sky-500 shadow-[0_0_0_6px_rgba(56,189,248,0.3)]");
         dot.setAttribute("role", "img");
         dot.setAttribute("aria-label", "You are here");
-        youMarker.current = new MarkerCtor({ element: dot, anchor: "center" }).setLngLat(at).addTo(map);
-        youMarker.current.getElement().style.zIndex = "7";
-        map.flyTo({ center: at, zoom: Math.max(map.getZoom(), 14), duration: 900 });
+        youMarker.current = map.addMarker(dot, at, { anchor: "center", z: 7 });
+        map.fly({ centre: at, zoom: Math.max(map.zoom(), 14) });
       },
       (err) => {
         setLocating(false);
@@ -691,7 +602,7 @@ export function StreetSnapMap({ areas, landmarks, saved, initialArea, initialTab
   function resetView() {
     const map = mapRef.current;
     if (!map) return;
-    map.fitBounds(FCT_BOUNDS, { padding: fitPadding(30), duration: 800 });
+    map.fit(FCT_BOUNDS, { padding: fitPadding(30) });
   }
 
   type Card = { score?: number | null; key: string; title: string; detail: string; photo?: string; icon?: typeof Coffee; colour?: string; onClick: () => void; active: boolean };
@@ -706,7 +617,7 @@ export function StreetSnapMap({ areas, landmarks, saved, initialArea, initialTab
           colour: PLACES[layer].colour,
           onClick: () => {
             setPlace(p);
-            mapRef.current?.flyTo({ center: [p.at[1], p.at[0]], zoom: Math.max(mapRef.current.getZoom(), 15.5), duration: 800 });
+            mapRef.current?.fly({ centre: [p.at[1], p.at[0]], zoom: Math.max(mapRef.current.zoom(), 15.5) });
           },
           active: p.key === place?.key,
         }))
@@ -718,7 +629,7 @@ export function StreetSnapMap({ areas, landmarks, saved, initialArea, initialTab
             photo: h.photo,
             onClick: () => {
               setHomeSlug(h.slug);
-              mapRef.current?.flyTo({ center: [h.point[1], h.point[0]], zoom: Math.max(mapRef.current.getZoom(), 14.5), duration: 800 });
+              mapRef.current?.fly({ centre: [h.point[1], h.point[0]], zoom: Math.max(mapRef.current.zoom(), 14.5) });
             },
             active: h.slug === homeSlug,
           }))
@@ -773,7 +684,7 @@ export function StreetSnapMap({ areas, landmarks, saved, initialArea, initialTab
       </span>
       <span className="min-w-0">
         <span className="block truncate font-semibold">{place.name}</span>
-        <span className="block text-xs text-white/60">{place.noun} · from OpenStreetMap</span>
+        <span className="block text-xs text-white/60">{place.noun} · from {google ? "Google Maps" : "OpenStreetMap"}</span>
       </span>
     </div>
   ) : current && !placeLayer && layer !== "saved" ? (
@@ -807,9 +718,13 @@ export function StreetSnapMap({ areas, landmarks, saved, initialArea, initialTab
             ? "Sign in to see them on the map"
             : plural(saved.slugs.length, "saved home")
           : placeLayer
-            ? places.length > 0
-              ? `${places.length}${places.length >= 12 ? "+" : ""} here`
-              : "Move the map to find some"
+            ? placesState === "loading"
+              ? "Looking around here…"
+              : placesState === "failed"
+                ? "We couldn't load places just now"
+                : places.length > 0
+                  ? `${places.length}${places.length >= (google ? 20 : STREET_LIST_MAX) ? "+" : ""} here`
+                  : "Move the map to find some"
             : layer === "landmarks"
               ? plural(landmarks.length, "landmark")
               : layer === "rating"
@@ -832,7 +747,26 @@ export function StreetSnapMap({ areas, landmarks, saved, initialArea, initialTab
       )}
     >
       {/* Full size, not absolute: MapLibre's stylesheet makes its container position: relative. */}
-      <div ref={container} className="size-full" role="region" aria-label={MAP_LABEL} />
+      <div
+        ref={container}
+        className="w-full"
+        // Google's logo and credits sit at the bottom of its map and must stay visible, so its map ends where the phone panel starts.
+        style={{ height: google && cover > 0 ? `calc(100% - ${cover}px)` : "100%" }}
+        role="region"
+        aria-label={MAP_LABEL}
+      />
+      {google && placeLayer && (stale || placesState === "failed") && (
+        <button
+          type="button"
+          onClick={() => {
+            setPlace(undefined);
+            mapRef.current?.searchHere?.();
+          }}
+          className="absolute left-1/2 top-[calc(4.5rem+env(safe-area-inset-top))] z-20 -translate-x-1/2 rounded-full bg-brand-gold px-4 py-2 text-sm font-bold text-black shadow-lg shadow-black/40 hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+        >
+          Search this area
+        </button>
+      )}
       {!ready && (
         <p className="pointer-events-none absolute inset-0 grid place-items-center text-sm text-white/60" aria-live="polite">
           Loading the map…
@@ -892,7 +826,7 @@ export function StreetSnapMap({ areas, landmarks, saved, initialArea, initialTab
         </button>
       </div>
 
-      <MapSheet state={sheet} onState={setSheet} header={sheetHeader} label="Map details and list" reopenLabel={home ? "Show home" : layer === "fct" ? "About Abuja" : `Show ${layerLabel}`}>
+      <MapSheet onCover={setCover} raised={google} state={sheet} onState={setSheet} header={sheetHeader} label="Map details and list" reopenLabel={home ? "Show home" : layer === "fct" ? "About Abuja" : `Show ${layerLabel}`}>
         <div className="space-y-5 text-sm">
           {home && (
             <div className="space-y-3">
@@ -986,8 +920,9 @@ export function StreetSnapMap({ areas, landmarks, saved, initialArea, initialTab
           )}
           {placeLayer && (
             <p className="text-xs text-white/60">
-              {placeNoun} come from OpenStreetMap, which volunteers keep up to date, so some may be missing or out of date. Zoom in to see names; the list
-              shows what&apos;s in view.
+              {google
+                ? `${placeNoun} come from Google Maps, up to 20 at a time. Move the map and tap "Search this area" to look somewhere else.`
+                : `${placeNoun} come from OpenStreetMap, which volunteers keep up to date, so some may be missing or out of date. Zoom in to see names; the list shows what's in view.`}
             </p>
           )}
 

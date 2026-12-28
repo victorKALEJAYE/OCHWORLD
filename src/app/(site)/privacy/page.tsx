@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { mapsEmbedKey } from "@/backend/integrations/google-embed";
+import { mapsBrowserKey, mapsEmbedKey } from "@/backend/integrations/google-embed";
 import { LegalDocument } from "@/frontend/components/layout/legal-document";
 import { PRIVACY_NOTICE } from "@/shared/content/legal/privacy-notice";
 
@@ -136,9 +136,20 @@ export default function PrivacyPage() {
               Ireland), Paystack (payments) and Resend (sends our emails). They handle data only to provide their service to us.
             </li>
             <li>
-              <strong>Map pictures:</strong> on SnapMap, your browser loads the street map from OpenFreeMap (map data from OpenStreetMap).
-              Like any website, it sees your internet address when it sends the map; it sets no cookies, and its access logs don&apos;t keep
-              addresses. SnapMap&apos;s &ldquo;My location&rdquo; button asks your browser for your location only when you tap it, and only
+              <strong>Map pictures:</strong>{" "}
+              {mapsBrowserKey() && (
+                <>
+                  the Explore map loads from Google Maps. Google sees your internet address and the part of the map you look at, and which
+                  kind of place you look for (such as schools), and may use its own cookies or browser storage (
+                  <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">
+                    Google Privacy Policy
+                  </a>
+                  ). We don&apos;t send it your name or account. If Google Maps can&apos;t load, we use OpenFreeMap instead.{" "}
+                </>
+              )}
+              {mapsBrowserKey() ? "With OpenFreeMap" : "On SnapMap"}, your browser loads the street map from OpenFreeMap (map data from
+              OpenStreetMap). Like any website, it sees your internet address when it sends the map; it sets no cookies, and its access logs
+              don&apos;t keep addresses. SnapMap&apos;s &ldquo;My location&rdquo; button asks your browser for your location only when you tap it, and only
               uses it to move the map and show a dot on your screen; your position is never sent to us or kept. To show home pins, the
               map asks us for the homes in the part of the map you are looking at; we use that only to answer and don&apos;t keep or log it.
             </li>
@@ -153,7 +164,7 @@ export default function PrivacyPage() {
                 <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">
                   Google Privacy Policy
                 </a>
-                ). We don&apos;t send it your name, pickup place or the property&apos;s address, and nothing loads from Google unless you tap.
+                ). We don&apos;t send it your name, pickup place or the property&apos;s address, and that map doesn&apos;t load unless you tap.
               </li>
             )}
             <li>

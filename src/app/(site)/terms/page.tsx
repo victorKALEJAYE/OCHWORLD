@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { mapsEmbedKey } from "@/backend/integrations/google-embed";
+import { mapsBrowserKey, mapsEmbedKey } from "@/backend/integrations/google-embed";
 import { LegalDocument } from "@/frontend/components/layout/legal-document";
 import { TERMS } from "@/shared/content/legal/terms";
 
@@ -14,11 +14,11 @@ export default function TermsPage() {
   return (
     <LegalDocument doc={TERMS}>
       {/* Google's terms require this while the booking form can show its map. */}
-      {mapsEmbedKey() && (
+      {(mapsEmbedKey() || mapsBrowserKey()) && (
         <section className="mt-10 border-t pt-6">
           <h2 className="text-xl font-bold">Google Maps</h2>
           <p className="mt-2 text-muted-foreground">
-            Our booking form includes Google Maps features and content. Your use of them is subject to the{" "}
+            Our website includes Google Maps features and content. Your use of them is subject to the{" "}
             <a href="https://maps.google.com/help/terms_maps/" target="_blank" rel="noopener noreferrer" className={link}>
               Google Maps/Google Earth Additional Terms of Service
             </a>{" "}

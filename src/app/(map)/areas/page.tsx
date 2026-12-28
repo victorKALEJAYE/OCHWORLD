@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { ErrorState } from "@/frontend/components/feedback/error-state";
 import { SnapMap } from "@/frontend/components/explore/snap-map";
+import { mapsBrowserKey } from "@/backend/integrations/google-embed";
 import { getMapData, getSavedMapHomes } from "@/backend/explore/queries";
 
 export const metadata: Metadata = {
@@ -53,6 +54,7 @@ export default async function ExplorePage({ searchParams }: Props) {
           areas={data.areas}
           landmarks={data.landmarks}
           saved={saved}
+          googleKey={mapsBrowserKey()}
           initialArea={data.areas.find((a) => a.slug === area)?.slug}
           initialTab={tab === "fct" || tab === "landmarks" ? tab : undefined}
         />

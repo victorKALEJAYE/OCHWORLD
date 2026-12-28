@@ -6,17 +6,18 @@ import { StreetSnapMap } from "@/frontend/components/explore/street-snap-map";
 import type { MapArea, MapHome, MapLandmark } from "@/shared/explore/map";
 
 /**
- * SnapMap: the dark street map (street-snap-map.tsx) first; if it can't start
- * on this device or the free map host is down, our own drawing instead, so
- * the page always works. The drawing has no home pins.
+ * SnapMap: Google Maps when a key is set; if Google can't start (no key, key
+ * refused, host down), the free street map; if that can't either, our own
+ * drawing, so the page always works. The drawing has no home pins.
  */
-type Props = { areas: MapArea[]; landmarks: MapLandmark[]; saved: { slugs: string[]; homes: MapHome[] } | null; initialArea?: string; initialTab?: "fct" | "landmarks" };
+type Props = { areas: MapArea[]; landmarks: MapLandmark[]; saved: { slugs: string[]; homes: MapHome[] } | null; initialArea?: string; initialTab?: "fct" | "landmarks"; googleKey?: string };
 
-export function SnapMap({ areas, landmarks, saved, initialArea, initialTab }: Props) {
-  const [streetFailed, setStreetFailed] = useState(false);
-  return streetFailed ? (
-    <SnapMapDrawing areas={areas} landmarks={landmarks} initialArea={initialArea} />
+export function SnapMap({ googleKey, ...props }: Props) {
+  const [use, setUse] = useState<"google" | "street" | "drawing">(googleKey === undefined ? "street" : "google");
+  if (use === "drawing") return <SnapMapDrawing areas={props.areas} landmarks={props.landmarks} initialArea={props.initialArea} />;
+  return use === "google" ? (
+    <StreetSnapMap key="google" {...props} googleKey={googleKey} onFail={() => setUse("street")} />
   ) : (
-    <StreetSnapMap areas={areas} landmarks={landmarks} saved={saved} initialArea={initialArea} initialTab={initialTab} onFail={() => setStreetFailed(true)} />
+    <StreetSnapMap key="street" {...props} onFail={() => setUse("drawing")} />
   );
 }

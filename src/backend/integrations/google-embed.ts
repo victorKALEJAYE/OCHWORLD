@@ -7,3 +7,13 @@
 export function mapsEmbedKey(): string | undefined {
   return process.env.GOOGLE_MAPS_EMBED_KEY?.trim() || undefined;
 }
+
+/**
+ * Key for the Explore map on Google Maps (owner, 28 Dec 2026): Maps JavaScript
+ * API and Places API (New). Visitors can see it, so in Google Cloud it must be
+ * limited to our websites and those two APIs, with daily quotas so it can't run
+ * up a bill. Without it Explore uses the free street map.
+ */
+export function mapsBrowserKey(): string | undefined {
+  return process.env.GOOGLE_MAPS_BROWSER_KEY?.trim() || undefined;
+}

@@ -86,3 +86,37 @@ export function landmarkOffset(index: number, total: number, distance = 64): [nu
   const angle = -Math.PI / 4 + (2 * Math.PI * index) / total;
   return [Math.round(Math.cos(angle) * distance), Math.round(Math.sin(angle) * distance)];
 }
+
+/** [longitude, latitude], the order map libraries use. */
+export type LngLat = [number, number];
+/** West, south, east, north. */
+export type Box = [number, number, number, number];
+export type MapPadding = number | { top: number; bottom: number; left: number; right: number };
+
+/** Where a point falls on the whole-world web map at a zoom level, in pixels (256-pixel tiles, as Google counts zoom). */
+export function worldPixel([lng, lat]: LngLat, zoom: number): [number, number] {
+  const size = 256 * 2 ** zoom;
+  const s = Math.sin((lat * Math.PI) / 180);
+  return [((lng + 180) / 360) * size, (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * size];
+}
+
+export function fromWorldPixel([x, y]: [number, number], zoom: number): LngLat {
+  const size = 256 * 2 ** zoom;
+  return [(x / size) * 360 - 180, (Math.atan(Math.sinh(Math.PI * (1 - (2 * y) / size))) * 180) / Math.PI];
+}
+
+/** The closest whole zoom level, and centre, that show all of a box inside the padding. */
+export function cameraForBox(box: Box, width: number, height: number, padding: MapPadding, minZoom: number, maxZoom: number): { centre: LngLat; zoom: number } {
+  const p = typeof padding === "number" ? { top: padding, bottom: padding, left: padding, right: padding } : padding;
+  const w = Math.max(1, width - p.left - p.right);
+  const h = Math.max(1, height - p.top - p.bottom);
+  let zoom = maxZoom;
+  for (; zoom > minZoom; zoom--) {
+    const [x1, y1] = worldPixel([box[0], box[3]], zoom);
+    const [x2, y2] = worldPixel([box[2], box[1]], zoom);
+    if (x2 - x1 <= w && y2 - y1 <= h) break;
+  }
+  const [x1, y1] = worldPixel([box[0], box[3]], zoom);
+  const [x2, y2] = worldPixel([box[2], box[1]], zoom);
+  return { zoom, centre: fromWorldPixel([(x1 + x2) / 2 - (p.left - p.right) / 2, (y1 + y2) / 2 - (p.top - p.bottom) / 2], zoom) };
+}
