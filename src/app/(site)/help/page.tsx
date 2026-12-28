@@ -53,7 +53,7 @@ const sections: { title: string; id: string; items: QA[] }[] = [
       },
       {
         q: "Can I see more than one home in one trip?",
-        a: "Yes, when the booking form offers it. On a physical inspection, open “Homes to visit” and add other homes in the same district. One agent takes you to all of them and you pay for the ride once. The form shows what each extra home adds and how long the trip takes. If you don't see that option, book each home on its own.",
+        a: "Yes, when the booking form offers it. On a physical inspection, open “Homes to visit” and add other homes in the same district. One agent takes you to all of them and you pay for the ride once. The form shows what each extra home adds and how long the trip takes. If there are no other homes to add in that district, the form says so.",
       },
       {
         q: "How do I rate the agent who showed me round?",

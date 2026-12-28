@@ -89,6 +89,8 @@ export function InspectionWizard({ property, types, initialMode = "physical", tr
   const virtual = type?.mode === "virtual";
   // More homes in the same district on one trip: physical inspections only (owner, 27 Dec 2026).
   const canAddHomes = !virtual && nearbyHomes.length > 0;
+  // Offered, but this district has no other home to add: say so instead of hiding it (owner, 28 Dec 2026).
+  const noHomesToAdd = !virtual && !canAddHomes && tripRules.extraHomesPricing !== "off";
   const extraHomeIds = canAddHomes ? moreHomes : [];
   const extraHomes = extraHomeIds.flatMap((id) => nearbyHomes.find((h) => h.id === id) ?? []);
   const homesFee = extraHomesFee(tripRules, type?.price ?? 0, extraHomeIds.length);
@@ -265,11 +267,23 @@ export function InspectionWizard({ property, types, initialMode = "physical", tr
             {canAddHomes && (
               <FieldBox
                 label="Homes to visit"
-                value={extraHomeIds.length === 0 ? `This home · add more in ${property.districtName}` : `${extraHomeIds.length + 1} homes in ${property.districtName}`}
+                value={extraHomeIds.length === 0 ? `This home · add up to ${tripRules.maxHomes - 1} more` : `${extraHomeIds.length + 1} homes in ${property.districtName}`}
                 placeholder="Homes to visit"
                 icon={Home}
                 onClick={() => setSheet("homes")}
               />
+            )}
+            {noHomesToAdd && (
+              <div className="flex items-center gap-3 rounded-2xl border border-dashed px-4 py-2.5">
+                <div className="min-w-0 flex-1">
+                  <p className="text-xs text-muted-foreground">Homes to visit</p>
+                  <p className="font-semibold">Just this home</p>
+                  <p className="text-xs text-muted-foreground">
+                    You can see up to {tripRules.maxHomes} homes in the same district in one trip. There are no other homes in {property.districtName} to add right now.
+                  </p>
+                </div>
+                <Home className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
+              </div>
             )}
             <FieldBox label="Date" value={day ? formatInspectionDay(day) : undefined} placeholder="Choose a date" icon={CalendarDays} onClick={() => setSheet("date")} disabled={!type} />
             <FieldBox
