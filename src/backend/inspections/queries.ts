@@ -189,6 +189,51 @@ async function withTrips(rows: Row[]): Promise<InspectionBooking[]> {
   });
 }
 
+type SpotRow = { id: string; map_lat: number | null; map_lng: number | null; district: { name: string; lat: number | null; lng: number | null } | null };
+
+/** Public points: the listing's approximate pin, else the middle of its area (`area`). Homes with neither are left out. */
+export async function getPublicSpots(propertyIds: string[]): Promise<Map<string, { at: [number, number]; area?: string }>> {
+  const { data, error } = await untyped(await createClient()).from("properties").select("id, map_lat, map_lng, district:districts(name, lat, lng)").in("id", propertyIds);
+  if (error) throw new DataLoadError("home locations", error);
+  return new Map(
+    (data as unknown as SpotRow[]).flatMap((r): [string, { at: [number, number]; area?: string }][] => {
+      if (r.map_lat !== null && r.map_lng !== null) return [[r.id, { at: [r.map_lat, r.map_lng] }]];
+      if (r.district && r.district.lat !== null && r.district.lng !== null) return [[r.id, { at: [r.district.lat, r.district.lng], area: r.district.name }]];
+      return [];
+    })
+  );
+}
+
+/**
+ * The booking's map: each home at its exact pin when the database allows it
+ * (migration 44: the customer and assistant of a confirmed physical booking),
+ * otherwise at its public point; and the pickup spot, for those who may see it.
+ */
+export async function getBookingMap(booking: InspectionBooking): Promise<{ homes: { id: string; title: string; at: [number, number]; exact: boolean }[]; pickup?: [number, number] }> {
+  if (!booking.property) return { homes: [] };
+  const db = untyped(await createClient());
+  const homes = [{ id: booking.property.id, title: booking.property.title }, ...booking.extraHomes.map((h) => ({ id: h.id, title: h.title ?? "Home" }))];
+  const [spots, exact, pickup] = await Promise.all([
+    getPublicSpots(homes.map((h) => h.id)).catch((error) => {
+      console.error(error);
+      return new Map<string, { at: [number, number] }>();
+    }),
+    db.rpc("inspection_exact_locations", { p_booking: booking.id }),
+    db.from("inspection_pickups").select("lat, lng").eq("booking_id", booking.id).maybeSingle(),
+  ]);
+  if (exact.error) console.error("getBookingMap: exact locations", exact.error);
+  if (pickup.error) console.error("getBookingMap: pickup", pickup.error);
+  const pins = new Map(((exact.data ?? []) as { property_id: string; lat: number; lng: number }[]).map((r) => [r.property_id, [r.lat, r.lng] as [number, number]]));
+  return {
+    homes: homes.flatMap((h) => {
+      const pin = pins.get(h.id);
+      const at = pin ?? spots.get(h.id)?.at;
+      return at ? [{ ...h, at, exact: Boolean(pin) }] : [];
+    }),
+    pickup: pickup.data ? [pickup.data.lat as number, pickup.data.lng as number] : undefined,
+  };
+}
+
 /** Whether the viewer may start and end this inspection: the team or its agent. */
 export async function canRunInspection(bookingId: string): Promise<boolean> {
   const { data, error } = await untyped(await createClient()).rpc("can_handle_transport", { p_booking: bookingId });

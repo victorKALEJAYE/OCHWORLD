@@ -47,6 +47,7 @@ type GPlace = {
 };
 type GMaps = {
   Map: new (el: HTMLElement, options: Record<string, unknown>) => GMap;
+  Polyline: new (options: Record<string, unknown>) => { setMap: (map: GMap | null) => void };
   OverlayView: { new (): GOverlay; preventMapHitsFrom: (el: Element) => void };
   places: { Place: { new (options: { id: string }): GPlace; searchNearby: (request: Record<string, unknown>) => Promise<{ places: GPlace[] }> } };
 };
@@ -332,6 +333,7 @@ export async function startGoogleMap(key: string, { container, start, panBox, mi
   const onRefused = () => events.onFail(new Error("Google refused the map key"));
   refusedListeners.add(onRefused);
   let halos: (() => void)[] = [];
+  let line: { setMap: (map: GMap | null) => void } | undefined;
   const destroy = () => {
     refusedListeners.delete(onRefused);
     window.clearTimeout(timer);
@@ -414,6 +416,10 @@ export async function startGoogleMap(key: string, { container, start, panBox, mi
         details.set(id, asked);
       }
       return asked;
+    },
+    setRoute: (path) => {
+      line?.setMap(null);
+      line = path.length > 1 ? new maps.Polyline({ path: path.map(literal), map, strokeColor: "#4ade80", strokeOpacity: 1, strokeWeight: 5, clickable: false }) : undefined;
     },
     onMoveEnd: (handler) => {
       const l = map.addListener("idle", handler);

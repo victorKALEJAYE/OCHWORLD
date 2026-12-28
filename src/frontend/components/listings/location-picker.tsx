@@ -30,7 +30,8 @@ type Props = {
 
 /**
  * Where the listing is (migration 29): the agent taps or drags a pin onto the
- * home. Only the listing's team sees this exact spot; SnapMap shows visitors a
+ * home. The listing's team and people with a confirmed physical inspection (migration 44)
+ * see this exact spot; SnapMap shows other visitors a
  * point 150-350 m away. Optional: a listing without a pin just isn't on the map.
  */
 export function LocationPicker({ organizationId, districtId, districtCentre, address, initialPin, canSuggest, error }: Props) {
@@ -156,8 +157,8 @@ export function LocationPicker({ organizationId, districtId, districtCentre, add
         <div>
           <p className="text-sm font-semibold">Pin on the map (optional)</p>
           <p className="text-sm text-muted-foreground">
-            {pin ? "Pin placed." : "No pin yet: this listing won't show on SnapMap."} Visitors see an approximate spot, 150 to 350 m away; only your
-            team sees the exact pin.
+            {pin ? "Pin placed." : "No pin yet: this listing won't show on SnapMap."} Visitors see an approximate spot, 150 to 350 m away. The exact
+            pin is only for your team, and for a customer and their assistant once a physical inspection is confirmed.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">

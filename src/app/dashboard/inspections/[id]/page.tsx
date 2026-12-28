@@ -2,9 +2,10 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, CalendarCheck, Car, Home, MapPin, MessageSquare, Phone, ShieldCheck, User, Video } from "lucide-react";
+import { ArrowLeft, CalendarCheck, Car, Home, Map as MapIcon, MapPin, MessageSquare, Phone, ShieldCheck, User, Video } from "lucide-react";
 import { rankAssistants, type RankedAssistant } from "@/algorithms/assignment";
 import { AssistantSuggestions } from "@/frontend/components/inspections/assistant-suggestions";
+import { BookingMap } from "@/frontend/components/inspections/booking-map";
 import { BookingSteps, bookingStepsFor } from "@/frontend/components/inspections/booking-steps";
 import { CancelButton, HoldCountdown, PayButton, RescheduleControl } from "@/frontend/components/inspections/booking-actions";
 import { RateAgent } from "@/frontend/components/inspections/rate-agent";
@@ -14,8 +15,10 @@ import { VideoLinkForm } from "@/frontend/components/inspections/video-link-form
 import { requireOnboardedAccount } from "@/backend/auth/account";
 import { formatNaira } from "@/shared/format";
 import { formatInspectionDate, formatInspectionTime } from "@/shared/inspections/format";
-import { canRunInspection, getAssistantOptions, getInspection, getInspectionEvents, getInspectionSettings, getInspectionVideo, getMyRating } from "@/backend/inspections/queries";
+import { canRunInspection, getAssistantOptions, getBookingMap, getInspection, getInspectionEvents, getInspectionSettings, getInspectionVideo, getMyRating } from "@/backend/inspections/queries";
 import { ATTENTION_LABELS, PAYMENT_LABELS, STATUS_LABELS, type InspectionEvent } from "@/shared/inspections/types";
+import { mapsBrowserKey } from "@/backend/integrations/google-embed";
+import { spotUrl } from "@/shared/inspections/route";
 import { getTransportForBooking } from "@/backend/transport/queries";
 import { TRANSPORT_STATUS_HELP, TRANSPORT_STATUS_LABELS, type TransportRequest } from "@/shared/transport";
 
@@ -81,6 +84,8 @@ export default async function InspectionPage({ params, searchParams }: Props) {
 
   const virtual = /video|virtual/i.test(booking.type?.name ?? "");
   const video = virtual ? await getInspectionVideo(booking.id) : null;
+  // Virtual inspections have no trip, so no map.
+  const map = !virtual && ["held", "confirmed"].includes(booking.status) ? await getBookingMap(booking) : null;
   const callOpen = ["held", "confirmed"].includes(booking.status) && new Date(booking.endsAt).getTime() > Date.now();
   const when = `${formatInspectionDate(booking.startsAt)}, ${formatInspectionTime(booking.startsAt)} – ${formatInspectionTime(booking.endsAt)}`;
   const fee = (n: number) => (n === 0 ? "Free" : formatNaira(n));
@@ -229,6 +234,11 @@ export default async function InspectionPage({ params, searchParams }: Props) {
                 </Link>
               )}
             </Row>
+            {map && map.homes.length > 0 && (
+              <Row icon={MapIcon} label="Map">
+                <BookingMap googleKey={mapsBrowserKey()} homes={map.homes} pickup={map.pickup} confirmed={booking.status === "confirmed"} />
+              </Row>
+            )}
             {homes.length > 0 && (
               <Row icon={Home} label={`Homes on this trip (${homes.length + 1})`}>
                 <ol className="mt-1 space-y-1.5">
@@ -261,6 +271,11 @@ export default async function InspectionPage({ params, searchParams }: Props) {
                     {transport.categoryName}
                     {transport.passengers > 1 ? ` for ${transport.passengers}` : ""} · {TRANSPORT_STATUS_LABELS[transport.status]}
                     <span className="block text-sm text-muted-foreground">Pickup: {transport.pickupDetails}</span>
+                    {map?.pickup && (
+                      <a href={spotUrl(map.pickup)} target="_blank" rel="noopener noreferrer" className="block text-sm font-semibold text-primary-ink hover:underline">
+                        Open the pickup spot on a map
+                      </a>
+                    )}
                     {transport.driverName && ["arranged", "en_route"].includes(transport.status) && (
                       <span className="block text-sm">
                         Driver: {transport.driverName},{" "}

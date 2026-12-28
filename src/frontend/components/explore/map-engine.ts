@@ -53,6 +53,8 @@ export type MapEngine = {
   placeDetails?: (id: string) => Promise<PlaceDetails>;
   /** Searches again where the map is now (Google only: each search is a paid request after the free ones). */
   searchHere?: () => void;
+  /** Draws a road route, or clears it with an empty list (Google only: Google's routes may not go on another map). */
+  setRoute?: (path: LngLat[]) => void;
   onMoveEnd: (handler: () => void) => () => void;
   destroy: () => void;
 };

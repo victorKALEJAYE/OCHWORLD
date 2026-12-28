@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -18,7 +19,8 @@ import { siteConfig } from "@/shared/config/site";
 import { formatNaira } from "@/shared/format";
 import { formatInspectionDate, formatInspectionDay, formatInspectionTime } from "@/shared/inspections/format";
 import { extraHomesFee, tripMinutes as tripLength } from "@/shared/inspections/homes";
-import { routeMapUrl } from "@/shared/inspections/route-map";
+import type { Point } from "@/shared/inspections/route";
+import { nearestArea } from "@/algorithms/location";
 import { formatTripMinutes, tripStart } from "@/shared/inspections/trip";
 import type { InspectionSettings, InspectionType } from "@/shared/inspections/types";
 import type { PropertyCardData } from "@/shared/properties/types";
@@ -33,8 +35,10 @@ type Props = {
   /** Ride options (Regular, Keke Napep, Comfort, Executive). Empty: physical inspections have no ride option. */
   transportTypes: TransportType[];
   pickupAreas: PickupEstimate[];
-  /** Google Maps Embed key (limited to our websites). Absent: the drawn trip only. */
+  /** Google Maps browser key. Absent: the free street map, without a road route. */
   mapKey?: string;
+  /** The home's approximate public pin, or the middle of its area (then `area` names it). */
+  spot?: { at: Point; area?: string };
   holdMinutes: number;
   /** Other published homes in this district, for the same trip; empty when the super admin has it off. */
   nearbyHomes: PropertyCardData[];
@@ -44,6 +48,8 @@ type Props = {
   defaultName?: string;
   email?: string;
 };
+
+const TripMap = dynamic(() => import("@/frontend/components/inspections/trip-map").then((m) => m.TripMap), { ssr: false });
 
 /** "own" = the customer makes their own way. */
 type RideChoice = string | "own";
@@ -59,7 +65,7 @@ const feeText = (n: number) => (n === 0 ? "Free" : formatNaira(n));
  * the held booking's page (Confirm). Nothing is written until "Secure this
  * time". Free times, double booking and the fee are decided by the database.
  */
-export function InspectionWizard({ property, types, initialMode = "physical", transportTypes, pickupAreas, mapKey, holdMinutes, nearbyHomes, tripRules, payLater, defaultName, email }: Props) {
+export function InspectionWizard({ property, types, initialMode = "physical", transportTypes, pickupAreas, mapKey, spot, holdMinutes, nearbyHomes, tripRules, payLater, defaultName, email }: Props) {
   const [screen, setScreen] = useState<"Details" | "Summary">("Details");
   const [sheet, setSheet] = useState<Sheet>(null);
   const [typeId, setTypeId] = useState<string | undefined>(types.find((t) => t.mode === initialMode)?.id ?? types[0]?.id);
@@ -71,12 +77,14 @@ export function InspectionWizard({ property, types, initialMode = "physical", tr
   const [riders, setRiders] = useState(1);
   const [pickupArea, setPickupArea] = useState("");
   const [pickup, setPickup] = useState("");
+  // Set by the customer on the map. Sent with the booking only for a ride (the driver needs it), never on their own transport.
+  const [start, setStart] = useState<Point>();
   const [name, setName] = useState(defaultName ?? "");
   const [phone, setPhone] = useState("");
   const [note, setNote] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [message, setMessage] = useState<string>();
-  // Google's map loads only once the customer asks for it (it may set Google cookies); then it follows the chosen area.
+  // The map loads only once the customer asks for it (Google may set its own cookies).
   const [mapShown, setMapShown] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
   // One key per attempt: a double click or resend returns the same booking.
@@ -104,7 +112,6 @@ export function InspectionWizard({ property, types, initialMode = "physical", tr
   const pickupText = [pickup.trim(), area && !pickup.toLowerCase().includes(area.name.toLowerCase()) ? area.name : ""].filter(Boolean).join(", ");
   // The drive from the chosen area, and when to set off. On your own way the area only helps here: it is never sent.
   const tripMinutes = area?.minutes ?? null;
-  const mapUrl = routeMapUrl(mapKey, area, pickupAreas.find((a) => a.slug === property.districtSlug));
   const setOff = hasRides ? tripStart(startsAt, tripMinutes, !rideWanted) : undefined;
   const drive = tripMinutes !== null ? `${formatTripMinutes(tripMinutes)} drive` : undefined;
   const rideReady = !rideWanted || pickupText.length >= 3;
@@ -118,6 +125,19 @@ export function InspectionWizard({ property, types, initialMode = "physical", tr
   useEffect(() => {
     if (vehicle && riders > vehicle.seats) setRiders(vehicle.seats);
   }, [vehicle, riders]);
+
+  /** A spot set on the map also fills in its area, which sets the usual drive time. */
+  function chooseStart(point: Point) {
+    setStart(point);
+    const slug = nearestArea(point, pickupAreas);
+    if (slug) setPickupArea(slug);
+  }
+
+  /** Another area by hand: a spot in the old one no longer fits. */
+  function chooseArea(slug: string) {
+    setPickupArea(slug);
+    setStart(undefined);
+  }
 
   function chooseType(id: string) {
     if (id !== typeId) {
@@ -173,6 +193,7 @@ export function InspectionWizard({ property, types, initialMode = "physical", tr
         startsAt,
         needsTransport: rideWanted,
         pickup: rideWanted ? pickupText : undefined,
+        pickupPoint: rideWanted ? start : undefined,
         transportTypeId: rideWanted ? vehicle?.id : undefined,
         passengers: rideWanted ? riders : undefined,
         contactName: name,
@@ -531,7 +552,23 @@ export function InspectionWizard({ property, types, initialMode = "physical", tr
               to={property.districtName}
               minutes={tripMinutes}
               setOff={setOff}
-              mapUrl={mapUrl}
+              map={
+                spot && (
+                  <TripMap
+                    googleKey={mapKey}
+                    homes={[{ id: property.id, title: spot.area ? `${spot.area} (area)` : "Home (approximate)", at: spot.at, exact: false }]}
+                    start={start}
+                    areaCentre={area?.centre ?? undefined}
+                    startLabel={ride === "own" ? "Start" : "Pickup"}
+                    onStart={chooseStart}
+                  />
+                )
+              }
+              mapNote={
+                (spot?.area ? "This home has no map pin yet, so the map shows the middle of its area." : "The home's spot is approximate. You see the exact one once your booking is confirmed.") +
+                (ride === "own" ? " We don't save where you start from." : " Your pickup spot is saved with the booking for your driver and our team, and deleted after the inspection.")
+              }
+              google={Boolean(mapKey)}
               mapShown={mapShown}
               onMap={setMapShown}
               when={startsAt ? `${day ? formatInspectionDay(day) : formatInspectionDate(startsAt)} · ${formatInspectionTime(startsAt)}` : undefined}
@@ -570,7 +607,7 @@ export function InspectionWizard({ property, types, initialMode = "physical", tr
             {ride === "own" ? (
               <div className="space-y-2 rounded-2xl border bg-card p-4">
                 <Field label="Where are you coming from? (optional)" htmlFor="wiz-from">
-                  <Select id="wiz-from" value={pickupArea} onChange={(e) => setPickupArea(e.target.value)}>
+                  <Select id="wiz-from" value={pickupArea} onChange={(e) => chooseArea(e.target.value)}>
                     <option value="">Choose an area</option>
                     {pickupAreas.map((a) => (
                       <option key={a.slug} value={a.slug}>
@@ -600,7 +637,7 @@ export function InspectionWizard({ property, types, initialMode = "physical", tr
                 )}
                 <div className="grid gap-3 sm:grid-cols-[11rem_1fr]">
                   <Field label="Pickup area" htmlFor="wiz-area">
-                    <Select id="wiz-area" value={pickupArea} onChange={(e) => setPickupArea(e.target.value)}>
+                    <Select id="wiz-area" value={pickupArea} onChange={(e) => chooseArea(e.target.value)}>
                       <option value="">Choose an area</option>
                       {pickupAreas.map((a) => (
                         <option key={a.slug} value={a.slug}>
@@ -721,9 +758,9 @@ function SummaryRow({ label, value, detail, onChange }: { label: string; value: 
  * The trip at the top of the ride chooser (owner's mockup, 21 Dec 2026): a
  * drawn route over a dotted map pattern, the pickup and the listing's area,
  * the drive time between the two areas (owner, 25 Dec 2026), when to set off
- * and the inspection time. A drawing until the customer taps "Show route on
- * Google Maps" (owner, 26 Dec 2026), then Google's map from area to area.
- * Nothing of ours may cover Google's map.
+ * and the inspection time. A drawing until the customer asks for the map
+ * (29 Dec 2026), where they can set the pickup spot and see the road.
+ * Nothing of ours may cover Google's logo or credits.
  */
 function RideRoute({
   own,
@@ -732,7 +769,9 @@ function RideRoute({
   minutes,
   setOff,
   when,
-  mapUrl,
+  map,
+  mapNote,
+  google,
   mapShown,
   onMap,
 }: {
@@ -742,22 +781,18 @@ function RideRoute({
   minutes: number | null;
   setOff?: string;
   when?: string;
-  mapUrl: string | null;
+  /** Absent when we hold no position for the home. */
+  map?: React.ReactNode;
+  mapNote: string;
+  google: boolean;
   mapShown: boolean;
   onMap: (shown: boolean) => void;
 }) {
-  const map = mapShown ? mapUrl : null;
+  const open = mapShown && !!map;
   return (
     <div className="relative overflow-hidden rounded-3xl bg-muted [background-image:radial-gradient(hsl(var(--foreground)/0.12)_1px,transparent_1px)] [background-size:14px_14px]">
-      {map ? (
-        <iframe
-          key={map}
-          title={`Google map: ${from} to ${to}`}
-          src={map}
-          referrerPolicy="strict-origin-when-cross-origin"
-          allowFullScreen
-          className="block h-64 w-full border-0"
-        />
+      {open ? (
+        map
       ) : (
         <>
           {when && (
@@ -769,7 +804,7 @@ function RideRoute({
           </svg>
         </>
       )}
-      <div className={cn("relative mx-3 mb-3 space-y-2 rounded-2xl bg-background p-3 shadow-card", map ? "mt-3" : "-mt-6")}>
+      <div className={cn("relative mx-3 mb-3 space-y-2 rounded-2xl bg-background p-3 shadow-card", open ? "mt-3" : "-mt-6")}>
         <p className="flex items-center gap-2.5 text-sm font-semibold">
           <span className="size-3 shrink-0 rounded-full bg-success" aria-hidden="true" />
           <span className="sr-only">From: </span>
@@ -783,25 +818,25 @@ function RideRoute({
         {minutes !== null && (
           <p className="flex flex-wrap items-center gap-x-2 gap-y-1 border-t pt-2 text-sm" aria-live="polite">
             <Clock className="size-4 text-success" aria-hidden="true" />
-            <span className="font-bold">{formatTripMinutes(minutes)}</span>
+            <span>
+              Allow <strong>{formatTripMinutes(minutes)}</strong>
+            </span>
             {setOff && <span className="text-muted-foreground">{own ? `leave by about ${setOff}` : `pickup around ${setOff}`}</span>}
           </p>
         )}
-        {mapUrl && (
+        {map && (
           <div className="space-y-1.5 border-t pt-2">
             <button
               type="button"
-              aria-expanded={!!map}
-              onClick={() => onMap(!map)}
+              aria-expanded={open}
+              onClick={() => onMap(!open)}
               className="flex min-h-10 w-full items-center justify-center gap-2 rounded-full border px-4 text-sm font-semibold transition-colors hover:border-success"
             >
               <MapPin className="size-4 text-success" aria-hidden="true" />
-              {map ? "Hide map" : "Show route on Google Maps"}
+              {open ? "Hide map" : own ? "See the home and your route" : "Set your pickup on the map"}
             </button>
             <p className="text-xs text-muted-foreground">
-              {map
-                ? "The route is between the two areas, not the exact addresses. Google's time can differ from ours, which allows extra for traffic."
-                : "The map comes from Google, which may set its own cookies."}
+              {open ? mapNote : google ? "The map comes from Google, which may set its own cookies. A spot you set is sent to Google to draw the road." : "The map is OpenStreetMap's."}
             </p>
           </div>
         )}

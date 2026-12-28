@@ -39,7 +39,7 @@ const sections: { title: string; id: string; items: QA[] }[] = [
       },
       {
         q: "Why is the pin on the map not the exact house?",
-        a: "To protect owners and tenants, the public map shows an approximate location, a short distance from the real one. You get the exact address when you inspect the property.",
+        a: "To protect owners and tenants, the public map shows an approximate location, a short distance from the real one. Once a physical inspection is confirmed, you and your property assistant see the exact spot on your booking's page, with directions.",
       },
       {
         q: "How do I save a home?",

@@ -1,5 +1,6 @@
 "use server";
 
+import { PIN_BOUNDS } from "@/shared/validation/listing";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
@@ -76,6 +77,8 @@ const holdSchema = z
     startsAt: z.string().datetime({ offset: true }),
     needsTransport: z.boolean(),
     pickup: z.string().trim().max(300).optional(),
+    /** The pickup spot the customer set on the map (migration 44): [latitude, longitude]. */
+    pickupPoint: z.tuple([z.number().min(PIN_BOUNDS.south).max(PIN_BOUNDS.north), z.number().min(PIN_BOUNDS.west).max(PIN_BOUNDS.east)]).optional(),
     /** None when the customer lets the database choose the cheapest type that fits. */
     transportTypeId: uuid.optional(),
     passengers: z.number().int().min(1).max(60).optional(),
@@ -129,6 +132,12 @@ export async function holdInspection(input: HoldInput): Promise<{ ok: false; mes
     // The hold already succeeded: a failed note never undoes it.
     const { error: noteError } = await db.rpc("set_inspection_note", { p_booking: data, p_note: v.note });
     if (noteError) console.error("holdInspection: note not saved", noteError);
+  }
+  if (v.needsTransport && v.pickupPoint) {
+    // Same here: the pickup in words is already saved.
+    const [lat, lng] = v.pickupPoint;
+    const { error: pickupError } = await db.rpc("set_inspection_pickup", { p_booking: data, p_lat: lat, p_lng: lng });
+    if (pickupError) console.error("holdInspection: pickup spot not saved", pickupError.code);
   }
   revalidatePath("/dashboard/inspections");
   redirect(`/dashboard/inspections/${data as string}`);

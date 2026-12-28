@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { mapsBrowserKey, mapsEmbedKey } from "@/backend/integrations/google-embed";
+import { mapsBrowserKey } from "@/backend/integrations/google-embed";
 import { LegalDocument } from "@/frontend/components/layout/legal-document";
 import { PRIVACY_NOTICE } from "@/shared/content/legal/privacy-notice";
 
@@ -41,8 +41,8 @@ export default function PrivacyPage() {
               <strong>Enquiries:</strong> your name, email, phone (if you give it) and message, so the property manager or owner can reply to you.
             </li>
             <li>
-              <strong>Inspection bookings:</strong> the contact name and phone for the visit, the time, and the pickup point if you ask for
-              transport, and any note you add for the visit (seen only by the OCHWORLD team and your property assistant). For a virtual
+              <strong>Inspection bookings:</strong> the contact name and phone for the visit, the time, the pickup point if you ask for
+              transport (in words, and the spot on the map if you set one; the spot is deleted when the inspection is over or cancelled), and any note you add for the visit (seen only by the OCHWORLD team and your property assistant). For a virtual
               inspection, our staff either video call you on WhatsApp at that number or add a call link (for example Google Meet or Zoom) to
               your booking and email it to you; the call itself runs on that service, and we don&apos;t record it.
               We also keep the time the agent started and ended the inspection.
@@ -63,7 +63,8 @@ export default function PrivacyPage() {
             </li>
             <li>
               <strong>Where a listed home is:</strong> a property manager or owner can place a pin on a map for each listing. Only their team and the
-              OCHWORLD team see the exact pin. SnapMap shows visitors an approximate spot, 150 to 350 metres away, never the building itself.
+              OCHWORLD team see the exact pin, and so do a customer and their property assistant once a physical inspection is confirmed (until
+              shortly after it ends). SnapMap shows visitors an approximate spot, 150 to 350 metres away, never the building itself.
             </li>
             <li>
               <strong>Payments:</strong> Paystack handles card and bank payments. We receive only the payment reference, the amount and whether
@@ -156,18 +157,15 @@ export default function PrivacyPage() {
             </li>
             <li>
               <strong>Trip times:</strong> the drive time shown when you book an inspection is worked out from areas, not your position. If
-              you choose your own transport, the area you say you are coming from stays on your screen; we don&apos;t save it.
+              you choose your own transport, the area or spot you say you are coming from isn&apos;t saved by us.
             </li>
-            {mapsEmbedKey() && (
-              <li>
-                <strong>Route map:</strong> if you tap &ldquo;Show route on Google Maps&rdquo; when booking an inspection, the map loads from
-                Google. Google then sees your internet address and the two areas on the route, and may set its own cookies (
-                <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">
-                  Google Privacy Policy
-                </a>
-                ). We don&apos;t send it your name, pickup place or the property&apos;s address, and that map doesn&apos;t load unless you tap.
-              </li>
-            )}
+            <li>
+              <strong>Booking map:</strong> the map on a booking loads only when you ask for it, from {mapsBrowserKey() ? "Google Maps (or OpenFreeMap if Google can't load)" : "OpenFreeMap"}.
+              &ldquo;Use my location&rdquo; asks your browser for your location only when you tap it and only moves the map; nothing is chosen or
+              sent until you press the button to set the spot.{" "}
+              {mapsBrowserKey() &&
+                "Google is then sent that spot and the home's spot (approximate, or exact on a confirmed booking) to draw the road between them. We don't send it your name, phone or account."}
+            </li>
             <li>
               <strong>Address suggestions:</strong> when an agent presses &ldquo;Suggest from address&rdquo; on a listing, the listing&apos;s
               street and area are sent to Google to find the spot on the map. Nothing about visitors is sent.

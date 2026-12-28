@@ -6,8 +6,8 @@ import { BookingSteps, bookingStepsFor } from "@/frontend/components/inspections
 import { InspectionWizard } from "@/frontend/components/inspections/inspection-wizard";
 import { buttonVariants } from "@/frontend/components/ui/button";
 import { getViewer } from "@/backend/auth/viewer";
-import { getInspectionSettings, getInspectionTypes, getMyInspections } from "@/backend/inspections/queries";
-import { mapsEmbedKey } from "@/backend/integrations/google-embed";
+import { getInspectionSettings, getInspectionTypes, getMyInspections, getPublicSpots } from "@/backend/inspections/queries";
+import { mapsBrowserKey } from "@/backend/integrations/google-embed";
 import { getPropertyBySlug, getSimilarProperties } from "@/backend/properties/queries";
 import { formatInspectionDate, formatInspectionTime } from "@/shared/inspections/format";
 import { bookingForHome } from "@/shared/inspections/homes";
@@ -64,6 +64,16 @@ export default async function InspectPage({ params, searchParams }: Props) {
             return [];
           })
       : [];
+
+  // Where the home is on the booking map: its approximate public pin, or the middle of its area.
+  const spot = viewer && !booked && setup
+    ? await getPublicSpots([property.id])
+        .then((spots) => spots.get(property.id))
+        .catch((error) => {
+          console.error(error);
+          return undefined;
+        })
+    : undefined;
 
   const back = (
     <Link href={`/properties/${property.slug}`} className="inline-flex items-center gap-1 text-sm font-semibold text-primary-ink hover:underline">
@@ -137,7 +147,8 @@ export default async function InspectPage({ params, searchParams }: Props) {
           initialMode={mode === "virtual" ? "virtual" : "physical"}
           transportTypes={setup[2] ?? []}
           pickupAreas={setup[3]}
-          mapKey={mapsEmbedKey()}
+          mapKey={mapsBrowserKey()}
+          spot={spot}
           holdMinutes={setup[1].holdMinutes}
           nearbyHomes={nearbyHomes}
           tripRules={setup[1]}

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { mapsBrowserKey, mapsEmbedKey } from "@/backend/integrations/google-embed";
+import { mapsBrowserKey } from "@/backend/integrations/google-embed";
 import { LegalDocument } from "@/frontend/components/layout/legal-document";
 import { TERMS } from "@/shared/content/legal/terms";
 
@@ -13,8 +13,8 @@ const link = "font-semibold text-primary-ink underline";
 export default function TermsPage() {
   return (
     <LegalDocument doc={TERMS}>
-      {/* Google's terms require this while the booking form can show its map. */}
-      {(mapsEmbedKey() || mapsBrowserKey()) && (
+      {/* Google's terms require this while our maps come from Google. */}
+      {mapsBrowserKey() && (
         <section className="mt-10 border-t pt-6">
           <h2 className="text-xl font-bold">Google Maps</h2>
           <p className="mt-2 text-muted-foreground">
