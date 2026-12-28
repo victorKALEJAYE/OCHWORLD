@@ -9,6 +9,7 @@ import { DISTRICT_PROFILES } from "@/shared/content/explore/districts";
 import { getAreas } from "@/backend/discovery/queries";
 import type { MapArea, MapHome, MapLandmark } from "@/shared/explore/map";
 import { cardUrlFor } from "@/shared/media";
+import { PROPERTY_TYPE_LABELS } from "@/shared/properties/constants";
 import { formatPrice, formatPriceTag } from "@/shared/format";
 
 export type DistrictRating = { score: number; note?: string; updatedAt: string };
@@ -109,7 +110,7 @@ export async function findMapHomes(where: { bounds: MapBounds } | { slugs: strin
   const supabase = await createClient();
   let query = supabase
     .from("properties")
-    .select("slug, title, price, listing_type, rent_period, deal_label, map_lat, map_lng, property_images(url, position)")
+    .select("slug, title, price, listing_type, rent_period, deal_label, map_lat, map_lng, property_type, bedrooms, bathrooms, district:districts(name), organization:organizations(verification_status, verified_until), property_images(url, position)")
     .eq("status", "published")
     .not("map_lat", "is", null);
   if ("bounds" in where) {
@@ -141,6 +142,13 @@ export async function findMapHomes(where: { bounds: MapBounds } | { slugs: strin
             point: [p.map_lat, p.map_lng] as [number, number],
             photo: p.property_images[0] ? cardUrlFor(p.property_images[0].url) : undefined,
             isDeal: p.deal_label !== null,
+            type: PROPERTY_TYPE_LABELS[p.property_type],
+            district: p.district?.name,
+            bedrooms: p.bedrooms ?? undefined,
+            bathrooms: p.bathrooms ?? undefined,
+            ownerVerified:
+              p.organization?.verification_status === "approved" &&
+              (p.organization.verified_until === null || new Date(p.organization.verified_until).getTime() > Date.now()),
           },
         ]
   );

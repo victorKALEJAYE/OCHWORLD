@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { MAP_SIZE, bubbleRadius, cameraForBox, fromWorldPixel, landmarkOffset, projectCentres, worldPixel, type Box } from "@/shared/explore/map";
+import { MAP_SIZE, boxAround, bubbleRadius, cameraForBox, clusterHomes, formatDistance, fromWorldPixel, hoursToday, landmarkOffset, projectCentres, worldPixel, type Box } from "@/shared/explore/map";
 
 describe("SnapMap projection", () => {
   it("keeps north up and east right", () => {
@@ -75,5 +75,52 @@ describe("Google map camera", () => {
   it("stays between the zoom limits", () => {
     assert.equal(cameraForBox(box, 50, 50, 0, 8, 18).zoom, 8);
     assert.equal(cameraForBox([7.4, 9, 7.4001, 9.0001], 1280, 800, 0, 8, 14).zoom, 14);
+  });
+});
+
+describe("homes that crowd together", () => {
+  const home = (slug: string, lat: number, lng: number) => ({ slug, point: [lat, lng] as [number, number] });
+  const street = [home("a", 9.07, 7.43), home("b", 9.0701, 7.4301), home("c", 9.0702, 7.4299)];
+  const far = home("far", 9.05, 7.5);
+
+  it("become one number until the map is close", () => {
+    const wide = clusterHomes([...street, far], 14);
+    assert.equal(wide.clusters.length, 1);
+    assert.deepEqual(wide.clusters[0].items.map((h) => h.slug), ["a", "b", "c"]);
+    assert.deepEqual(wide.singles, [far]);
+    assert.ok(Math.abs(wide.clusters[0].centre[0] - 7.43) < 0.001 && Math.abs(wide.clusters[0].centre[1] - 9.0701) < 0.001);
+    assert.equal(clusterHomes([...street, far], 21).clusters.length, 0);
+  });
+
+  it("stay single in twos, and no home is lost or shown twice", () => {
+    assert.equal(clusterHomes(street.slice(0, 2), 14).singles.length, 2);
+    const many = Array.from({ length: 300 }, (_, i) => home(`h${i}`, 9.05 + (i % 20) * 0.0007, 7.45 + Math.floor(i / 20) * 0.0009));
+    const { clusters, singles } = clusterHomes(many, 15);
+    const all = [...clusters.flatMap((c) => c.items), ...singles].map((h) => h.slug);
+    assert.equal(all.length, 300);
+    assert.equal(new Set(all).size, 300);
+  });
+});
+
+describe("around a home", () => {
+  it("draws a box the right size", () => {
+    const [w, s, e, n] = boxAround([9.06, 7.47], 1);
+    assert.ok(Math.abs((n - s) * 111.2 - 2) < 0.01);
+    assert.ok(e - w > n - s);
+  });
+
+  it("rounds distances", () => {
+    assert.equal(formatDistance(0.01), "about 50 m");
+    assert.equal(formatDistance(0.33), "about 350 m");
+    assert.equal(formatDistance(0.99), "about 1 km");
+    assert.equal(formatDistance(2.44), "about 2.4 km");
+  });
+
+  it("finds today's opening hours by Abuja's calendar", () => {
+    const lines = ["Monday: 9:00 AM – 5:00 PM", "Tuesday: Closed"];
+    // 23:30 on Monday in London is already Tuesday in Abuja.
+    assert.equal(hoursToday(lines, new Date("2026-12-28T23:30:00Z")), "Closed");
+    assert.equal(hoursToday(lines, new Date("2026-12-28T12:00:00Z")), "9:00 AM – 5:00 PM");
+    assert.equal(hoursToday(lines, new Date("2026-12-30T12:00:00Z")), undefined);
   });
 });

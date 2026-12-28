@@ -49,6 +49,13 @@ export type MapHome = {
   point: [number, number];
   photo?: string;
   isDeal: boolean;
+  /** "Duplex", "Land"... */
+  type: string;
+  district?: string;
+  bedrooms?: number;
+  bathrooms?: number;
+  /** The landlord or property manager passed OCHWORLD's verification (it says nothing about the home itself). */
+  ownerVerified: boolean;
 };
 
 /** Map units: positions run 0..MAP_SIZE on both axes (before the view zooms). */
@@ -105,6 +112,47 @@ export function worldPixel([lng, lat]: LngLat, zoom: number): [number, number] {
 export function fromWorldPixel([x, y]: [number, number], zoom: number): LngLat {
   const size = 256 * 2 ** zoom;
   return [(x / size) * 360 - 180, (Math.atan(Math.sinh(Math.PI * (1 - (2 * y) / size))) * 180) / Math.PI];
+}
+
+/**
+ * Groups homes that would sit on top of each other at a zoom level (Google's
+ * counting), so a busy street shows "12" instead of twelve price tags. Fewer
+ * than `least` together stay single. Earlier items (the newest) lead.
+ */
+export function clusterHomes<T extends { point: [number, number] }>(items: T[], zoom: number, distance = 52, least = 3): { clusters: { centre: LngLat; items: T[] }[]; singles: T[] } {
+  const at = items.map((i) => worldPixel([i.point[1], i.point[0]], zoom));
+  const used = new Set<number>();
+  const clusters: { centre: LngLat; items: T[] }[] = [];
+  const singles: T[] = [];
+  items.forEach((item, i) => {
+    if (used.has(i)) return;
+    const together = at.flatMap((p, j) => (!used.has(j) && Math.hypot(p[0] - at[i][0], p[1] - at[i][1]) <= distance ? [j] : []));
+    if (together.length < least) return void singles.push(item);
+    together.forEach((j) => used.add(j));
+    const mean = (axis: 0 | 1) => together.reduce((sum, j) => sum + items[j].point[axis], 0) / together.length;
+    clusters.push({ centre: [mean(1), mean(0)], items: together.map((j) => items[j]) });
+  });
+  // A home passed over as single may since have joined a later group.
+  return { clusters, singles: singles.filter((s) => !used.has(items.indexOf(s))) };
+}
+
+/** A box reaching `km` from a point ([latitude, longitude]) in each direction. */
+export function boxAround([lat, lng]: [number, number], km: number): Box {
+  const dLat = km / 111.2;
+  const dLng = dLat / Math.cos((lat * Math.PI) / 180);
+  return [lng - dLng, lat - dLat, lng + dLng, lat + dLat];
+}
+
+/** "about 350 m", "about 2.4 km": rounded, because public home pins are moved a little. */
+export function formatDistance(km: number): string {
+  const metres = Math.max(50, Math.round((km * 1000) / 50) * 50);
+  return metres < 1000 ? `about ${metres} m` : `about ${Math.max(1, km).toFixed(1).replace(".0", "")} km`;
+}
+
+/** Today's line from Google's list of opening hours ("Monday: 9:00 AM – 5:00 PM"), by Abuja's calendar. */
+export function hoursToday(lines: string[], now = new Date()): string | undefined {
+  const day = new Intl.DateTimeFormat("en-GB", { weekday: "long", timeZone: "Africa/Lagos" }).format(now);
+  return lines.find((l) => l.startsWith(`${day}:`))?.slice(day.length + 1).trim() || undefined;
 }
 
 /** The closest whole zoom level, and centre, that show all of a box inside the padding. */

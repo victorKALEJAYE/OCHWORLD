@@ -34,6 +34,10 @@ const sections: { title: string; id: string; items: QA[] }[] = [
         ),
       },
       {
+        q: "Can I see what's around a home?",
+        a: "Yes. On the Explore map, tap a home's price, then choose what to look for, such as restaurants, schools, hospitals or gyms, within 1, 3 or 5 km. Distances are in a straight line, so the drive is longer.",
+      },
+      {
         q: "Why is the pin on the map not the exact house?",
         a: "To protect owners and tenants, the public map shows an approximate location, a short distance from the real one. You get the exact address when you inspect the property.",
       },

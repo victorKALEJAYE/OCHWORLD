@@ -6,13 +6,16 @@ import Image from "next/image";
 import Link from "next/link";
 import {
   Baby,
+  BadgeCheck,
   Banknote,
   BedDouble,
   ChevronRight,
   Coffee,
   CreditCard,
   Croissant,
+  Dumbbell,
   Flame,
+  Fuel,
   GraduationCap,
   Hammer,
   Heart,
@@ -50,10 +53,12 @@ import { AreaDetails } from "@/frontend/components/explore/area-details";
 import { RatingLine } from "@/frontend/components/explore/rating-line";
 import { MapSheet, type SheetState } from "@/frontend/components/explore/map-sheet";
 import { startGoogleMap } from "@/frontend/components/explore/google-engine";
-import { hideClashes, type FoundPlace, type MapEngine, type PlaceGroup } from "@/frontend/components/explore/map-engine";
+import { hideClashes, type FoundPlace, type MapEngine, type PlaceDetails, type PlaceGroup } from "@/frontend/components/explore/map-engine";
+import { NearbyPanel, PlacePanel } from "@/frontend/components/explore/place-panels";
 import { startStreetMap } from "@/frontend/components/explore/street-engine";
 import { RATING_INTRO } from "@/shared/explore/constants";
-import { bubbleRadius, landmarkOffset, type MapArea, type MapHome, type Box, type MapLandmark, type MapPhase } from "@/shared/explore/map";
+import { distanceKm } from "@/algorithms/location";
+import { bubbleRadius, boxAround, clusterHomes, formatDistance, landmarkOffset, type MapArea, type MapHome, type Box, type MapLandmark, type MapPhase } from "@/shared/explore/map";
 import { propertiesHref } from "@/shared/properties/filters";
 import { cn } from "@/shared/utils";
 
@@ -74,7 +79,8 @@ const MAX_BOUNDS: Box = [6.75, 8.5, 7.9, 9.55];
 const FCT_BOUNDS: Box = [6.75, 8.4, 7.65, 9.35];
 /** How far the map may be dragged and zoomed out: Abuja and the states around it. */
 const PAN_BOUNDS: Box = [5.6, 7.6, 9.0, 10.4];
-const LOAD_TIMEOUT_MS = 15000;
+/** Generous: phones on slow connections were falling back to the plain map. */
+const LOAD_TIMEOUT_MS = 30000;
 const MAP_LABEL = "SnapMap: street map of Abuja areas. Drag to move, pinch or use the buttons to zoom.";
 /** From this zoom every area shows its photo and name, not just the busy ones. */
 const DETAIL_ZOOM = 12.5;
@@ -85,16 +91,16 @@ const PHONE_START_ZOOM = 11.3;
 const isPhone = () => window.innerWidth < 640;
 /** Room around a fitted view; on laptops the side panel covers the left, so keep areas clear of it. */
 const fitPadding = (base: number) =>
-  window.innerWidth >= 1024 ? { top: 90, bottom: base, left: 440, right: base + 30 } : base;
+  window.innerWidth >= 1024 ? { top: 125, bottom: base, left: 440, right: base + 30 } : { top: base + 50, bottom: base, left: base, right: base };
 
 /** The same, with the half-open panel covering the bottom of the screen on phones (Google's map shrinks above it instead: `resizes`). */
 const aboveSheet = (base: number, resizes: boolean) =>
-  window.innerWidth >= 1024 || resizes ? fitPadding(base) : { top: 80, bottom: Math.round(window.innerHeight * 0.5), left: 30, right: 60 };
+  window.innerWidth >= 1024 || resizes ? fitPadding(base) : { top: 120, bottom: Math.round(window.innerHeight * 0.5), left: 30, right: 60 };
 /** Shifts an area's centre up on phones, clear of the half-open panel. */
 const sheetOffset = (resizes: boolean): [number, number] => (window.innerWidth >= 1024 ? [200, 0] : resizes ? [0, 0] : [0, -Math.round(window.innerHeight * 0.2)]);
 
-/** The owner's tabs (16 Dec 2026). Hot deals show as red pins on "All Zones". */
-type Layer = "fct" | "all" | "rating" | "landmarks" | "cadastral" | "parks" | "saved" | "restaurants" | "cafes" | "shops" | "banks" | "health" | "schools" | "hotels";
+/** The owner's tabs (16 Dec 2026); places have their own row of switches since 28 Dec 2026. */
+type Layer = "fct" | "all" | "rating" | "landmarks" | "cadastral" | "saved";
 
 const LAYERS: { value: Layer; label: string; icon: typeof Coffee }[] = [
   { value: "fct", label: "The FCT", icon: MapIcon },
@@ -102,30 +108,22 @@ const LAYERS: { value: Layer; label: string; icon: typeof Coffee }[] = [
   { value: "rating", label: "District Rating", icon: Star },
   { value: "landmarks", label: "Landmarks", icon: Landmark },
   { value: "cadastral", label: "Cadastrals", icon: Layers },
-  { value: "parks", label: "Parks", icon: Trees },
   { value: "saved", label: "Wishlist", icon: Heart },
-  { value: "restaurants", label: "Restaurants", icon: UtensilsCrossed },
-  { value: "cafes", label: "Café", icon: Coffee },
-  // Owner, 21 Dec 2026: everyday places near a home.
-  { value: "health", label: "Hospitals", icon: Hospital },
-  { value: "schools", label: "Schools", icon: GraduationCap },
-  { value: "shops", label: "Shops", icon: ShoppingBag },
-  { value: "banks", label: "Banks", icon: Banknote },
-  { value: "hotels", label: "Hotels", icon: BedDouble },
 ];
 
 /**
- * Places from the street map's own data (OpenStreetMap, in OpenFreeMap's
+ * On the backup map, places come from the street map's own data (OpenStreetMap, in OpenFreeMap's
  * "poi" tiles from zoom 11): no extra service, key or cost. Volunteers keep
  * it up to date, so the page says it may be incomplete.
  */
-type PlaceLayer = "parks" | "restaurants" | "cafes" | "shops" | "banks" | "health" | "schools" | "hotels";
+export type PlaceKind = "restaurants" | "cafes" | "shops" | "health" | "schools" | "banks" | "gyms" | "parks" | "hotels" | "fuel";
 /** `classes` are OpenMapTiles poi classes, `googleTypes` Google's place types; `nouns` names a single place by its class (else `noun`). */
-const PLACES: Record<PlaceLayer, Omit<PlaceGroup, "icon"> & { noun: string; plural: string; icon: typeof Coffee; nouns?: Record<string, string> }> = {
-  parks: { classes: ["park"], googleTypes: ["park"], colour: "#5fb36a", noun: "Park", plural: "Parks", icon: Trees },
-  restaurants: { classes: ["restaurant", "fast_food"], googleTypes: ["restaurant", "fast_food_restaurant"], colour: "#e8833a", noun: "Restaurant", plural: "Restaurants", icon: UtensilsCrossed },
-  cafes: { classes: ["cafe"], googleTypes: ["cafe", "coffee_shop"], colour: "#c9a46a", noun: "Café", plural: "Cafés", icon: Coffee },
+const PLACES: Record<PlaceKind, Omit<PlaceGroup, "id" | "icon"> & { label: string; noun: string; plural: string; icon: typeof Coffee; nouns?: Record<string, string> }> = {
+  parks: { label: "Parks", classes: ["park"], googleTypes: ["park"], colour: "#5fb36a", noun: "Park", plural: "Parks", icon: Trees },
+  restaurants: { label: "Restaurants", classes: ["restaurant", "fast_food"], googleTypes: ["restaurant", "fast_food_restaurant"], colour: "#e8833a", noun: "Restaurant", plural: "Restaurants", icon: UtensilsCrossed },
+  cafes: { label: "Cafés", classes: ["cafe"], googleTypes: ["cafe", "coffee_shop"], colour: "#c9a46a", noun: "Café", plural: "Cafés", icon: Coffee },
   health: {
+    label: "Hospitals",
     classes: ["hospital", "pharmacy", "doctors", "dentist", "clinic"],
     googleTypes: ["hospital", "pharmacy", "doctor", "dentist", "dental_clinic"],
     colour: "#e5484d",
@@ -134,8 +132,9 @@ const PLACES: Record<PlaceLayer, Omit<PlaceGroup, "icon"> & { noun: string; plur
     icon: Hospital,
     nouns: { pharmacy: "Pharmacy", doctors: "Clinic", clinic: "Clinic", dentist: "Dentist" },
   },
-  schools: { classes: ["school", "college", "kindergarten"], googleTypes: ["school", "primary_school", "secondary_school", "preschool", "university"], colour: "#5b8def", noun: "School", plural: "Schools", icon: GraduationCap, nouns: { college: "College or university", kindergarten: "Nursery school" } },
+  schools: { label: "Schools", classes: ["school", "college", "kindergarten"], googleTypes: ["school", "primary_school", "secondary_school", "preschool", "university"], colour: "#5b8def", noun: "School", plural: "Schools", icon: GraduationCap, nouns: { college: "College or university", kindergarten: "Nursery school" } },
   shops: {
+    label: "Shops",
     classes: ["shop", "grocery", "clothing_store", "department_store", "mall", "bakery", "hardware", "furniture", "mobile_phone", "electronics", "marketplace", "alcohol_shop", "beauty"],
     googleTypes: ["supermarket", "grocery_store", "shopping_mall", "market", "convenience_store", "department_store", "clothing_store", "electronics_store", "bakery"],
     colour: "#b57edc",
@@ -144,15 +143,22 @@ const PLACES: Record<PlaceLayer, Omit<PlaceGroup, "icon"> & { noun: string; plur
     icon: ShoppingBag,
     nouns: { grocery: "Supermarket", mall: "Shopping mall", department_store: "Shopping mall", marketplace: "Market" },
   },
-  banks: { classes: ["bank", "atm"], googleTypes: ["bank", "atm"], colour: "#3fb8a5", noun: "Bank", plural: "Banks", icon: Landmark, nouns: { atm: "ATM" } },
-  hotels: { classes: ["lodging"], googleTypes: ["hotel", "lodging", "guest_house"], colour: "#d4a437", noun: "Hotel", plural: "Hotels", icon: BedDouble },
+  banks: { label: "Banks", classes: ["bank", "atm"], googleTypes: ["bank", "atm"], colour: "#3fb8a5", noun: "Bank", plural: "Banks", icon: Landmark, nouns: { atm: "ATM" } },
+  hotels: { label: "Hotels", classes: ["lodging"], googleTypes: ["hotel", "lodging", "guest_house"], colour: "#d4a437", noun: "Hotel", plural: "Hotels", icon: BedDouble },
+  // Owner's brief, 28 Dec 2026.
+  gyms: { label: "Gyms", classes: ["sports_centre"], googleTypes: ["gym", "fitness_center"], colour: "#f06fa8", noun: "Gym", plural: "Gyms", icon: Dumbbell },
+  fuel: { label: "Fuel", classes: ["fuel"], googleTypes: ["gas_station"], colour: "#9fb4c7", noun: "Petrol station", plural: "Petrol stations", icon: Fuel },
 };
+/** The order of the switches. */
+const KINDS: PlaceKind[] = ["restaurants", "cafes", "shops", "health", "schools", "banks", "gyms", "parks", "hotels", "fuel"];
+/** More at once would clutter the map, and each one is its own (paid) search. */
+const MAX_KINDS = 3;
+const KIND_OPTIONS = KINDS.map((value) => ({ value, label: PLACES[value].label, icon: PLACES[value].icon, colour: PLACES[value].colour }));
 /** What to call one place, from its tile class. */
 const NOUN_BY_CLASS = new Map<string, string>(
   Object.values(PLACES).flatMap((p) => p.classes.map((c) => [c, p.nouns?.[c] ?? p.noun] as [string, string]))
 );
-const isPlaceLayer = (l: Layer): l is PlaceLayer => l in PLACES;
-/** Place tabs open at this zoom: the tiles carry every place from 14, and closer in shows too few. */
+/** Places open at this zoom: the tiles carry every place from 14, and closer in shows too few. */
 const PLACE_ZOOM = 14;
 /** Below this the whole territory is in view, whose middle is empty country: place tabs then open on the city instead. */
 const WIDE_ZOOM = 11;
@@ -180,8 +186,8 @@ const ICON_BY_CLASS: Record<string, typeof Coffee> = {
   atm: CreditCard,
 };
 /** The icon for one place: its own kind's, else its tab's. */
-const iconFor = (kind: string, layer: PlaceLayer) => ICON_BY_CLASS[kind] ?? PLACES[layer].icon;
-type Place = { key: string; name: string; noun: string; kind: string; at: [number, number] };
+const iconFor = (kind: string, group: PlaceKind) => ICON_BY_CLASS[kind] ?? PLACES[group].icon;
+export type Place = { key: string; name: string; noun: string; kind: string; group: PlaceKind; at: [number, number]; id?: string; address?: string };
 
 /** Rating halo: gold once rated, grey before. How good it is shows as the yellow line. */
 const ratingColour = (score: number | null) => (score === null ? "rgba(170, 170, 170, 0.18)" : "rgba(212, 164, 55, 0.48)");
@@ -224,11 +230,12 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, className: string, te
 }
 
 /** A place from the map, with a word for what it is. */
-function toPlace(found: FoundPlace, noun = "Place"): Place {
-  const label = NOUN_BY_CLASS.get(found.kind) ?? noun;
+function toPlace(found: FoundPlace): Place {
+  const group = (found.group in PLACES ? found.group : "shops") as PlaceKind;
+  const label = NOUN_BY_CLASS.get(found.kind) ?? PLACES[group].noun;
   const name = found.name || `Unnamed ${label.toLowerCase()}`;
   const [lng, lat] = found.at;
-  return { key: `${name}@${lng.toFixed(5)},${lat.toFixed(5)}`, name, noun: label, kind: found.kind, at: [lat, lng] };
+  return { key: found.id ?? `${name}@${lng.toFixed(5)},${lat.toFixed(5)}`, name, noun: label, kind: found.kind, group, at: [lat, lng], id: found.id, address: found.address };
 }
 
 /** How many places the list shows from the street map's tiles; Google sends at most 20. */
@@ -237,6 +244,9 @@ const STREET_LIST_MAX = 12;
 /** `saved`: the visitor's saved homes (all slugs, pins for those with a point), or null when signed out. */
 type Props = { areas: MapArea[]; landmarks: MapLandmark[]; saved: { slugs: string[]; homes: MapHome[] } | null; initialArea?: string; initialTab?: "fct" | "landmarks"; googleKey?: string; onFail: () => void };
 
+/** From here homes stand apart, so they are no longer grouped. */
+const NO_CLUSTER_ZOOM = 16;
+const halfStep = (zoom: number) => Math.floor(zoom * 2) / 2;
 /** Home pins show from this zoom; they load for the part of the map in view. */
 const PIN_ZOOM = DETAIL_ZOOM;
 type HomeFilter = "all" | "rent" | "sale";
@@ -271,9 +281,18 @@ export function StreetSnapMap({ areas, landmarks, saved, initialArea, initialTab
   const [layer, setLayer] = useState<Layer>(initialTab ?? "all");
   const [selected, setSelected] = useState<string | undefined>(initialArea); // none until the visitor picks one (owner, 26 Dec 2026)
   const [ready, setReady] = useState(false);
-  const [detail, setDetail] = useState(false);
-  const [wide, setWide] = useState(false);
-  const [homeSlug, setHomeSlug] = useState<string>();
+  const [zoomStep, setZoomStep] = useState(11); // half steps, so markers aren't redrawn for every small zoom
+  const detail = zoomStep >= DETAIL_ZOOM;
+  const wide = zoomStep < PHOTO_ZOOM;
+  const [home, setHome] = useState<MapHome>(); // kept whole: it stays chosen when the map moves away from it
+  const homeSlug = home?.slug;
+  /** Kinds of place switched on, and the home they are measured from (none: what's in view). */
+  const [kinds, setKinds] = useState<PlaceKind[]>([]);
+  const [near, setNear] = useState<MapHome>();
+  const [chosenKm, setKm] = useState(3);
+  // The backup map only holds places for the streets on screen, so it can't answer for 3 or 5 km.
+  const distances = googleKey !== undefined ? [1, 3, 5] : [1];
+  const km = googleKey !== undefined ? chosenKm : 1;
   const [place, setPlace] = useState<Place>();
   const [places, setPlaces] = useState<Place[]>([]);
   const [sheet, setSheet] = useState<SheetState>(initialArea || initialTab ? "half" : "closed"); // slides up on a tap
@@ -302,14 +321,13 @@ export function StreetSnapMap({ areas, landmarks, saved, initialArea, initialTab
   const visible = areas;
   const savedHomes = useMemo(() => saved?.homes ?? [], [saved]);
   const current = selected ? bySlug.get(selected) : undefined;
-  const home = homeSlug ? [...inView, ...savedHomes].find((h) => h.slug === homeSlug) : undefined;
   const filteredInView = useMemo(() => (homeFilter === "all" ? inView : inView.filter((h) => h.listingType === homeFilter)), [inView, homeFilter]);
   const shownHomes = useMemo(() => (layer === "all" ? filteredInView : layer === "saved" ? savedHomes : []), [filteredInView, layer, savedHomes]);
-  const placeLayer = isPlaceLayer(layer);
+  const placesOn = kinds.length > 0;
 
-  // Which place tab is open, for the map's callbacks.
-  const placeRef = useRef<PlaceLayer | null>(null);
-  placeRef.current = placeLayer ? layer : null;
+  // For the map's callbacks.
+  const nearRef = useRef<MapHome | undefined>(undefined);
+  nearRef.current = near;
 
   // Start the map once. The library loads only on this page, in the browser.
   useEffect(() => {
@@ -321,7 +339,6 @@ export function StreetSnapMap({ areas, landmarks, saved, initialArea, initialTab
       failRef.current();
     };
     const timer = window.setTimeout(() => fail("timed out"), LOAD_TIMEOUT_MS);
-    const noun = () => (placeRef.current ? PLACES[placeRef.current].noun : undefined);
     const area = initialArea ? bySlug.get(initialArea) : undefined;
     const options = {
       container: container.current!,
@@ -337,24 +354,18 @@ export function StreetSnapMap({ areas, landmarks, saved, initialArea, initialTab
       signal: stop.signal,
       events: {
         onFail: fail,
-        onZoom: (zoom: number) => {
-          setDetail(zoom >= DETAIL_ZOOM);
-          setWide(zoom < PHOTO_ZOOM);
-        },
-        // A tap on empty map puts the panel away.
+        onZoom: (zoom: number) => setZoomStep(halfStep(zoom)),
+        // A tap on empty map puts the panel away. A home whose surroundings are shown stays chosen.
         onTap: (onPlace: boolean) => {
-          setHomeSlug(undefined);
           if (onPlace) return;
           setPlace(undefined);
           setSelected(undefined);
           setSheet("closed");
+          if (!nearRef.current) setHome(undefined);
         },
-        onPlace: (found: FoundPlace) => {
-          setPlace(toPlace(found, noun()));
-          setSheet((st) => (st === "closed" ? "peek" : st));
-        },
+        onPlace: (found: FoundPlace) => showPlace(toPlace(found)),
         onPlaces: (found: FoundPlace[], state: "loading" | "ready" | "failed") => {
-          let list = found.map((f) => toPlace(f, noun()));
+          let list = found.map(toPlace);
           if (!google) {
             const seen = new Set<string>();
             list = list.filter((p) => !seen.has(p.name) && seen.add(p.name)).slice(0, STREET_LIST_MAX);
@@ -371,8 +382,7 @@ export function StreetSnapMap({ areas, landmarks, saved, initialArea, initialTab
         if (stop.signal.aborted) return;
         window.clearTimeout(timer);
         mapRef.current = engine;
-        setDetail(engine.zoom() >= DETAIL_ZOOM);
-        setWide(engine.zoom() < PHOTO_ZOOM);
+        setZoomStep(halfStep(engine.zoom()));
         setReady(true);
       })
       .catch(fail);
@@ -395,8 +405,8 @@ export function StreetSnapMap({ areas, landmarks, saved, initialArea, initialTab
 
     const maxCount = Math.max(0, ...areas.map((a) => a.listingCount));
     map.setHalos(
-      // No halos on the place and saved tabs: the places and pins matter there.
-      (placeLayer || layer === "saved" ? [] : visible).map((a) => ({
+      // No halos with places on, or on the saved tab: the places and pins matter there.
+      (placesOn || layer === "saved" ? [] : visible).map((a) => ({
         at: lngLat(a),
         r: layer === "rating" ? 34 : bubbleRadius(a.listingCount, maxCount),
         colour:
@@ -417,9 +427,9 @@ export function StreetSnapMap({ areas, landmarks, saved, initialArea, initialTab
 
     for (const a of visible) {
       const isSel = a.slug === selected;
-      // Areas without homes are small dots until zoomed in, named on The FCT and District Rating; on the place and saved tabs only the chosen area stands out.
+      // Areas without homes are small dots until zoomed in, named on The FCT and District Rating; with places on, and on the saved tab, only the chosen area stands out.
       const named = layer === "fct" || layer === "rating" || (wide && layer === "all");
-      const prominent = placeLayer || layer === "saved" ? isSel : (a.listingCount > 0 && !wide) || isSel || detail;
+      const prominent = placesOn || layer === "saved" ? isSel : (a.listingCount > 0 && !wide) || isSel || detail;
       const button = el("button", "group relative block focus-visible:outline-none");
       button.type = "button";
       button.setAttribute("aria-pressed", String(isSel));
@@ -481,25 +491,40 @@ export function StreetSnapMap({ areas, landmarks, saved, initialArea, initialTab
     }
 
     // Listings, once zoomed in far enough for the areas to spread out (saved homes at any zoom). Above the areas.
-    if (detail || layer === "saved") {
-      // The newest and hot deals keep their price when homes crowd together, so they go on last, on top.
-      const rank = (h: MapHome) => (h.slug === homeSlug ? 2 : h.isDeal ? 1 : 0);
-      const drawn = [...shownHomes].reverse().sort((x, y) => rank(x) - rank(y));
-      for (const h of drawn) {
-        const isSel = h.slug === homeSlug;
-        // The map moves the marker with a transform on the outer element, so the pin scales inside it.
-        const holder = el("span", "block");
-        const made = priceTag(h, isSel);
-        const { button } = made;
-        tags.unshift(made);
-        button.addEventListener("click", (e) => {
-          e.stopPropagation();
-          setHomeSlug(h.slug);
-          setSheet((st) => (st === "closed" ? "peek" : st));
-        });
-        holder.append(button);
-        markers.current.push(map.addMarker(holder, [h.point[1], h.point[0]], { anchor: "bottom", z: isSel ? 6 : 5 }));
-      }
+    const listed = detail || layer === "saved" ? shownHomes : [];
+    // The chosen home always shows on its own; a crowd of others becomes one number.
+    const others = listed.filter((h) => h.slug !== homeSlug);
+    const { clusters, singles } = zoomStep >= NO_CLUSTER_ZOOM ? { clusters: [], singles: others } : clusterHomes(others, zoomStep + 1);
+    for (const c of clusters) {
+      const button = el(
+        "button",
+        "grid size-12 place-items-center rounded-full border-2 border-black bg-brand-gold text-base font-extrabold text-black shadow-lg shadow-black/60 ring-4 ring-brand-gold/30 transition-transform hover:scale-110 focus-visible:outline-none focus-visible:ring-white",
+        String(c.items.length)
+      );
+      button.type = "button";
+      button.setAttribute("aria-label", `${c.items.length} homes here. Zoom in to see them.`);
+      button.addEventListener("click", (e) => {
+        e.stopPropagation();
+        map.fly({ centre: c.centre, zoom: Math.min(NO_CLUSTER_ZOOM, map.zoom() + 2) });
+      });
+      markers.current.push(map.addMarker(button, c.centre, { anchor: "center", z: 5 }));
+    }
+    // The newest and hot deals keep their price when homes crowd together, so they go on last, on top.
+    const rank = (h: MapHome) => (h.slug === homeSlug ? 2 : h.isDeal ? 1 : 0);
+    const drawn = [...singles].reverse().sort((x, y) => rank(x) - rank(y));
+    if (home) drawn.push(home);
+    for (const h of drawn) {
+      const isSel = h.slug === homeSlug;
+      // The map moves the marker with a transform on the outer element, so the pin scales inside it.
+      const holder = el("span", "block");
+      const made = priceTag(h, isSel);
+      tags.unshift(made);
+      made.button.addEventListener("click", (e) => {
+        e.stopPropagation();
+        chooseHome(h);
+      });
+      holder.append(made.button);
+      markers.current.push(map.addMarker(holder, [h.point[1], h.point[0]], { anchor: "bottom", z: isSel ? 6 : 5 }));
     }
 
     if (layer === "landmarks") {
@@ -527,9 +552,9 @@ export function StreetSnapMap({ areas, landmarks, saved, initialArea, initialTab
     };
     tidy();
     return map.onMoveEnd(tidy);
-    // focusArea only reads the map ref.
+    // focusArea and chooseHome only read the map ref and `near`.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready, layer, selected, detail, wide, visible, areas, landmarks, bySlug, shownHomes, homeSlug, placeLayer]);
+  }, [ready, layer, selected, zoomStep, visible, areas, landmarks, bySlug, shownHomes, homeSlug, placesOn, near]);
 
   // Home pins for what's on screen, once zoomed in: loaded as the map settles, never cached.
   useEffect(() => {
@@ -557,15 +582,19 @@ export function StreetSnapMap({ areas, landmarks, saved, initialArea, initialTab
     };
   }, [ready, layer]);
 
-  // Places: show the chosen kind, and move close enough in to see them.
+  // Places: show the chosen kinds, around the chosen home or in the view, close enough in to see them.
+  const placesWereOn = useRef(false);
   useEffect(() => {
     const map = mapRef.current;
     if (!ready || !map) return;
-    setPlace(undefined);
-    setPlaces([]);
-    setPlacesState("ready");
-    setStale(false);
-    if (placeLayer) {
+    if (!placesOn) {
+      setPlaces([]);
+      setPlacesState("ready");
+      setStale(false);
+    } else if (near) {
+      if (google) map.fit(boxAround(near.point, km), { padding: aboveSheet(30, google), maxZoom: 15 });
+      else map.fly({ centre: [near.point[1], near.point[0]], zoom: PLACE_ZOOM, offset: sheetOffset(google) });
+    } else if (!placesWereOn.current) {
       // Open on the chosen area, else where the visitor is looking, else (zoomed right out) the city's busy middle.
       const area = selected ? bySlug.get(selected) : undefined;
       const zoom = map.zoom();
@@ -574,15 +603,39 @@ export function StreetSnapMap({ areas, landmarks, saved, initialArea, initialTab
         map.fly({ centre: area ? lngLat(area) : middle, zoom: PLACE_ZOOM });
       }
     }
-    const icon = (kind: string) => {
+    placesWereOn.current = placesOn;
+    setPlace((p) => (p && kinds.includes(p.group) ? p : undefined));
+    const icon = (tab: PlaceKind) => (kind: string) => {
       const bank = iconBank.current;
-      const drawn = bank?.querySelector(`[data-icon="${CSS.escape(kind)}"] svg`) ?? bank?.querySelector(`[data-icon="tab-${layer}"] svg`);
+      const drawn = bank?.querySelector(`[data-icon="${CSS.escape(kind)}"] svg`) ?? bank?.querySelector(`[data-icon="tab-${tab}"] svg`);
       return drawn?.cloneNode(true) ?? null;
     };
-    map.showPlaces(placeLayer ? { ...PLACES[layer], icon } : null);
-    // Runs when the tab changes, not on every selection.
+    map.showPlaces(
+      kinds.map((k) => ({ ...PLACES[k], id: k, icon: icon(k) })),
+      near ? { at: [near.point[1], near.point[0]], km } : null
+    );
+    // Runs when the kinds, the home or the distance change, not on every selection.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready, layer]);
+  }, [ready, kinds, near, km]);
+
+  // One tapped place's rating, hours and phone, only while its panel is open to read them.
+  const [details, setDetails] = useState<{ key: string; found?: PlaceDetails }>();
+  const reading = place && (sheet === "half" || sheet === "full") ? place : undefined;
+  useEffect(() => {
+    const ask = mapRef.current?.placeDetails;
+    if (!reading?.id || !ask) return;
+    let current = true;
+    const key = reading.key;
+    ask(reading.id)
+      .then((found) => current && setDetails({ key, found }))
+      .catch((error) => {
+        console.warn("SnapMap: place details failed.", error);
+        if (current) setDetails({ key });
+      });
+    return () => {
+      current = false;
+    };
+  }, [reading?.id, reading?.key]);
 
   // The FCT zooms out to the whole territory; Saved fits the saved homes.
   useEffect(() => {
@@ -599,9 +652,55 @@ export function StreetSnapMap({ areas, landmarks, saved, initialArea, initialTab
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, layer]);
 
+  /** Everything measured from a home goes when that home does. */
+  function leaveHome() {
+    setHome(undefined);
+    if (near) {
+      setNear(undefined);
+      setKinds([]);
+      setPlace(undefined);
+    }
+  }
+
+  function chooseHome(h: MapHome) {
+    setPlace(undefined);
+    if (near && near.slug !== h.slug) {
+      setNear(undefined);
+      setKinds([]);
+    }
+    setHome(h);
+    setSheet((st) => (st === "closed" ? "peek" : st));
+  }
+
+  function showPlace(p: Place) {
+    setPlace(p);
+    setSheet("half");
+    const map = mapRef.current;
+    if (map) map.fly({ centre: [p.at[1], p.at[0]], offset: sheetOffset(google) });
+  }
+
+  /** Switches a kind of place on or off: around `from`, or (without it) wherever places are being shown now. */
+  function toggleKind(kind: PlaceKind, from?: MapHome) {
+    if (from && near?.slug !== from.slug) {
+      setNear(from);
+      setKinds([kind]);
+      return;
+    }
+    if (kinds.includes(kind)) {
+      const left = kinds.filter((k) => k !== kind);
+      setKinds(left);
+      if (left.length === 0) setNear(undefined);
+      return;
+    }
+    if (kinds.length >= MAX_KINDS) return say(`Up to ${MAX_KINDS} kinds of place at a time. Switch one off first.`);
+    setKinds([...kinds, kind]);
+    if (layer !== "all" && layer !== "saved") setLayer("all"); // homes and places together
+    if (!home) setSheet((st) => (st === "closed" ? "peek" : st));
+  }
+
   function focusArea(slug: string) {
     setSelected(slug);
-    setHomeSlug(undefined);
+    leaveHome();
     setSheet("half");
     const area = bySlug.get(slug);
     const map = mapRef.current;
@@ -660,18 +759,15 @@ export function StreetSnapMap({ areas, landmarks, saved, initialArea, initialTab
 
   type Card = { score?: number | null; key: string; title: string; detail: string; photo?: string; icon?: typeof Coffee; colour?: string; onClick: () => void; active: boolean };
   const cards: Card[] =
-    placeLayer
+    placesOn
       ? places.map((p) => ({
           key: p.key,
           title: p.name,
-          detail: p.noun,
+          detail: near ? `${p.noun} · ${formatDistance(distanceKm(near.point, p.at))}` : p.noun,
           photo: undefined as string | undefined,
-          icon: iconFor(p.kind, layer),
-          colour: PLACES[layer].colour,
-          onClick: () => {
-            setPlace(p);
-            mapRef.current?.fly({ centre: [p.at[1], p.at[0]], zoom: Math.max(mapRef.current.zoom(), 15.5) });
-          },
+          icon: iconFor(p.kind, p.group),
+          colour: PLACES[p.group].colour,
+          onClick: () => showPlace(p),
           active: p.key === place?.key,
         }))
       : layer === "saved"
@@ -681,7 +777,7 @@ export function StreetSnapMap({ areas, landmarks, saved, initialArea, initialTab
             detail: h.price,
             photo: h.photo,
             onClick: () => {
-              setHomeSlug(h.slug);
+              chooseHome(h);
               mapRef.current?.fly({ centre: [h.point[1], h.point[0]], zoom: Math.max(mapRef.current.zoom(), 14.5) });
             },
             active: h.slug === homeSlug,
@@ -713,34 +809,62 @@ export function StreetSnapMap({ areas, landmarks, saved, initialArea, initialTab
 
   const panel = "border border-white/10 bg-black/80 text-white shadow-lg shadow-black/40 backdrop-blur-md";
   const layerLabel = LAYERS.find((l) => l.value === layer)?.label ?? "SnapMap";
-  const placeNoun = placeLayer ? PLACES[layer].plural : "";
-  const PlaceIcon = placeLayer ? (place ? iconFor(place.kind, layer) : PLACES[layer].icon) : MapPin;
+  const placeNoun = kinds.length === 1 ? PLACES[kinds[0]].plural : "Places";
+  const PlaceIcon = place ? iconFor(place.kind, place.group) : MapPin;
+  const nearHome = home && near?.slug === home.slug ? near : undefined;
+  const homeFacts = home
+    ? [home.type, home.bedrooms ? `${home.bedrooms} bed` : "", home.bathrooms ? `${home.bathrooms} bath` : "", home.district ?? ""].filter(Boolean).join(" · ")
+    : "";
+
+  const placesSummary =
+    placesState === "loading" && places.length === 0
+      ? "Looking around here…"
+      : placesState === "failed" && places.length === 0
+        ? "We couldn't load places just now"
+        : places.length > 0
+          ? `${places.length} here`
+          : near
+            ? google
+              ? `None found within ${km} km`
+              : "None found on this part of the map"
+            : "None found here. Move the map to look somewhere else";
 
   // What the sheet's always-visible strip says: the chosen home, place or area, or the tab.
-  const sheetHeader = home ? (
+  const sheetHeader = place ? (
     <div className="flex items-center gap-3">
-      <span className="relative size-12 shrink-0 overflow-hidden rounded-xl bg-white/10">
-        {home.photo ? <Image src={home.photo} alt="" fill sizes="48px" className="object-cover" /> : <MapPin className="absolute inset-0 m-auto size-5 text-brand-gold" aria-hidden="true" />}
-      </span>
-      <span className="min-w-0 flex-1">
-        <span className="block truncate font-semibold">{home.title}</span>
-        <span className="block text-sm font-bold text-brand-gold">{home.price}</span>
-      </span>
-      <Link href={`/properties/${home.slug}`} className="inline-flex shrink-0 items-center rounded-full bg-brand-gold px-3 py-1.5 text-sm font-bold text-black hover:brightness-110">
-        View <ChevronRight className="size-4" aria-hidden="true" />
-      </Link>
-    </div>
-  ) : place && placeLayer ? (
-    <div className="flex items-center gap-3">
-      <span className="grid size-10 shrink-0 place-items-center rounded-full bg-white/10" style={{ color: PLACES[layer].colour }}>
+      <span className="grid size-10 shrink-0 place-items-center rounded-full bg-white/10" style={{ color: PLACES[place.group].colour }}>
         <PlaceIcon className="size-5" aria-hidden="true" />
       </span>
       <span className="min-w-0">
-        <span className="block truncate font-semibold">{place.name}</span>
-        <span className="block text-xs text-white/60">{place.noun} · from {google ? "Google Maps" : "OpenStreetMap"}</span>
+        <span className="block font-semibold leading-snug">{place.name}</span>
+        <span className="block text-xs text-white/60">
+          {place.noun}
+          {near && ` · ${formatDistance(distanceKm(near.point, place.at))} from the home, in a straight line`}
+        </span>
       </span>
     </div>
-  ) : current && !placeLayer && layer !== "saved" ? (
+  ) : home ? (
+    <div className="space-y-3">
+      <div className="flex items-center gap-3">
+        <span className="relative size-16 shrink-0 overflow-hidden rounded-xl bg-white/10">
+          {home.photo ? <Image src={home.photo} alt="" fill sizes="64px" className="object-cover" /> : <MapPin className="absolute inset-0 m-auto size-5 text-brand-gold" aria-hidden="true" />}
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block truncate font-semibold">{home.title}</span>
+          <span className="block font-bold text-brand-gold">{home.price}</span>
+          <span className="block truncate text-xs text-white/60">{homeFacts}</span>
+        </span>
+      </div>
+      <div className="flex gap-2 text-sm">
+        <Link href={`/properties/${home.slug}`} className="inline-flex min-h-10 flex-1 items-center justify-center rounded-full bg-brand-gold px-3 font-bold text-black hover:brightness-110">
+          View property
+        </Link>
+        <Link href={`/properties/${home.slug}/inspect`} className="inline-flex min-h-10 flex-1 items-center justify-center rounded-full bg-white/10 px-3 font-semibold hover:bg-white/15">
+          Book inspection
+        </Link>
+      </div>
+    </div>
+  ) : current && !placesOn && layer !== "saved" ? (
     <div className="min-w-0">
       <p className="flex items-center gap-2 font-semibold">
         <span className="size-2 shrink-0 rounded-full bg-brand-gold" aria-hidden="true" />
@@ -764,20 +888,14 @@ export function StreetSnapMap({ areas, landmarks, saved, initialArea, initialTab
     </div>
   ) : (
     <div className="min-w-0">
-      <p className={layer === "rating" ? "text-xs font-semibold text-brand-gold" : "font-semibold"}>{layer === "saved" ? "Your wishlist" : placeLayer ? `${placeNoun} in view` : layer === "fct" ? "About Abuja" : layerLabel}</p>
+      <p className={layer === "rating" ? "text-xs font-semibold text-brand-gold" : "font-semibold"}>{placesOn ? `${placeNoun} in view` : layer === "saved" ? "Your wishlist" : layer === "fct" ? "About Abuja" : layerLabel}</p>
       <p className={layer === "rating" ? "text-sm font-semibold leading-snug" : "text-sm text-white/70"}>
-        {layer === "saved"
-          ? saved === null
-            ? "Sign in to see them on the map"
-            : plural(saved.slugs.length, "saved home")
-          : placeLayer
-            ? placesState === "loading"
-              ? "Looking around here…"
-              : placesState === "failed"
-                ? "We couldn't load places just now"
-                : places.length > 0
-                  ? `${places.length}${places.length >= (google ? 20 : STREET_LIST_MAX) ? "+" : ""} here`
-                  : "Move the map to find some"
+        {placesOn
+          ? placesSummary
+          : layer === "saved"
+            ? saved === null
+              ? "Sign in to see them on the map"
+              : plural(saved.slugs.length, "saved home")
             : layer === "landmarks"
               ? plural(landmarks.length, "landmark")
               : layer === "rating"
@@ -808,14 +926,14 @@ export function StreetSnapMap({ areas, landmarks, saved, initialArea, initialTab
         role="region"
         aria-label={MAP_LABEL}
       />
-      {google && placeLayer && (stale || placesState === "failed") && (
+      {google && placesOn && !near && (stale || placesState === "failed") && (
         <button
           type="button"
           onClick={() => {
             setPlace(undefined);
             mapRef.current?.searchHere?.();
           }}
-          className="absolute left-1/2 top-[calc(4.5rem+env(safe-area-inset-top))] z-20 -translate-x-1/2 rounded-full bg-brand-gold px-4 py-2 text-sm font-bold text-black shadow-lg shadow-black/40 hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+          className="absolute left-1/2 top-[calc(6.75rem+env(safe-area-inset-top))] z-20 -translate-x-1/2 rounded-full bg-brand-gold px-4 py-2 text-sm font-bold text-black shadow-lg shadow-black/40 hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
         >
           Search this area
         </button>
@@ -849,10 +967,12 @@ export function StreetSnapMap({ areas, landmarks, saved, initialArea, initialTab
               aria-pressed={layer === l.value}
               onClick={(e) => {
                 setLayer(l.value);
-                setHomeSlug(undefined);
+                // Each tab starts fresh.
+                setHome(undefined);
+                setNear(undefined);
+                setKinds([]);
                 setPlace(undefined);
-                // Place tabs open around the chosen area; the others start fresh.
-                if (!isPlaceLayer(l.value)) setSelected(undefined);
+                setSelected(undefined);
                 // Each tab's panel slides up from the bottom; About Abuja and District Rating open further to be read (owner, 26 and 28 Dec 2026).
                 setSheet(l.value === "fct" || l.value === "rating" ? "half" : "peek");
                 // Bring a half-hidden pill fully into the row.
@@ -870,8 +990,34 @@ export function StreetSnapMap({ areas, landmarks, saved, initialArea, initialTab
         </div>
       </div>
 
+      {/* What's around: switches, up to three at once (owner's brief, 28 Dec 2026). */}
+      <div className="absolute inset-x-0 top-[calc(4rem+env(safe-area-inset-top))] z-10 overflow-x-auto px-3 [scrollbar-width:none] sm:px-4 [&::-webkit-scrollbar]:hidden">
+        <div role="group" aria-label="Places on the map" className="inline-flex gap-1.5">
+          {KIND_OPTIONS.map((k) => {
+            const on = kinds.includes(k.value);
+            return (
+              <button
+                key={k.value}
+                type="button"
+                aria-pressed={on}
+                onClick={() => toggleKind(k.value)}
+                className={cn(
+                  "inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 text-xs font-semibold shadow-md shadow-black/40 backdrop-blur-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white",
+                  on ? "border-white bg-white text-black" : "border-white/10 bg-black/70 text-white/85 hover:bg-black"
+                )}
+              >
+                <span className="grid size-5 place-items-center rounded-full text-[#111]" style={{ background: k.colour }}>
+                  <k.icon className="size-3" aria-hidden="true" />
+                </span>
+                {k.label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
       {toast && (
-        <p role="status" className={cn("absolute left-1/2 top-[calc(4.5rem+env(safe-area-inset-top))] z-30 w-[min(22rem,calc(100%-1.5rem))] -translate-x-1/2 rounded-2xl px-4 py-2.5 text-center text-sm", panel)}>
+        <p role="status" className={cn("absolute left-1/2 top-[calc(6.75rem+env(safe-area-inset-top))] z-30 w-[min(22rem,calc(100%-1.5rem))] -translate-x-1/2 rounded-2xl px-4 py-2.5 text-center text-sm", panel)}>
           {toast}
         </p>
       )}
@@ -907,33 +1053,40 @@ export function StreetSnapMap({ areas, landmarks, saved, initialArea, initialTab
         </button>
       </div>
 
-      <MapSheet onCover={setCover} raised={google} state={sheet} onState={setSheet} header={sheetHeader} label="Map details and list" reopenLabel={home ? "Show home" : layer === "fct" ? "About Abuja" : `Show ${layerLabel}`}>
+      <MapSheet onCover={setCover} raised={google} state={sheet} onState={setSheet} header={sheetHeader} label="Map details and list" reopenLabel={home ? "Show home" : placesOn ? "Show places" : layer === "fct" ? "About Abuja" : `Show ${layerLabel}`}>
         <div className="space-y-5 text-sm">
-          {home && (
-            <div className="space-y-3">
-              {home.photo && (
-                <span className="relative block aspect-[16/10] overflow-hidden rounded-2xl bg-white/10">
-                  <Image src={home.photo} alt="" fill sizes="(min-width: 1024px) 22rem, 100vw" className="object-cover" />
-                </span>
+          {place && (
+            <PlacePanel
+              place={place}
+              google={google}
+              details={details?.key === place.key ? details.found ?? "failed" : place.id ? "loading" : "failed"}
+              onBack={() => setPlace(undefined)}
+              backLabel={nearHome ? "Back to the home" : "Back to the list"}
+            />
+          )}
+          {home && !place && (
+            <>
+              {home.ownerVerified && (
+                <p className="flex items-center gap-2 font-semibold">
+                  <BadgeCheck className="size-4 text-brand-gold" aria-hidden="true" /> Listed by a verified owner or manager
+                </p>
               )}
-              <p className="text-white/70">
-                {home.listingType === "rent" ? "For rent" : "For sale"} · Approximate location: the pin is within a few hundred metres, never the exact building.
-              </p>
-              <div className="flex gap-3">
-                <Link href={`/properties/${home.slug}`} className="inline-flex flex-1 items-center justify-center rounded-full bg-brand-gold px-4 py-2.5 font-bold text-black hover:brightness-110">
-                  View this home
-                </Link>
-                <button type="button" onClick={() => setHomeSlug(undefined)} className="rounded-full bg-white/10 px-4 py-2.5 font-semibold hover:bg-white/15">
-                  Back to list
-                </button>
-              </div>
-            </div>
+              <NearbyPanel
+                options={KIND_OPTIONS}
+                chosen={nearHome ? kinds : []}
+                onToggle={(k) => toggleKind(k, home)}
+                distances={distances}
+                km={km}
+                onKm={setKm}
+                summary={nearHome ? placesSummary : undefined}
+              />
+            </>
           )}
 
-          {current && !home && !placeLayer && layer !== "saved" && <AreaDetails area={current} />}
-          {layer === "fct" && !current && <AboutAbuja />}
+          {current && !home && !placesOn && layer !== "saved" && <AreaDetails area={current} />}
+          {layer === "fct" && !current && !placesOn && <AboutAbuja />}
 
-          {layer === "all" && !home && (
+          {layer === "all" && !home && !place && (
             <div className="space-y-2">
               <div role="group" aria-label="Homes on the map" className="flex gap-2 overflow-x-auto [scrollbar-width:none]">
                 {HOME_FILTERS.map((f) => (
@@ -956,7 +1109,7 @@ export function StreetSnapMap({ areas, landmarks, saved, initialArea, initialTab
             </div>
           )}
 
-          {layer === "saved" && saved === null && (
+          {layer === "saved" && !place && saved === null && (
             <div className="flex items-center gap-3 rounded-2xl bg-white/5 p-3">
               <Heart className="size-5 shrink-0 text-brand-gold" aria-hidden="true" />
               <span className="flex-1">Sign in to see your wishlist on the map.</span>
@@ -965,7 +1118,7 @@ export function StreetSnapMap({ areas, landmarks, saved, initialArea, initialTab
               </Link>
             </div>
           )}
-          {layer === "saved" && saved !== null && (
+          {layer === "saved" && !home && !place && saved !== null && (
             <p className="text-white/70">
               {savedHomes.length === 0
                 ? "None of the homes in your wishlist has a map point yet. "
@@ -999,24 +1152,26 @@ export function StreetSnapMap({ areas, landmarks, saved, initialArea, initialTab
               Landmarks are shown beside their district, not at their exact spot.
             </p>
           )}
-          {placeLayer && (
+          {placesOn && !place && (!home || nearHome) && (
             <p className="text-xs text-white/60">
               {google
-                ? `${placeNoun} come from Google Maps, up to 20 at a time. Move the map and tap "Search this area" to look somewhere else.`
+                ? near
+                  ? "Places come from Google Maps: the 20 nearest of each kind. Distances are in a straight line; the drive is longer."
+                  : `${placeNoun} come from Google Maps, up to 20 of each kind. Move the map and tap "Search this area" to look somewhere else.`
                 : `${placeNoun} come from OpenStreetMap, which volunteers keep up to date, so some may be missing or out of date. Zoom in to see names; the list shows what's in view.`}
             </p>
           )}
 
           {/* The list (also the accessible list of what's on the map). */}
-          {!home && cards.length > 0 && (
-            <ul className="space-y-2" aria-label={`${layerLabel} list`}>
+          {!place && (!home || nearHome) && cards.length > 0 && (
+            <ul className="space-y-2" aria-label={`${placesOn ? placeNoun : layerLabel} list`}>
               {cards.map((c) => (
                 <li key={c.key}>
                   <button
                     type="button"
                     onClick={() => {
                       c.onClick();
-                      setSheet(placeLayer || layer === "saved" ? "peek" : "half");
+                      setSheet(layer === "saved" && !placesOn ? "peek" : "half");
                     }}
                     className={cn(
                       "flex w-full items-center gap-3 rounded-2xl border bg-white/5 p-2.5 text-left transition-colors hover:bg-white/10",

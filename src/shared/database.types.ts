@@ -93,6 +93,9 @@ export type Database = {
           created_by: string | null;
           created_at: string;
           updated_at: string;
+          /** Migration 15; set only by its functions. */
+          verification_status: "not_started" | "submitted" | "approved" | "rejected";
+          verified_until: string | null;
         };
         Insert: {
           id?: string;

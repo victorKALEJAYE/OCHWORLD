@@ -1,8 +1,10 @@
 import type { FilterSpecification, GeoJSONSource, Map as MapLibreMap } from "maplibre-gl";
 import { loadStreetMap } from "@/frontend/components/explore/map-style";
-import type { FoundPlace, MapEngine, MapOptions, PlaceGroup } from "@/frontend/components/explore/map-engine";
+import type { FoundPlace, MapEngine, MapOptions, Near, PlaceGroup } from "@/frontend/components/explore/map-engine";
+import { distanceKm } from "@/algorithms/location";
 
-const toFound = (props: Record<string, unknown>, at: number[]): FoundPlace => ({
+const toFound = (props: Record<string, unknown>, at: number[], groups: PlaceGroup[]): FoundPlace => ({
+  group: groups.find((g) => g.classes.includes(String(props.class)))?.id ?? "",
   name: String(props["name:en"] ?? props.name ?? ""),
   kind: String(props.class ?? ""),
   at: [at[0], at[1]],
@@ -61,6 +63,8 @@ export async function startStreetMap({ container, start, panBox, minZoom, maxZoo
     },
   });
   // Parks, restaurants, cafés, hospitals, schools, shops, banks and hotels from the street map's own tiles, hidden until their tab.
+  let shown: PlaceGroup[] = [];
+  let near: Near | null = null;
   const hasPlaces = Boolean(map.getSource("openmaptiles"));
   if (hasPlaces) {
     map.addLayer({
@@ -101,7 +105,7 @@ export async function startStreetMap({ container, start, panBox, minZoom, maxZoo
     });
     map.on("click", "place-dots", (e) => {
       const f = e.features?.[0];
-      if (f?.geometry.type === "Point") events.onPlace(toFound(f.properties as Record<string, unknown>, f.geometry.coordinates));
+      if (f?.geometry.type === "Point") events.onPlace(toFound(f.properties as Record<string, unknown>, f.geometry.coordinates, shown));
     });
     map.on("mouseenter", "place-dots", () => (map.getCanvas().style.cursor = "pointer"));
     map.on("mouseleave", "place-dots", () => (map.getCanvas().style.cursor = ""));
@@ -113,9 +117,14 @@ export async function startStreetMap({ container, start, panBox, minZoom, maxZoo
   });
 
   const listPlaces = () => {
-    const list: FoundPlace[] = [];
+    let list: FoundPlace[] = [];
     for (const f of map.queryRenderedFeatures({ layers: ["place-dots"] })) {
-      if (f.geometry.type === "Point") list.push(toFound(f.properties as Record<string, unknown>, f.geometry.coordinates));
+      if (f.geometry.type === "Point") list.push(toFound(f.properties as Record<string, unknown>, f.geometry.coordinates, shown));
+    }
+    if (near) {
+      const n = near;
+      const km = (p: FoundPlace) => distanceKm([n.at[1], n.at[0]], [p.at[1], p.at[0]]);
+      list = list.filter((p) => km(p) <= n.km).sort((x, y) => km(x) - km(y));
     }
     events.onPlaces(list, "ready");
   };
@@ -147,19 +156,28 @@ export async function startStreetMap({ container, start, panBox, minZoom, maxZoo
         type: "FeatureCollection",
         features: halos.map((h) => ({ type: "Feature", geometry: { type: "Point", coordinates: h.at }, properties: { r: h.r, colour: h.colour } })),
       }),
-    showPlaces: (group: PlaceGroup | null) => {
+    showPlaces: (groups, next) => {
+      shown = groups;
+      near = next;
       map.off("idle", listPlaces);
       if (!hasPlaces) return;
-      const show = group ? "visible" : "none";
-      const filter = ["in", ["get", "class"], ["literal", group?.classes ?? []]] as unknown as FilterSpecification;
+      const show = groups.length > 0 ? "visible" : "none";
+      const filter = ["in", ["get", "class"], ["literal", groups.flatMap((g) => g.classes)]] as unknown as FilterSpecification;
       map.setFilter("place-dots", filter);
       map.setFilter("place-names", filter);
-      if (group) map.setPaintProperty("place-dots", "circle-color", group.colour);
+      if (groups.length > 0) {
+        const colours = ["match", ["get", "class"], ...groups.flatMap((g) => [g.classes, g.colour]), "#e8833a"];
+        map.setPaintProperty("place-dots", "circle-color", colours as unknown as string);
+      }
       map.setLayoutProperty("place-dots", "visibility", show);
       map.setLayoutProperty("place-names", "visibility", show);
-      map.setLayoutProperty("place-park-area", "visibility", group?.classes.includes("park") ? "visible" : "none");
+      map.setLayoutProperty("place-park-area", "visibility", groups.some((g) => g.classes.includes("park")) ? "visible" : "none");
       // The list under the map: places in view, refreshed as the map moves.
-      if (group) map.on("idle", listPlaces);
+      if (groups.length > 0) {
+        events.onPlaces([], "loading"); // until the tiles are in: on a slow connection "none found" would be wrong
+        map.on("idle", listPlaces);
+        map.triggerRepaint();
+      }
     },
     onMoveEnd: (handler) => {
       map.on("moveend", handler);

@@ -1,11 +1,12 @@
-import { haloScale, hideClashes, type FoundPlace, type Halo, type MapEngine, type MapOptions, type PlaceGroup } from "@/frontend/components/explore/map-engine";
+import { NEAR_MAX_KM, haloScale, hideClashes, type FoundPlace, type Halo, type MapEngine, type MapOptions, type Near, type PlaceDetails, type PlaceGroup, type PlacesState } from "@/frontend/components/explore/map-engine";
 import { cameraForBox, fromWorldPixel, worldPixel, type Box, type LngLat } from "@/shared/explore/map";
+import { distanceKm } from "@/algorithms/location";
 
 /**
  * SnapMap on Google Maps (owner, 28 Dec 2026), used when GOOGLE_MAPS_BROWSER_KEY
- * is set. Google bills one "map load" per visit to the page and one "Nearby
- * Search" per place tab or "Search this area", so nothing searches by itself
- * while the map moves. Google's rules: keep its logo and credits visible, never
+ * is set. Google bills one "map load" per visit to the page, one "Nearby
+ * Search" per category chosen, home chosen or "Search this area", and one "Place
+ * Details" per place tapped, so nothing searches by itself while the map moves. Google's rules: keep its logo and credits visible, never
  * store its place results, and never show them on another company's map.
  * Our markers are plain elements in one overlay, so no map ID is needed.
  */
@@ -31,11 +32,23 @@ type GOverlay = {
   getPanes: () => { overlayLayer: HTMLElement; overlayMouseTarget: HTMLElement } | null;
   getProjection: () => { fromLatLngToDivPixel: (at: Literal) => { x: number; y: number } | null } | undefined;
 };
-type GPlace = { displayName?: string | null; location?: GLatLng | null; primaryType?: string | null };
+type GPlace = {
+  id?: string;
+  displayName?: string | null;
+  location?: GLatLng | null;
+  primaryType?: string | null;
+  formattedAddress?: string | null;
+  rating?: number | null;
+  userRatingCount?: number | null;
+  regularOpeningHours?: { weekdayDescriptions: string[] } | null;
+  nationalPhoneNumber?: string | null;
+  websiteURI?: string | null;
+  fetchFields: (request: { fields: string[] }) => Promise<unknown>;
+};
 type GMaps = {
   Map: new (el: HTMLElement, options: Record<string, unknown>) => GMap;
   OverlayView: { new (): GOverlay; preventMapHitsFrom: (el: Element) => void };
-  places: { Place: { searchNearby: (request: Record<string, unknown>) => Promise<{ places: GPlace[] }> } };
+  places: { Place: { new (options: { id: string }): GPlace; searchNearby: (request: Record<string, unknown>) => Promise<{ places: GPlace[] }> } };
 };
 type GoogleWindow = Window & { google?: { maps?: GMaps }; gm_authFailure?: () => void; __owGoogleMaps?: () => void };
 
@@ -59,6 +72,8 @@ const KIND_BY_TYPE: Record<string, string> = {
   shopping_mall: "mall",
   market: "marketplace",
   electronics_store: "electronics",
+  fitness_center: "gym",
+  gas_station: "fuel",
 };
 
 const s = (featureType: string, elementType: string, color: string) => ({ featureType, elementType, stylers: [{ color }] });
@@ -206,60 +221,84 @@ export async function startGoogleMap(key: string, { container, start, panBox, mi
     else map.moveCamera({ center: literal(at), zoom });
   };
 
-  // Places: one search per tab or button press.
-  let group: PlaceGroup | null = null;
-  let searchId = 0;
-  let searchedAt: { at: LngLat; zoom: number } | undefined;
+  // Places: one search per category chosen, home chosen or button press. Never because the map moved.
+  type Batch = { group: PlaceGroup; places: FoundPlace[]; state: PlacesState; started: boolean; from?: { at: LngLat; zoom: number } };
+  const batches = new Map<string, Batch>();
+  let near: Near | null = null;
+  // Kept for this visit only (Google doesn't allow storing its results): changing the distance or going back to a category is not a new search.
+  const aroundHome = new Map<string, FoundPlace[]>();
+  const details = new Map<string, Promise<PlaceDetails>>();
   let dots: (() => void)[] = [];
   let names: HTMLElement[] = [];
   let timer: number | undefined;
-  const clearDots = () => {
-    dots.forEach((remove) => remove());
-    dots = [];
-    names = [];
-  };
   /** Hides names that would sit on top of another; zooming in brings them back. The dots, and the list, keep every place. */
   const tidyNames = () => {
     hideClashes(names, (name, clash) => (name.style.visibility = clash ? "hidden" : ""));
   };
-  async function search() {
-    if (!group) return;
-    const wanted = group;
-    const id = ++searchId;
+  const spot = (n: Near | null) => n?.at.join() ?? "";
+  const kmFrom = (n: Near, p: FoundPlace) => distanceKm([n.at[1], n.at[0]], [p.at[1], p.at[0]]);
+  function draw() {
+    dots.forEach((remove) => remove());
+    dots = [];
+    names = [];
+    const seen = new Set<string>();
+    let found = [...batches.values()].flatMap((batch) => batch.places).filter((p) => !p.id || (!seen.has(p.id) && seen.add(p.id)));
+    if (near) {
+      const n = near;
+      found = found.filter((p) => kmFrom(n, p) <= n.km).sort((x, y) => kmFrom(n, x) - kmFrom(n, y));
+    }
+    for (const place of found) dots.push(addMarker(placeDot(place, batches.get(place.group)!.group), place.at, { anchor: "center", z: 4 }));
+    tidyNames();
+    const states = [...batches.values()].map((batch) => batch.state);
+    events.onPlaces(found, states.includes("loading") ? "loading" : states.includes("failed") ? "failed" : "ready");
+    checkStale();
+  }
+  function checkStale() {
+    if (near) return;
+    const zoom = googleZoom();
+    const [x1, y1] = worldPixel(centre(), zoom);
+    for (const { from } of batches.values()) {
+      if (!from) continue;
+      const [x0, y0] = worldPixel(from.at, zoom);
+      if (from.zoom !== zoom || Math.hypot(x1 - x0, y1 - y0) > 120) return events.onPlacesStale();
+    }
+  }
+  async function search(group: PlaceGroup) {
+    const around = near;
     const here = { at: centre(), zoom: googleZoom() };
-    searchedAt = undefined;
-    events.onPlaces([], "loading");
+    const batch: Batch = { group, places: [], state: "loading", started: true, from: around ? undefined : here };
+    batches.set(group.id, batch);
+    const memo = `${group.id}@${spot(around)}`;
     const metresPerPixel = (156543.03 * Math.cos((here.at[1] * Math.PI) / 180)) / 2 ** here.zoom;
     const radius = Math.min(50_000, Math.max(300, (Math.min(host.clientWidth, host.clientHeight) / 2) * 1.25 * metresPerPixel));
     try {
-      const { places } = await maps.places.Place.searchNearby({
-        // Only these fields: asking for ratings or opening hours moves the request to a dearer price.
-        fields: ["displayName", "location", "primaryType"],
-        locationRestriction: { center: literal(here.at), radius },
-        includedTypes: wanted.googleTypes,
-        maxResultCount: MAX_PLACES,
-      });
-      if (id !== searchId) return;
-      clearDots();
-      const found: FoundPlace[] = [];
-      for (const p of places) {
-        if (!p.location) continue;
-        const type = p.primaryType ?? "";
-        const kind = KIND_BY_TYPE[type] ?? type;
-        const place: FoundPlace = { name: p.displayName ?? "", kind, at: [p.location.lng(), p.location.lat()] };
-        found.push(place);
-        dots.push(addMarker(placeDot(place, wanted), place.at, { anchor: "center", z: 4 }));
+      let places = around ? aroundHome.get(memo) : undefined;
+      if (!places) {
+        const answer = await maps.places.Place.searchNearby({
+          // Only these fields: asking for ratings or opening hours here moves every search to a dearer price.
+          fields: ["id", "displayName", "location", "primaryType", "formattedAddress"],
+          // Around a home the nearest come first, so the widest search also answers the shorter distances.
+          locationRestriction: around ? { center: literal(around.at), radius: NEAR_MAX_KM * 1000 } : { center: literal(here.at), radius },
+          ...(around ? { rankPreference: "DISTANCE" } : {}),
+          includedTypes: group.googleTypes,
+          maxResultCount: MAX_PLACES,
+        });
+        places = answer.places.flatMap((p): FoundPlace[] => {
+          if (!p.location) return [];
+          const type = p.primaryType ?? "";
+          return [{ name: p.displayName ?? "", kind: KIND_BY_TYPE[type] ?? type, at: [p.location.lng(), p.location.lat()], group: group.id, id: p.id, address: p.formattedAddress ?? undefined }];
+        });
+        if (around) aroundHome.set(memo, places);
       }
-      tidyNames();
-      searchedAt = here;
-      events.onPlaces(found, "ready");
+      if (batches.get(group.id) !== batch) return; // switched off, or searched again since
+      batch.places = places;
+      batch.state = "ready";
     } catch (error) {
-      if (id !== searchId) return;
+      if (batches.get(group.id) !== batch) return;
       console.warn("SnapMap: Google places search failed.", error);
-      clearDots();
-      searchedAt = here;
-      events.onPlaces([], "failed");
+      batch.state = "failed";
     }
+    draw();
   }
   function placeDot(place: FoundPlace, { colour, icon }: PlaceGroup) {
     const button = document.createElement("button");
@@ -287,10 +326,7 @@ export async function startGoogleMap(key: string, { container, start, panBox, mi
   map.addListener("click", () => events.onTap(false));
   map.addListener("idle", () => {
     tidyNames();
-    if (!group || !searchedAt) return;
-    const [x0, y0] = worldPixel(searchedAt.at, googleZoom());
-    const [x1, y1] = worldPixel(centre(), googleZoom());
-    if (searchedAt.zoom !== googleZoom() || Math.hypot(x1 - x0, y1 - y0) > 120) events.onPlacesStale();
+    checkStale();
   });
 
   const onRefused = () => events.onFail(new Error("Google refused the map key"));
@@ -299,7 +335,7 @@ export async function startGoogleMap(key: string, { container, start, panBox, mi
   const destroy = () => {
     refusedListeners.delete(onRefused);
     window.clearTimeout(timer);
-    searchId++;
+    batches.clear();
     resize.disconnect();
     overlay.setMap(null);
     host.remove();
@@ -347,19 +383,38 @@ export async function startGoogleMap(key: string, { container, start, panBox, mi
         return add({ box, at: h.at, layer: "overlayLayer", radius: h.r });
       });
     },
-    showPlaces: (next) => {
-      group = next;
-      searchId++;
-      searchedAt = undefined;
-      clearDots();
+    showPlaces: (groups, next) => {
+      if (spot(next) !== spot(near)) batches.clear();
+      near = next;
+      for (const id of [...batches.keys()]) if (!groups.some((g) => g.id === id)) batches.delete(id);
+      for (const group of groups) if (!batches.has(group.id)) batches.set(group.id, { group, places: [], state: "loading", started: false });
+      draw();
       window.clearTimeout(timer);
-      // After the map has moved to its new spot and quick tab changes have passed.
-      if (next) {
-        events.onPlaces([], "loading");
-        timer = window.setTimeout(search, 700);
-      }
+      // In the view: after the map has moved to its new spot and quick changes have passed.
+      timer = window.setTimeout(() => [...batches.values()].filter((batch) => !batch.started).forEach((batch) => void search(batch.group)), next ? 150 : 700);
     },
-    searchHere: () => void search(),
+    searchHere: () => {
+      if (near) return;
+      const groups = [...batches.values()].map((batch) => batch.group);
+      groups.forEach((group) => void search(group));
+      draw();
+    },
+    placeDetails: (id) => {
+      let asked = details.get(id);
+      if (!asked) {
+        const place = new maps.places.Place({ id });
+        asked = place.fetchFields({ fields: ["rating", "userRatingCount", "regularOpeningHours", "nationalPhoneNumber", "websiteURI"] }).then(() => ({
+          rating: place.rating ?? undefined,
+          ratings: place.userRatingCount ?? undefined,
+          hours: place.regularOpeningHours?.weekdayDescriptions ?? [],
+          phone: place.nationalPhoneNumber ?? undefined,
+          website: /^https?:\/\//i.test(place.websiteURI ?? "") ? place.websiteURI! : undefined,
+        }));
+        asked.catch(() => details.delete(id)); // so the next tap can try again
+        details.set(id, asked);
+      }
+      return asked;
+    },
     onMoveEnd: (handler) => {
       const l = map.addListener("idle", handler);
       return () => l.remove();

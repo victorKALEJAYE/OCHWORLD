@@ -5,9 +5,15 @@ import type { Box, LngLat, MapPadding } from "@/shared/explore/map";
  * (google-engine.ts, when a key is set) or OpenFreeMap (street-engine.ts).
  * Zoom levels are MapLibre's; the Google engine converts.
  */
-export type FoundPlace = { name: string; kind: string; at: LngLat };
-/** A place tab: `classes` are OpenMapTiles classes (street map), `googleTypes` Google's place types; `icon` draws one kind of place (Google only). */
-export type PlaceGroup = { classes: string[]; googleTypes: string[]; colour: string; icon?: (kind: string) => Node | null };
+export type FoundPlace = { name: string; kind: string; at: LngLat; /** The category it was found under. */ group: string; id?: string; address?: string };
+/** Extras for one tapped place (Google only). Anything Google doesn't have is left out. */
+export type PlaceDetails = { rating?: number; ratings?: number; hours: string[]; phone?: string; website?: string };
+/** Look around one spot instead of the view: a chosen home, and how far (straight line). */
+export type Near = { at: LngLat; km: number };
+/** The widest distance offered around a home. */
+export const NEAR_MAX_KM = 5;
+/** A category of places: `classes` are OpenMapTiles classes (street map), `googleTypes` Google's place types; `icon` draws one kind of place (Google only). */
+export type PlaceGroup = { id: string; classes: string[]; googleTypes: string[]; colour: string; icon?: (kind: string) => Node | null };
 export type PlacesState = "loading" | "ready" | "failed";
 
 export type MapEvents = {
@@ -41,8 +47,10 @@ export type MapEngine = {
   setHalos: (halos: Halo[]) => void;
   /** Photos from above with street names, or back to the drawn map (Google only). */
   setSatellite?: (on: boolean) => void;
-  /** Shows one kind of place, or none. */
-  showPlaces: (group: PlaceGroup | null) => void;
+  /** Shows these kinds of place (none: an empty list), in the view or around one spot. */
+  showPlaces: (groups: PlaceGroup[], near: Near | null) => void;
+  /** Rating, hours, phone and website of one place (Google only: a paid request after the free ones, so only when tapped). */
+  placeDetails?: (id: string) => Promise<PlaceDetails>;
   /** Searches again where the map is now (Google only: each search is a paid request after the free ones). */
   searchHere?: () => void;
   onMoveEnd: (handler: () => void) => () => void;

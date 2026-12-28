@@ -140,7 +140,8 @@ export default function PrivacyPage() {
               {mapsBrowserKey() && (
                 <>
                   the Explore map loads from Google Maps. Google sees your internet address and the part of the map you look at, and which
-                  kind of place you look for (such as schools), and may use its own cookies or browser storage (
+                  kinds of place you look for (such as schools), where (the part of the map, or around a home&apos;s approximate pin) and which place
+                  you tap for its rating, hours and phone number. Google may use its own cookies or browser storage (
                   <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">
                     Google Privacy Policy
                   </a>

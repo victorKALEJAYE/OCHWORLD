@@ -132,12 +132,12 @@ export function MapSheet({ state, onState, header, reopenLabel, label, children,
     return (
       <div ref={root} className="contents">
         {state === "closed" ? (
-          <ReopenButton label={reopenLabel} onClick={() => onState("half")} className="left-4 top-[4.5rem]" />
+          <ReopenButton label={reopenLabel} onClick={() => onState("half")} className="left-4 top-[7rem]" />
         ) : (
           <section
             aria-label={label}
             className={cn(
-              "absolute left-4 top-[4.5rem] z-20 flex w-[24rem] flex-col overflow-hidden rounded-3xl border border-white/10 bg-[#1c1a17]/95 text-white shadow-2xl shadow-black/50 backdrop-blur-md",
+              "absolute left-4 top-[7rem] z-20 flex w-[24rem] flex-col overflow-hidden rounded-3xl border border-white/10 bg-[#1c1a17]/95 text-white shadow-2xl shadow-black/50 backdrop-blur-md",
               raised ? "bottom-10" : "bottom-4"
             )}
           >
