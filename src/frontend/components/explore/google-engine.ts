@@ -206,10 +206,23 @@ export async function startGoogleMap(key: string, { container, start, panBox, mi
   let searchId = 0;
   let searchedAt: { at: LngLat; zoom: number } | undefined;
   let dots: (() => void)[] = [];
+  let names: HTMLElement[] = [];
   let timer: number | undefined;
   const clearDots = () => {
     dots.forEach((remove) => remove());
     dots = [];
+    names = [];
+  };
+  /** Hides names that would sit on top of another; zooming in brings them back. The dots, and the list, keep every place. */
+  const tidyNames = () => {
+    const kept: DOMRect[] = [];
+    const boxes = names.map((n) => n.getBoundingClientRect());
+    names.forEach((n, i) => {
+      const r = boxes[i];
+      const clash = kept.some((k) => r.left < k.right + 4 && r.right + 4 > k.left && r.top < k.bottom + 2 && r.bottom + 2 > k.top);
+      n.style.visibility = clash ? "hidden" : "";
+      if (!clash) kept.push(r);
+    });
   };
   async function search() {
     if (!group) return;
@@ -239,6 +252,7 @@ export async function startGoogleMap(key: string, { container, start, panBox, mi
         found.push(place);
         dots.push(addMarker(placeDot(place, wanted.colour), place.at, { anchor: "center", z: 4 }));
       }
+      tidyNames();
       searchedAt = here;
       events.onPlaces(found, "ready");
     } catch (error) {
@@ -260,6 +274,7 @@ export async function startGoogleMap(key: string, { container, start, panBox, mi
     const name = document.createElement("span");
     name.className = "pointer-events-none absolute left-1/2 top-full max-w-36 -translate-x-1/2 truncate rounded-full bg-black/80 px-2 text-[0.7rem] font-semibold text-white";
     name.textContent = place.name;
+    names.push(name);
     button.append(dot, name);
     button.addEventListener("click", () => {
       events.onTap(true);
@@ -271,6 +286,7 @@ export async function startGoogleMap(key: string, { container, start, panBox, mi
   map.addListener("zoom_changed", () => events.onZoom(googleZoom() - ZOOM_SHIFT));
   map.addListener("click", () => events.onTap(false));
   map.addListener("idle", () => {
+    tidyNames();
     if (!group || !searchedAt) return;
     const [x0, y0] = worldPixel(searchedAt.at, googleZoom());
     const [x1, y1] = worldPixel(centre(), googleZoom());

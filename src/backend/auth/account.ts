@@ -1,5 +1,5 @@
 import { cache } from "react";
-import { redirect } from "next/navigation";
+import { redirect, unstable_rethrow } from "next/navigation";
 import type { Database, Enums } from "@/shared/database.types";
 import { createClient } from "@/backend/db/server";
 
@@ -94,7 +94,7 @@ export function initialsFor(name?: string, email?: string) {
   return letters.toUpperCase();
 }
 
-/** The header's view of the signed-in user, or null for guests. Never throws: a failure just shows the guest header. */
+/** The header's view of the signed-in user, or null for guests. A failure just shows the guest header. */
 export async function getHeaderAccount(): Promise<HeaderAccount | null> {
   try {
     const account = await getAccount();
@@ -110,6 +110,8 @@ export async function getHeaderAccount(): Promise<HeaderAccount | null> {
       locationChoice: account.locationChoice,
     };
   } catch (error) {
+    // While building, Next.js throws to learn that a page reads cookies; that is not a failure.
+    unstable_rethrow(error);
     console.error("getHeaderAccount failed", error);
     return null;
   }
