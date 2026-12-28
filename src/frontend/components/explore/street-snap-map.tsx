@@ -29,6 +29,7 @@ import {
   Pill,
   Plus,
   Sandwich,
+  Satellite,
   School,
   Shirt,
   ShoppingBag,
@@ -49,7 +50,7 @@ import { AreaDetails } from "@/frontend/components/explore/area-details";
 import { RatingLine } from "@/frontend/components/explore/rating-line";
 import { MapSheet, type SheetState } from "@/frontend/components/explore/map-sheet";
 import { startGoogleMap } from "@/frontend/components/explore/google-engine";
-import type { FoundPlace, MapEngine, PlaceGroup } from "@/frontend/components/explore/map-engine";
+import { hideClashes, type FoundPlace, type MapEngine, type PlaceGroup } from "@/frontend/components/explore/map-engine";
 import { startStreetMap } from "@/frontend/components/explore/street-engine";
 import { RATING_INTRO } from "@/shared/explore/constants";
 import { bubbleRadius, landmarkOffset, type MapArea, type MapHome, type Box, type MapLandmark, type MapPhase } from "@/shared/explore/map";
@@ -77,6 +78,8 @@ const LOAD_TIMEOUT_MS = 15000;
 const MAP_LABEL = "SnapMap: street map of Abuja areas. Drag to move, pinch or use the buttons to zoom.";
 /** From this zoom every area shows its photo and name, not just the busy ones. */
 const DETAIL_ZOOM = 12.5;
+/** Below this the photos would sit on top of each other, so every area is a dot. */
+const PHOTO_ZOOM = 10;
 /** Phones open closer in, on the middle of the busy areas: fitting them all leaves the bubbles on top of each other. */
 const PHONE_START_ZOOM = 11.3;
 const isPhone = () => window.innerWidth < 640;
@@ -118,7 +121,7 @@ const LAYERS: { value: Layer; label: string; icon: typeof Coffee }[] = [
  */
 type PlaceLayer = "parks" | "restaurants" | "cafes" | "shops" | "banks" | "health" | "schools" | "hotels";
 /** `classes` are OpenMapTiles poi classes, `googleTypes` Google's place types; `nouns` names a single place by its class (else `noun`). */
-const PLACES: Record<PlaceLayer, PlaceGroup & { noun: string; plural: string; icon: typeof Coffee; nouns?: Record<string, string> }> = {
+const PLACES: Record<PlaceLayer, Omit<PlaceGroup, "icon"> & { noun: string; plural: string; icon: typeof Coffee; nouns?: Record<string, string> }> = {
   parks: { classes: ["park"], googleTypes: ["park"], colour: "#5fb36a", noun: "Park", plural: "Parks", icon: Trees },
   restaurants: { classes: ["restaurant", "fast_food"], googleTypes: ["restaurant", "fast_food_restaurant"], colour: "#e8833a", noun: "Restaurant", plural: "Restaurants", icon: UtensilsCrossed },
   cafes: { classes: ["cafe"], googleTypes: ["cafe", "coffee_shop"], colour: "#c9a46a", noun: "Café", plural: "Cafés", icon: Coffee },
@@ -244,15 +247,32 @@ const HOME_FILTERS: { value: HomeFilter; label: string }[] = [
   { value: "sale", label: "Buy" },
 ];
 
-/** A map pin with a house, for listings (gold; red for hot deals). */
-const homePinSvg = (fill: string, stroke: string) =>
-  `<svg xmlns="http://www.w3.org/2000/svg" width="30" height="36" viewBox="0 0 30 36" aria-hidden="true"><path d="M15 35s12-10.4 12-20.5A12 12 0 0 0 3 14.5C3 24.6 15 35 15 35z" fill="${fill}" stroke="${stroke}" stroke-width="2"/><path d="M9.5 15.5 15 11l5.5 4.5V21h-11z" fill="#111"/></svg>`;
+/** A home's price on the map (owner, 28 Dec 2026): gold, red for hot deals, white when chosen. A dot when there's no room for it. */
+function priceTag(home: MapHome, isSel: boolean) {
+  const colour = isSel ? "bg-white text-black" : home.isDeal ? "bg-[#c93a28] text-white" : "bg-brand-gold text-black";
+  const button = el("button", cn("flex min-h-9 min-w-6 origin-bottom flex-col items-center justify-end transition-transform hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white", isSel && "scale-110"));
+  button.type = "button";
+  button.setAttribute("aria-pressed", String(isSel));
+  button.setAttribute("aria-label", `${home.title}, ${home.price}. Approximate location.`);
+  const tag = el("span", cn("relative z-[1] whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-extrabold leading-4 shadow-lg shadow-black/50", colour), home.tag);
+  const tip = el("span", cn("-mt-1.5 block size-2.5 rotate-45", colour));
+  const dot = el("span", cn("block size-4 rounded-full border-2 border-[#111] shadow", colour));
+  button.append(tag, tip, dot);
+  const shrink = (small: boolean) => {
+    // Inline, because our classes set `display` and would win over `hidden`.
+    tag.style.display = tip.style.display = small ? "none" : "";
+    dot.style.display = small ? "" : "none";
+  };
+  shrink(false);
+  return { button, tag, shrink };
+}
 
 export function StreetSnapMap({ areas, landmarks, saved, initialArea, initialTab, googleKey, onFail }: Props) {
   const [layer, setLayer] = useState<Layer>(initialTab ?? "all");
   const [selected, setSelected] = useState<string | undefined>(initialArea); // none until the visitor picks one (owner, 26 Dec 2026)
   const [ready, setReady] = useState(false);
   const [detail, setDetail] = useState(false);
+  const [wide, setWide] = useState(false);
   const [homeSlug, setHomeSlug] = useState<string>();
   const [place, setPlace] = useState<Place>();
   const [places, setPlaces] = useState<Place[]>([]);
@@ -265,6 +285,8 @@ export function StreetSnapMap({ areas, landmarks, saved, initialArea, initialTab
   const [stale, setStale] = useState(false);
   const [placesState, setPlacesState] = useState<"loading" | "ready" | "failed">("ready");
   const [cover, setCover] = useState(0);
+  const [satellite, setSatellite] = useState(false);
+  const iconBank = useRef<HTMLDivElement>(null);
   const google = googleKey !== undefined;
   const youMarker = useRef<(() => void) | null>(null);
   const pinRequest = useRef(0);
@@ -315,7 +337,10 @@ export function StreetSnapMap({ areas, landmarks, saved, initialArea, initialTab
       signal: stop.signal,
       events: {
         onFail: fail,
-        onZoom: (zoom: number) => setDetail(zoom >= DETAIL_ZOOM),
+        onZoom: (zoom: number) => {
+          setDetail(zoom >= DETAIL_ZOOM);
+          setWide(zoom < PHOTO_ZOOM);
+        },
         // A tap on empty map puts the panel away.
         onTap: (onPlace: boolean) => {
           setHomeSlug(undefined);
@@ -347,6 +372,7 @@ export function StreetSnapMap({ areas, landmarks, saved, initialArea, initialTab
         window.clearTimeout(timer);
         mapRef.current = engine;
         setDetail(engine.zoom() >= DETAIL_ZOOM);
+        setWide(engine.zoom() < PHOTO_ZOOM);
         setReady(true);
       })
       .catch(fail);
@@ -386,11 +412,14 @@ export function StreetSnapMap({ areas, landmarks, saved, initialArea, initialTab
 
     markers.current.forEach((remove) => remove());
     markers.current = [];
+    const names: { node: HTMLElement; rank: number }[] = [];
+    const tags: ReturnType<typeof priceTag>[] = []; // most important first
 
     for (const a of visible) {
       const isSel = a.slug === selected;
-      // Every area is named on The FCT and District Rating; on the place and saved tabs only the chosen one.
-      const prominent = placeLayer || layer === "saved" ? isSel : a.listingCount > 0 || isSel || detail || layer === "fct" || layer === "rating";
+      // Areas without homes are small dots until zoomed in, named on The FCT and District Rating; on the place and saved tabs only the chosen area stands out.
+      const named = layer === "fct" || layer === "rating" || (wide && layer === "all");
+      const prominent = placeLayer || layer === "saved" ? isSel : (a.listingCount > 0 && !wide) || isSel || detail;
       const button = el("button", "group relative block focus-visible:outline-none");
       button.type = "button";
       button.setAttribute("aria-pressed", String(isSel));
@@ -399,12 +428,12 @@ export function StreetSnapMap({ areas, landmarks, saved, initialArea, initialTab
         const ring = el(
           "span",
           cn(
-            "grid size-11 place-items-center overflow-hidden rounded-full border-[3px] bg-neutral-900 shadow-lg shadow-black/50 transition-transform group-hover:scale-110 group-focus-visible:ring-2 group-focus-visible:ring-brand-gold sm:size-12",
-            isSel ? "border-brand-gold" : "border-white/90"
+            "relative grid size-12 place-items-center rounded-full border-2 border-brand-gold bg-black p-0.5 shadow-lg shadow-black/60 transition-transform group-hover:scale-110 group-focus-visible:ring-2 group-focus-visible:ring-white",
+            isSel && "scale-110 ring-4 ring-brand-gold/40"
           )
         );
         if (a.photo) {
-          const img = el("img", "size-full object-cover");
+          const img = el("img", "size-full rounded-full object-cover");
           img.src = `/_next/image?url=${encodeURIComponent(a.photo)}&w=96&q=70`;
           img.alt = "";
           img.loading = "lazy";
@@ -412,18 +441,29 @@ export function StreetSnapMap({ areas, landmarks, saved, initialArea, initialTab
         } else {
           ring.append(el("span", "size-2.5 rounded-full bg-brand-gold"));
         }
+        // How many homes, on the bubble's shoulder.
+        if (a.listingCount > 0) {
+          ring.append(el("span", "absolute -right-2 -top-1.5 grid h-5 min-w-5 place-items-center rounded-full border-2 border-black bg-brand-gold px-1 text-[0.7rem] font-extrabold leading-none text-black", String(a.listingCount)));
+        }
+        button.append(ring);
+      } else {
+        button.title = a.name;
+        button.append(el("span", cn("block size-3 rounded-full border-2 border-brand-gold/80 shadow", a.listingCount > 0 ? "bg-brand-gold" : "bg-black", "group-hover:scale-125 group-focus-visible:ring-2 group-focus-visible:ring-brand-gold")));
+      }
+      if (prominent || named) {
         const extra =
           layer === "rating"
             ? ""
-            : a.score !== null ? ` · ${a.score.toFixed(1)} ★` : a.listingCount > 0 ? ` · ${a.listingCount}` : "";
+            : a.score !== null ? ` · ${a.score.toFixed(1)} ★` : "";
         const label = el(
           "span",
           cn(
-            "pointer-events-none absolute left-1/2 top-full mt-1 -translate-x-1/2 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-bold shadow-lg",
-            isSel ? "bg-brand-gold text-black" : "bg-black/85 text-white ring-1 ring-white/15"
+            "pointer-events-none absolute left-1/2 top-full mt-1.5 -translate-x-1/2 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-bold shadow-lg",
+            isSel ? "bg-brand-gold text-black" : "bg-black/90 text-white ring-1 ring-brand-gold/50"
           ),
           a.name + extra
         );
+        names.push({ node: label, rank: isSel ? Infinity : a.listingCount });
         if (layer === "rating" && a.score !== null) {
           const line = el("span", "mb-0.5 mt-0.5 block h-1 overflow-hidden rounded-full bg-gray-500/50");
           const fill = el("span", cn("block h-full rounded-full", isSel ? "bg-black" : "bg-brand-gold"));
@@ -431,10 +471,7 @@ export function StreetSnapMap({ areas, landmarks, saved, initialArea, initialTab
           line.append(fill);
           label.append(line);
         }
-        button.append(ring, label);
-      } else {
-        button.title = a.name;
-        button.append(el("span", "block size-3 rounded-full border-2 border-white/80 bg-neutral-500 shadow group-hover:scale-125 group-focus-visible:ring-2 group-focus-visible:ring-brand-gold"));
+        button.append(label);
       }
       button.addEventListener("click", (e) => {
         e.stopPropagation();
@@ -445,15 +482,16 @@ export function StreetSnapMap({ areas, landmarks, saved, initialArea, initialTab
 
     // Listings, once zoomed in far enough for the areas to spread out (saved homes at any zoom). Above the areas.
     if (detail || layer === "saved") {
-      for (const h of shownHomes) {
+      // The newest and hot deals keep their price when homes crowd together, so they go on last, on top.
+      const rank = (h: MapHome) => (h.slug === homeSlug ? 2 : h.isDeal ? 1 : 0);
+      const drawn = [...shownHomes].reverse().sort((x, y) => rank(x) - rank(y));
+      for (const h of drawn) {
         const isSel = h.slug === homeSlug;
         // The map moves the marker with a transform on the outer element, so the pin scales inside it.
         const holder = el("span", "block");
-        const button = el("button", cn("block origin-bottom transition-transform hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white", isSel && "scale-125"));
-        button.type = "button";
-        button.setAttribute("aria-pressed", String(isSel));
-        button.setAttribute("aria-label", `${h.title}, ${h.price}. Approximate location.`);
-        button.innerHTML = homePinSvg(h.isDeal ? "#e0503c" : "#d4a437", isSel ? "#ffffff" : "#111111");
+        const made = priceTag(h, isSel);
+        const { button } = made;
+        tags.unshift(made);
         button.addEventListener("click", (e) => {
           e.stopPropagation();
           setHomeSlug(h.slug);
@@ -479,9 +517,19 @@ export function StreetSnapMap({ areas, landmarks, saved, initialArea, initialTab
         });
       }
     }
+
+    // Names and prices that would cover each other make way until there is room.
+    const tidy = () => {
+      hideClashes([...names].sort((x, y) => y.rank - x.rank).map((n) => n.node), (node, clash) => (node.style.visibility = clash ? "hidden" : ""));
+      const byTag = new Map(tags.map((t) => [t.tag, t]));
+      tags.forEach((t) => t.shrink(false));
+      hideClashes(tags.map((t) => t.tag), (tag, clash) => byTag.get(tag)!.shrink(clash));
+    };
+    tidy();
+    return map.onMoveEnd(tidy);
     // focusArea only reads the map ref.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready, layer, selected, detail, visible, areas, landmarks, bySlug, shownHomes, homeSlug, placeLayer]);
+  }, [ready, layer, selected, detail, wide, visible, areas, landmarks, bySlug, shownHomes, homeSlug, placeLayer]);
 
   // Home pins for what's on screen, once zoomed in: loaded as the map settles, never cached.
   useEffect(() => {
@@ -526,7 +574,12 @@ export function StreetSnapMap({ areas, landmarks, saved, initialArea, initialTab
         map.fly({ centre: area ? lngLat(area) : middle, zoom: PLACE_ZOOM });
       }
     }
-    map.showPlaces(placeLayer ? PLACES[layer] : null);
+    const icon = (kind: string) => {
+      const bank = iconBank.current;
+      const drawn = bank?.querySelector(`[data-icon="${CSS.escape(kind)}"] svg`) ?? bank?.querySelector(`[data-icon="tab-${layer}"] svg`);
+      return drawn?.cloneNode(true) ?? null;
+    };
+    map.showPlaces(placeLayer ? { ...PLACES[layer], icon } : null);
     // Runs when the tab changes, not on every selection.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, layer]);
@@ -741,7 +794,7 @@ export function StreetSnapMap({ areas, landmarks, saved, initialArea, initialTab
     // The map is the whole page (owner, 25 Dec 2026): it fills the screen; lists and details live in the sheet on top.
     <div
       className={cn(
-        "relative h-dvh overflow-clip bg-[#26231f] text-white [&_.maplibregl-ctrl-attrib]:!bg-black/70 [&_.maplibregl-ctrl-attrib]:text-[0.65rem] [&_.maplibregl-ctrl-attrib]:text-white/70 [&_.maplibregl-ctrl-attrib_a]:!text-white/80 [&_.maplibregl-ctrl-bottom-right]:lg:mr-14",
+        "relative h-dvh overflow-clip bg-[#14120f] text-white [&_.maplibregl-ctrl-attrib]:!bg-black/70 [&_.maplibregl-ctrl-attrib]:text-[0.65rem] [&_.maplibregl-ctrl-attrib]:text-white/70 [&_.maplibregl-ctrl-attrib_a]:!text-white/80 [&_.maplibregl-ctrl-bottom-right]:lg:mr-14",
         // The map credit stays above the panel, however far it is open.
         sheet === "half" ? "max-lg:[&_.maplibregl-ctrl-bottom-right]:bottom-[49%]" : "max-lg:[&_.maplibregl-ctrl-bottom-right]:bottom-[calc(8.5rem+env(safe-area-inset-bottom))]"
       )}
@@ -767,6 +820,19 @@ export function StreetSnapMap({ areas, landmarks, saved, initialArea, initialTab
           Search this area
         </button>
       )}
+      {/* Icons the map's own markers copy: one per tab, and one per kind that differs. */}
+      <div ref={iconBank} hidden>
+        {Object.entries(PLACES).map(([tab, { icon: Icon }]) => (
+          <span key={tab} data-icon={`tab-${tab}`}>
+            <Icon aria-hidden="true" />
+          </span>
+        ))}
+        {Object.entries(ICON_BY_CLASS).map(([kind, Icon]) => (
+          <span key={kind} data-icon={kind}>
+            <Icon aria-hidden="true" />
+          </span>
+        ))}
+      </div>
       {!ready && (
         <p className="pointer-events-none absolute inset-0 grid place-items-center text-sm text-white/60" aria-live="polite">
           Loading the map…
@@ -815,6 +881,21 @@ export function StreetSnapMap({ areas, landmarks, saved, initialArea, initialTab
         <button type="button" onClick={showMyLocation} aria-label="Show my location on the map" title="My location" className="grid size-11 place-items-center hover:bg-white/10">
           {locating ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : <LocateFixed className="size-4 text-brand-gold" aria-hidden="true" />}
         </button>
+        {google && (
+          <button
+            type="button"
+            aria-pressed={satellite}
+            onClick={() => {
+              mapRef.current?.setSatellite?.(!satellite);
+              setSatellite(!satellite);
+            }}
+            aria-label="Satellite view"
+            title={satellite ? "Back to the map" : "Satellite view"}
+            className={cn("grid size-11 place-items-center border-t border-white/10", satellite ? "bg-brand-gold text-black" : "hover:bg-white/10")}
+          >
+            <Satellite className="size-4" aria-hidden="true" />
+          </button>
+        )}
         <button type="button" onClick={() => mapRef.current?.zoomIn()} aria-label="Zoom in" className="grid size-11 place-items-center border-t border-white/10 hover:bg-white/10">
           <Plus className="size-4" aria-hidden="true" />
         </button>
@@ -863,14 +944,14 @@ export function StreetSnapMap({ areas, landmarks, saved, initialArea, initialTab
               </div>
               <p className="text-xs text-white/60" aria-live="polite">
                 {!detail
-                  ? "Zoom in on an area to see homes as pins. Red pins are hot deals."
+                  ? "Zoom in on an area to see homes with their prices. Red prices are hot deals."
                   : pins.failed
                     ? "We couldn't load homes for this part of the map. Move the map to try again."
                     : pins.loading
                       ? "Finding homes here…"
                       : filteredInView.length === 0
                         ? "No homes with a map pin in this part of the map yet."
-                        : `${plural(filteredInView.length, "home")} in view${pins.capped ? " (the newest; zoom in for more)" : ""}. Red pins are hot deals.`}
+                        : `${plural(filteredInView.length, "home")} in view${pins.capped ? " (the newest; zoom in for more)" : ""}. Red prices are hot deals.`}
               </p>
             </div>
           )}

@@ -1,4 +1,4 @@
-import { haloScale, type FoundPlace, type Halo, type MapEngine, type MapOptions, type PlaceGroup } from "@/frontend/components/explore/map-engine";
+import { haloScale, hideClashes, type FoundPlace, type Halo, type MapEngine, type MapOptions, type PlaceGroup } from "@/frontend/components/explore/map-engine";
 import { cameraForBox, fromWorldPixel, worldPixel, type Box, type LngLat } from "@/shared/explore/map";
 
 /**
@@ -19,6 +19,7 @@ type GMap = {
   getCenter: () => GLatLng | undefined;
   getBounds: () => { getNorthEast: () => GLatLng; getSouthWest: () => GLatLng } | undefined;
   panTo: (at: Literal) => void;
+  setOptions: (options: Record<string, unknown>) => void;
   moveCamera: (camera: { center: Literal; zoom: number }) => void;
   addListener: (event: string, handler: () => void) => { remove: () => void };
 };
@@ -60,25 +61,28 @@ const KIND_BY_TYPE: Record<string, string> = {
   electronics_store: "electronics",
 };
 
-/** OCHWORLD's warm charcoal, as in map-style.ts. Google's own business icons are hidden: the tabs show places. */
+const s = (featureType: string, elementType: string, color: string) => ({ featureType, elementType, stylers: [{ color }] });
+const off = (featureType: string, elementType = "all") => ({ featureType, elementType, stylers: [{ visibility: "off" }] });
+/** Google's own business icons are hidden: the tabs show places. */
+const NO_CLUTTER = [off("poi", "labels"), off("transit"), off("road", "labels.icon"), off("administrative.land_parcel")];
+
+/** Black and gold (owner, 28 Dec 2026), as in map-style.ts: near-black land, gold main roads, quiet street names. */
 const STYLE = [
-  { elementType: "geometry", stylers: [{ color: "#26231f" }] },
-  { elementType: "labels.text.fill", stylers: [{ color: "#c4bcae" }] },
-  { elementType: "labels.text.stroke", stylers: [{ color: "#181613" }] },
-  { featureType: "administrative", elementType: "geometry.stroke", stylers: [{ color: "#5a534a" }] },
-  { featureType: "administrative.land_parcel", stylers: [{ visibility: "off" }] },
-  { featureType: "landscape.man_made", elementType: "geometry", stylers: [{ color: "#2b2824" }] },
-  { featureType: "poi", elementType: "labels", stylers: [{ visibility: "off" }] },
-  { featureType: "poi", elementType: "geometry", stylers: [{ color: "#2b2824" }] },
-  { featureType: "poi.park", elementType: "geometry", stylers: [{ color: "#2a372b" }] },
-  { featureType: "road", elementType: "geometry", stylers: [{ color: "#3d3832" }] },
-  { featureType: "road", elementType: "labels.icon", stylers: [{ visibility: "off" }] },
-  { featureType: "road", elementType: "labels.text.fill", stylers: [{ color: "#a79d8e" }] },
-  { featureType: "road.arterial", elementType: "geometry", stylers: [{ color: "#4a433a" }] },
-  { featureType: "road.highway", elementType: "geometry", stylers: [{ color: "#6a5d4a" }] },
-  { featureType: "transit", stylers: [{ visibility: "off" }] },
-  { featureType: "water", elementType: "geometry", stylers: [{ color: "#1d3347" }] },
-  { featureType: "water", elementType: "labels.text.fill", stylers: [{ color: "#86a9c8" }] },
+  s("all", "geometry", "#14120f"),
+  s("all", "labels.text.fill", "#d6c9ab"),
+  s("all", "labels.text.stroke", "#0d0b09"),
+  s("administrative", "geometry.stroke", "#6b5a35"),
+  s("landscape.man_made", "geometry", "#1b1814"),
+  s("poi", "geometry", "#1b1814"),
+  s("poi.park", "geometry", "#1a2a1d"),
+  s("road", "geometry", "#393226"),
+  s("road", "labels.text.fill", "#a89a7c"),
+  s("road.arterial", "geometry", "#6a5630"),
+  s("road.highway", "geometry", "#a5822f"),
+  s("road.highway", "labels.text.fill", "#ead9ac"),
+  s("water", "geometry", "#10283a"),
+  s("water", "labels.text.fill", "#86a9c8"),
+  ...NO_CLUTTER,
 ];
 
 let loading: Promise<GMaps> | undefined;
@@ -135,7 +139,8 @@ export async function startGoogleMap(key: string, { container, start, panBox, mi
     maxZoom: high,
     restriction: { latLngBounds: { west: panBox[0], south: panBox[1], east: panBox[2], north: panBox[3] }, strictBounds: false },
     styles: STYLE,
-    backgroundColor: "#26231f",
+    backgroundColor: "#14120f",
+    tilt: 0,
     disableDefaultUI: true,
     clickableIcons: false,
     gestureHandling: "greedy",
@@ -215,14 +220,7 @@ export async function startGoogleMap(key: string, { container, start, panBox, mi
   };
   /** Hides names that would sit on top of another; zooming in brings them back. The dots, and the list, keep every place. */
   const tidyNames = () => {
-    const kept: DOMRect[] = [];
-    const boxes = names.map((n) => n.getBoundingClientRect());
-    names.forEach((n, i) => {
-      const r = boxes[i];
-      const clash = kept.some((k) => r.left < k.right + 4 && r.right + 4 > k.left && r.top < k.bottom + 2 && r.bottom + 2 > k.top);
-      n.style.visibility = clash ? "hidden" : "";
-      if (!clash) kept.push(r);
-    });
+    hideClashes(names, (name, clash) => (name.style.visibility = clash ? "hidden" : ""));
   };
   async function search() {
     if (!group) return;
@@ -250,7 +248,7 @@ export async function startGoogleMap(key: string, { container, start, panBox, mi
         const kind = KIND_BY_TYPE[type] ?? type;
         const place: FoundPlace = { name: p.displayName ?? "", kind, at: [p.location.lng(), p.location.lat()] };
         found.push(place);
-        dots.push(addMarker(placeDot(place, wanted.colour), place.at, { anchor: "center", z: 4 }));
+        dots.push(addMarker(placeDot(place, wanted), place.at, { anchor: "center", z: 4 }));
       }
       tidyNames();
       searchedAt = here;
@@ -263,14 +261,16 @@ export async function startGoogleMap(key: string, { container, start, panBox, mi
       events.onPlaces([], "failed");
     }
   }
-  function placeDot(place: FoundPlace, colour: string) {
+  function placeDot(place: FoundPlace, { colour, icon }: PlaceGroup) {
     const button = document.createElement("button");
     button.type = "button";
-    button.className = "relative grid size-7 place-items-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white rounded-full";
+    button.className = "group relative grid size-9 place-items-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white rounded-full";
     button.setAttribute("aria-label", place.name || "Place");
     const dot = document.createElement("span");
-    dot.className = "size-4 rounded-full border-2 border-[#111] shadow";
+    dot.className = "grid size-7 place-items-center rounded-full border-2 border-[#111] text-[#111] shadow-lg shadow-black/50 transition-transform group-hover:scale-110 [&>svg]:size-3.5";
     dot.style.background = colour;
+    const picture = icon?.(place.kind);
+    if (picture) dot.append(picture);
     const name = document.createElement("span");
     name.className = "pointer-events-none absolute left-1/2 top-full max-w-36 -translate-x-1/2 truncate rounded-full bg-black/80 px-2 text-[0.7rem] font-semibold text-white";
     name.textContent = place.name;
@@ -337,6 +337,8 @@ export async function startGoogleMap(key: string, { container, start, panBox, mi
         go(camera.centre, camera.zoom);
       }),
     addMarker,
+    // Google counts one map load per visit; changing the view isn't another one.
+    setSatellite: (on) => map.setOptions(on ? { mapTypeId: "hybrid", styles: NO_CLUTTER } : { mapTypeId: "roadmap", styles: STYLE }),
     setHalos: (list: Halo[]) => {
       halos.forEach((remove) => remove());
       halos = list.map((h) => {

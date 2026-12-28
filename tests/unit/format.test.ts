@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { formatListedDate, formatNaira, formatPrice, pluralize } from "@/shared/format";
+import { formatListedDate, formatNaira, formatPrice, formatPriceTag, pluralize } from "@/shared/format";
 
 describe("formatting", () => {
   it("formats naira without decimals", () => {
@@ -10,6 +10,12 @@ describe("formatting", () => {
   it("adds the rent period for rentals only", () => {
     assert.match(formatPrice(4_500_000, "year"), /^₦4,500,000 \/ year$/);
     assert.match(formatPrice(650_000_000), /^₦650,000,000$/);
+  });
+
+  it("shortens prices for the map's tags", () => {
+    assert.equal(formatPriceTag(5_000_000, "year"), "₦5M/yr");
+    assert.equal(formatPriceTag(80_000, "day"), "₦80K/night");
+    assert.equal(formatPriceTag(1_250_000_000), "₦1.3B");
   });
 
   it("describes listing age", () => {

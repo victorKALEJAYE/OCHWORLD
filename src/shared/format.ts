@@ -29,6 +29,13 @@ export function formatPrice(amount: number, rentPeriod?: RentPeriod) {
   return rentPeriod ? `${formatNaira(amount)} / ${PERIOD_WORDS[rentPeriod]}` : formatNaira(amount);
 }
 
+const PERIOD_SHORT: Record<RentPeriod, string> = { year: "yr", month: "mo", day: "night" };
+
+/** "₦5M/yr", "₦80K/night" or "₦120M", for the price tags on the map. */
+export function formatPriceTag(amount: number, rentPeriod?: RentPeriod) {
+  return rentPeriod ? `${formatNairaCompact(amount)}/${PERIOD_SHORT[rentPeriod]}` : formatNairaCompact(amount);
+}
+
 const relative = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
 
 /** "Listed today", "Listed 3 days ago", "Listed 2 months ago". */

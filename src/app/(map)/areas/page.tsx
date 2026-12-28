@@ -39,7 +39,7 @@ export default async function ExplorePage({ searchParams }: Props) {
   ]);
 
   return (
-    <main className="relative min-h-dvh bg-[#26231f]">
+    <main className="relative min-h-dvh bg-[#14120f]">
       <h1 className="sr-only">Explore Abuja: SnapMap</h1>
       <Link
         href="/"

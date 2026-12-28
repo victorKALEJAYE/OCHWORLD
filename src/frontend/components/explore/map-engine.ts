@@ -6,8 +6,8 @@ import type { Box, LngLat, MapPadding } from "@/shared/explore/map";
  * Zoom levels are MapLibre's; the Google engine converts.
  */
 export type FoundPlace = { name: string; kind: string; at: LngLat };
-/** A place tab: `classes` are OpenMapTiles classes (street map), `googleTypes` Google's place types. */
-export type PlaceGroup = { classes: string[]; googleTypes: string[]; colour: string };
+/** A place tab: `classes` are OpenMapTiles classes (street map), `googleTypes` Google's place types; `icon` draws one kind of place (Google only). */
+export type PlaceGroup = { classes: string[]; googleTypes: string[]; colour: string; icon?: (kind: string) => Node | null };
 export type PlacesState = "loading" | "ready" | "failed";
 
 export type MapEvents = {
@@ -39,6 +39,8 @@ export type MapEngine = {
   /** Returns a function that takes the marker off. */
   addMarker: (element: HTMLElement, at: LngLat, options: MarkerOptions) => () => void;
   setHalos: (halos: Halo[]) => void;
+  /** Photos from above with street names, or back to the drawn map (Google only). */
+  setSatellite?: (on: boolean) => void;
   /** Shows one kind of place, or none. */
   showPlaces: (group: PlaceGroup | null) => void;
   /** Searches again where the map is now (Google only: each search is a paid request after the free ones). */
@@ -46,6 +48,21 @@ export type MapEngine = {
   onMoveEnd: (handler: () => void) => () => void;
   destroy: () => void;
 };
+
+/**
+ * Tells which elements would sit on top of an earlier one, so names and prices
+ * stay readable; the first ones win. Zooming in makes room for the rest.
+ */
+export function hideClashes<E extends HTMLElement>(list: E[], show: (element: E, clash: boolean) => void) {
+  const boxes = list.map((e) => e.getBoundingClientRect());
+  const kept: DOMRect[] = [];
+  const clashes = boxes.map((r) => {
+    const clash = kept.some((k) => r.left < k.right + 4 && r.right + 4 > k.left && r.top < k.bottom + 2 && r.bottom + 2 > k.top);
+    if (!clash) kept.push(r);
+    return clash;
+  });
+  list.forEach((e, i) => show(e, clashes[i]));
+}
 
 /** How big an area's halo is at a zoom level, as a share of its size. */
 export function haloScale(zoom: number): number {

@@ -42,6 +42,8 @@ export type MapHome = {
   title: string;
   /** "₦5,000,000 / year" */
   price: string;
+  /** "₦5M/yr", for its tag on the map. */
+  tag: string;
   listingType: "sale" | "rent";
   /** [latitude, longitude], approximate. */
   point: [number, number];

@@ -10,6 +10,7 @@ Two keys, both visible to visitors, so each is limited to our websites and to it
 Explore map prices:
 
 - Opening the map: 10,000 free a month, then $7 per 1,000.
+- Satellite view: no extra charge; switching the view of an open map isn't another map load.
 - Looking for places (opening a tab such as Schools, or "Search this area"): 5,000 free a month, then $32 per 1,000.
 
 ## Daily limits, so Google can't charge more than expected

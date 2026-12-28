@@ -9,7 +9,7 @@ import { DISTRICT_PROFILES } from "@/shared/content/explore/districts";
 import { getAreas } from "@/backend/discovery/queries";
 import type { MapArea, MapHome, MapLandmark } from "@/shared/explore/map";
 import { cardUrlFor } from "@/shared/media";
-import { formatPrice } from "@/shared/format";
+import { formatPrice, formatPriceTag } from "@/shared/format";
 
 export type DistrictRating = { score: number; note?: string; updatedAt: string };
 export type DistrictRatings = Partial<Record<RatingCategory, DistrictRating>>;
@@ -136,6 +136,7 @@ export async function findMapHomes(where: { bounds: MapBounds } | { slugs: strin
             slug: p.slug,
             title: p.title,
             price: formatPrice(p.price, p.rent_period ?? undefined),
+            tag: formatPriceTag(p.price, p.rent_period ?? undefined),
             listingType: p.listing_type,
             point: [p.map_lat, p.map_lng] as [number, number],
             photo: p.property_images[0] ? cardUrlFor(p.property_images[0].url) : undefined,
