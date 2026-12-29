@@ -32,7 +32,6 @@ import {
   Pill,
   Plus,
   Sandwich,
-  Satellite,
   School,
   Shirt,
   ShoppingBag,
@@ -53,7 +52,8 @@ import { AreaDetails } from "@/frontend/components/explore/area-details";
 import { RatingLine } from "@/frontend/components/explore/rating-line";
 import { MapSheet, type SheetState } from "@/frontend/components/explore/map-sheet";
 import { startGoogleMap } from "@/frontend/components/explore/google-engine";
-import { hideClashes, type FoundPlace, type MapEngine, type PlaceDetails, type PlaceGroup } from "@/frontend/components/explore/map-engine";
+import { MapViewPanel } from "@/frontend/components/explore/map-views";
+import { hideClashes, type FoundPlace, type MapEngine, type MapView, type PlaceDetails, type PlaceGroup } from "@/frontend/components/explore/map-engine";
 import { NearbyPanel, PlacePanel } from "@/frontend/components/explore/place-panels";
 import { startStreetMap } from "@/frontend/components/explore/street-engine";
 import { RATING_INTRO } from "@/shared/explore/constants";
@@ -304,7 +304,8 @@ export function StreetSnapMap({ areas, landmarks, saved, initialArea, initialTab
   const [stale, setStale] = useState(false);
   const [placesState, setPlacesState] = useState<"loading" | "ready" | "failed">("ready");
   const [cover, setCover] = useState(0);
-  const [satellite, setSatellite] = useState(false);
+  const [view, setView] = useState<MapView>("gold");
+  const [viewsOpen, setViewsOpen] = useState(false);
   const iconBank = useRef<HTMLDivElement>(null);
   const google = googleKey !== undefined;
   const youMarker = useRef<(() => void) | null>(null);
@@ -1023,25 +1024,35 @@ export function StreetSnapMap({ areas, landmarks, saved, initialArea, initialTab
       )}
 
       {/* Controls: middle right on phones (clear of the sheet), bottom right on laptops. */}
-      <div className={cn("absolute right-3 z-10 flex -translate-y-1/2 flex-col overflow-hidden rounded-2xl sm:right-4 lg:bottom-8 lg:top-auto lg:translate-y-0", sheet === "half" ? "top-[28%]" : "top-1/2", panel)}>
+      <div className={cn("absolute right-3 z-10 -translate-y-1/2 sm:right-4 lg:bottom-8 lg:top-auto lg:translate-y-0", sheet === "half" ? "top-[28%]" : "top-1/2")}>
+        {viewsOpen && mapRef.current && (
+          <MapViewPanel
+            className="absolute right-full top-0 mr-2"
+            views={mapRef.current.views}
+            value={view}
+            onChange={(next) => {
+              mapRef.current?.setView(next);
+              setView(next);
+            }}
+            onClose={() => setViewsOpen(false)}
+          />
+        )}
+        <div className={cn("flex flex-col overflow-hidden rounded-2xl", panel)}>
         <button type="button" onClick={showMyLocation} aria-label="Show my location on the map" title="My location" className="grid size-11 place-items-center hover:bg-white/10">
           {locating ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : <LocateFixed className="size-4 text-brand-gold" aria-hidden="true" />}
         </button>
-        {google && (
-          <button
-            type="button"
-            aria-pressed={satellite}
-            onClick={() => {
-              mapRef.current?.setSatellite?.(!satellite);
-              setSatellite(!satellite);
-            }}
-            aria-label="Satellite view"
-            title={satellite ? "Back to the map" : "Satellite view"}
-            className={cn("grid size-11 place-items-center border-t border-white/10", satellite ? "bg-brand-gold text-black" : "hover:bg-white/10")}
-          >
-            <Satellite className="size-4" aria-hidden="true" />
-          </button>
-        )}
+        <button
+          type="button"
+          data-map-views
+          aria-expanded={viewsOpen}
+          onClick={() => setViewsOpen(!viewsOpen)}
+          disabled={!ready}
+          aria-label="Change the map view"
+          title="Map view"
+          className={cn("grid size-11 place-items-center border-t border-white/10", viewsOpen ? "bg-brand-gold text-black" : "hover:bg-white/10")}
+        >
+          <Layers className="size-4" aria-hidden="true" />
+        </button>
         <button type="button" onClick={() => mapRef.current?.zoomIn()} aria-label="Zoom in" className="grid size-11 place-items-center border-t border-white/10 hover:bg-white/10">
           <Plus className="size-4" aria-hidden="true" />
         </button>
@@ -1051,6 +1062,7 @@ export function StreetSnapMap({ areas, landmarks, saved, initialArea, initialTab
         <button type="button" onClick={resetView} aria-label="Show all of Abuja" title="Show all of Abuja" className="grid size-11 place-items-center border-t border-white/10 hover:bg-white/10">
           <Maximize2 className="size-4" aria-hidden="true" />
         </button>
+        </div>
       </div>
 
       <MapSheet onCover={setCover} raised={google} state={sheet} onState={setSheet} header={sheetHeader} label="Map details and list" reopenLabel={home ? "Show home" : placesOn ? "Show places" : layer === "fct" ? "About Abuja" : `Show ${layerLabel}`}>

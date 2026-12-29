@@ -1,4 +1,4 @@
-import { NEAR_MAX_KM, haloScale, hideClashes, type FoundPlace, type Halo, type MapEngine, type MapOptions, type Near, type PlaceDetails, type PlaceGroup, type PlacesState } from "@/frontend/components/explore/map-engine";
+import { NEAR_MAX_KM, haloScale, hideClashes, type FoundPlace, type Halo, type MapEngine, type MapOptions, type MapView, type Near, type PlaceDetails, type PlaceGroup, type PlacesState } from "@/frontend/components/explore/map-engine";
 import { cameraForBox, fromWorldPixel, worldPixel, type Box, type LngLat } from "@/shared/explore/map";
 import { distanceKm } from "@/algorithms/location";
 
@@ -101,6 +101,14 @@ const STYLE = [
   ...NO_CLUTTER,
 ];
 
+/** Satellite is photos with street names; day and terrain are Google's own colours. */
+const VIEW_OPTIONS: Record<MapView, Record<string, unknown>> = {
+  gold: { mapTypeId: "roadmap", styles: STYLE },
+  day: { mapTypeId: "roadmap", styles: NO_CLUTTER },
+  satellite: { mapTypeId: "hybrid", styles: NO_CLUTTER },
+  terrain: { mapTypeId: "terrain", styles: NO_CLUTTER },
+};
+
 let loading: Promise<GMaps> | undefined;
 let refused = false;
 const refusedListeners = new Set<() => void>();
@@ -130,7 +138,7 @@ function loadGoogle(key: string): Promise<GMaps> {
 
 const literal = ([lng, lat]: LngLat): Literal => ({ lat, lng });
 
-export async function startGoogleMap(key: string, { container, start, panBox, minZoom, maxZoom, label, events, signal }: MapOptions): Promise<MapEngine> {
+export async function startGoogleMap(key: string, { container, start, panBox, minZoom, maxZoom, label, events, signal, cooperative }: MapOptions): Promise<MapEngine> {
   const maps = await loadGoogle(key);
   signal.throwIfAborted();
   if (refused) throw new Error("Google refused the map key");
@@ -159,7 +167,7 @@ export async function startGoogleMap(key: string, { container, start, panBox, mi
     tilt: 0,
     disableDefaultUI: true,
     clickableIcons: false,
-    gestureHandling: "greedy",
+    gestureHandling: cooperative ? "cooperative" : "greedy",
   });
 
   // One overlay holds every marker and halo; Google moves it while dragging and asks us to redraw on zoom.
@@ -376,7 +384,8 @@ export async function startGoogleMap(key: string, { container, start, panBox, mi
       }),
     addMarker,
     // Google counts one map load per visit; changing the view isn't another one.
-    setSatellite: (on) => map.setOptions(on ? { mapTypeId: "hybrid", styles: NO_CLUTTER } : { mapTypeId: "roadmap", styles: STYLE }),
+    views: Object.keys(VIEW_OPTIONS) as MapView[],
+    setView: (view) => map.setOptions(VIEW_OPTIONS[view]),
     setHalos: (list: Halo[]) => {
       halos.forEach((remove) => remove());
       halos = list.map((h) => {
@@ -419,7 +428,7 @@ export async function startGoogleMap(key: string, { container, start, panBox, mi
     },
     setRoute: (path) => {
       line?.setMap(null);
-      line = path.length > 1 ? new maps.Polyline({ path: path.map(literal), map, strokeColor: "#4ade80", strokeOpacity: 1, strokeWeight: 5, clickable: false }) : undefined;
+      line = path.length > 1 ? new maps.Polyline({ path: path.map(literal), map, strokeColor: "#16a34a", strokeOpacity: 1, strokeWeight: 5, clickable: false }) : undefined;
     },
     onMoveEnd: (handler) => {
       const l = map.addListener("idle", handler);

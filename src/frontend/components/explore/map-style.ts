@@ -8,6 +8,8 @@ import type { StyleSpecification } from "maplibre-gl";
  * colours, so a change to the source style can't break the map.
  */
 export const BASE_STYLE_URL = "https://tiles.openfreemap.org/styles/dark";
+/** The colourful day map: same tiles, same fonts. */
+const DAY_STYLE_URL = "https://tiles.openfreemap.org/styles/bright";
 
 const ROAD_MINOR = "#393226";
 const ROAD_MAJOR = "#6a5630";
@@ -60,6 +62,14 @@ export function recolourStyle(style: StyleSpecification): StyleSpecification {
       return { ...layer, paint: { ...layer.paint, ...paint } } as typeof layer;
     }),
   };
+}
+
+/** The day look, without the shop and school icons: the place buttons show those. */
+export async function loadDayStyle(): Promise<StyleSpecification> {
+  const r = await fetch(DAY_STYLE_URL);
+  if (!r.ok) throw new Error(`day map style ${r.status}`);
+  const style = (await r.json()) as StyleSpecification;
+  return { ...style, layers: style.layers.filter((layer) => !("source-layer" in layer && layer["source-layer"] === "poi")) };
 }
 
 /**

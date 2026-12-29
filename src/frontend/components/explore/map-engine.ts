@@ -14,6 +14,8 @@ export type Near = { at: LngLat; km: number };
 export const NEAR_MAX_KM = 5;
 /** A category of places: `classes` are OpenMapTiles classes (street map), `googleTypes` Google's place types; `icon` draws one kind of place (Google only). */
 export type PlaceGroup = { id: string; classes: string[]; googleTypes: string[]; colour: string; icon?: (kind: string) => Node | null };
+/** How the map looks. Google has all four; the free street map has gold and day. */
+export type MapView = "gold" | "day" | "satellite" | "terrain";
 export type PlacesState = "loading" | "ready" | "failed";
 
 export type MapEvents = {
@@ -28,7 +30,7 @@ export type MapEvents = {
 };
 
 export type MapStart = { centre: LngLat; zoom: number } | { box: Box; padding: MapPadding; maxZoom: number };
-export type MapOptions = { container: HTMLElement; start: MapStart; panBox: Box; minZoom: number; maxZoom: number; label: string; events: MapEvents; signal: AbortSignal };
+export type MapOptions = { container: HTMLElement; start: MapStart; panBox: Box; minZoom: number; maxZoom: number; label: string; events: MapEvents; signal: AbortSignal; /** For a map inside a scrolling page: one finger scrolls the page, two move the map. */ cooperative?: boolean };
 export type MarkerOptions = { anchor: "center" | "bottom"; offset?: [number, number]; z?: number };
 export type Halo = { at: LngLat; r: number; colour: string };
 
@@ -45,8 +47,9 @@ export type MapEngine = {
   /** Returns a function that takes the marker off. */
   addMarker: (element: HTMLElement, at: LngLat, options: MarkerOptions) => () => void;
   setHalos: (halos: Halo[]) => void;
-  /** Photos from above with street names, or back to the drawn map (Google only). */
-  setSatellite?: (on: boolean) => void;
+  /** The looks this map has, the first one shown at the start. */
+  views: MapView[];
+  setView: (view: MapView) => void;
   /** Shows these kinds of place (none: an empty list), in the view or around one spot. */
   showPlaces: (groups: PlaceGroup[], near: Near | null) => void;
   /** Rating, hours, phone and website of one place (Google only: a paid request after the free ones, so only when tapped). */

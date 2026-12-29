@@ -1,6 +1,6 @@
 import type { FilterSpecification, GeoJSONSource, Map as MapLibreMap } from "maplibre-gl";
-import { loadStreetMap } from "@/frontend/components/explore/map-style";
-import type { FoundPlace, MapEngine, MapOptions, Near, PlaceGroup } from "@/frontend/components/explore/map-engine";
+import { loadDayStyle, loadStreetMap } from "@/frontend/components/explore/map-style";
+import type { FoundPlace, MapEngine, MapOptions, MapView, Near, PlaceGroup } from "@/frontend/components/explore/map-engine";
 import { distanceKm } from "@/algorithms/location";
 
 const toFound = (props: Record<string, unknown>, at: number[], groups: PlaceGroup[]): FoundPlace => ({
@@ -15,7 +15,7 @@ const toFound = (props: Record<string, unknown>, at: number[], groups: PlaceGrou
  * in OCHWORLD's charcoal (Phase 19). No key, cookies or bill. Places come from
  * the map's own tiles (OpenStreetMap, "poi" from zoom 11).
  */
-export async function startStreetMap({ container, start, panBox, minZoom, maxZoom, label, events, signal }: MapOptions): Promise<MapEngine> {
+export async function startStreetMap({ container, start, panBox, minZoom, maxZoom, label, events, signal, cooperative = false }: MapOptions): Promise<MapEngine> {
   const { ml, style } = await loadStreetMap();
   signal.throwIfAborted();
   const map: MapLibreMap = new ml.Map({
@@ -28,6 +28,7 @@ export async function startStreetMap({ container, start, panBox, minZoom, maxZoo
     renderWorldCopies: false,
     dragRotate: false,
     pitchWithRotate: false,
+    cooperativeGestures: cooperative,
     attributionControl: { compact: true },
   });
   let removed = false;
@@ -116,6 +117,26 @@ export async function startStreetMap({ container, start, panBox, minZoom, maxZoo
     events.onTap(hasPlaces && map.queryRenderedFeatures(e.point, { layers: ["place-dots"] }).length > 0);
   });
 
+  // Changing the look swaps the street layers and keeps ours (halos and places) as they are.
+  const own = ["area-halo", "place-park-area", "place-dots", "place-names"];
+  let view: MapView = "gold";
+  const setView = async (next: MapView) => {
+    view = next;
+    try {
+      const base = next === "day" ? await loadDayStyle() : style;
+      if (removed || view !== next) return;
+      map.setStyle(base, {
+        transformStyle: (before, after) => ({
+          ...after,
+          sources: { ...after.sources, ...(before?.sources.areas ? { areas: before.sources.areas } : {}) },
+          layers: [...after.layers, ...(before?.layers.filter((l) => own.includes(l.id)) ?? [])],
+        }),
+      });
+    } catch (why) {
+      console.warn("The day map couldn't load.", why);
+    }
+  };
+
   const listPlaces = () => {
     let list: FoundPlace[] = [];
     for (const f of map.queryRenderedFeatures({ layers: ["place-dots"] })) {
@@ -179,6 +200,8 @@ export async function startStreetMap({ container, start, panBox, minZoom, maxZoo
         map.triggerRepaint();
       }
     },
+    views: ["gold", "day"],
+    setView: (next) => void setView(next),
     onMoveEnd: (handler) => {
       map.on("moveend", handler);
       return () => void map.off("moveend", handler);

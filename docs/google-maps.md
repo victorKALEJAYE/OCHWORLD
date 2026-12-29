@@ -8,8 +8,8 @@ One key, visible to visitors, so it is limited to our websites and to the servic
 
 Prices:
 
-- Opening the Explore map, or a booking's map (only when asked for): 10,000 free a month, then $7 per 1,000.
-- Satellite view: no extra charge; switching the view of an open map isn't another map load.
+- Opening the Explore map, the ride chooser while booking, or a booking's page once its map is in sight (they show straight away since 29 Dec 2026): 10,000 free a month, then $7 per 1,000. Opening the ride chooser again is another map load.
+- Gold, Day, Satellite and Terrain views: no extra charge; switching the view of an open map isn't another map load.
 - Looking for places (each kind switched on, in view or around a home, and "Search this area"): 5,000 free a month, then $32 per 1,000. At most three kinds at once; changing the distance around a home isn't a new search.
 - One tapped place's rating, hours, phone and website: 1,000 free a month, then $20 per 1,000. Asked once per place per visit, only while its panel is open.
 - The road, distance and time on the booking map: 10,000 free a month, then $5 per 1,000. One request per pickup spot set. Until the Routes API is switched on the map works without the road line.

@@ -85,7 +85,7 @@ export function InspectionWizard({ property, types, initialMode = "physical", tr
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [message, setMessage] = useState<string>();
   // The map loads only once the customer asks for it (Google may set its own cookies).
-  const [mapShown, setMapShown] = useState(false);
+  const [mapShown, setMapShown] = useState(true); // straight away (owner, 29 Dec 2026)
   const [refreshKey, setRefreshKey] = useState(0);
   // One key per attempt: a double click or resend returns the same booking.
   const [idempotencyKey, setIdempotencyKey] = useState(newKey);
@@ -836,7 +836,8 @@ function RideRoute({
               {open ? "Hide map" : own ? "See the home and your route" : "Set your pickup on the map"}
             </button>
             <p className="text-xs text-muted-foreground">
-              {open ? mapNote : google ? "The map comes from Google, which may set its own cookies. A spot you set is sent to Google to draw the road." : "The map is OpenStreetMap's."}
+              {open && `${mapNote} `}
+              {google ? "The map comes from Google, which may set its own cookies. A spot you set is sent to Google to draw the road." : "The map is OpenStreetMap's."}
             </p>
           </div>
         )}

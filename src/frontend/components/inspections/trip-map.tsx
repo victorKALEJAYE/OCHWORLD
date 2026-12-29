@@ -2,10 +2,11 @@
 
 import "maplibre-gl/dist/maplibre-gl.css";
 import { useEffect, useRef, useState } from "react";
-import { Loader2, LocateFixed, MapPin, Minus, Plus } from "lucide-react";
+import { Layers, Loader2, LocateFixed, MapPin, Minus, Plus } from "lucide-react";
 import { distanceKm } from "@/algorithms/location";
 import { startGoogleMap } from "@/frontend/components/explore/google-engine";
-import type { MapEngine } from "@/frontend/components/explore/map-engine";
+import type { MapEngine, MapView } from "@/frontend/components/explore/map-engine";
+import { MapViewPanel } from "@/frontend/components/explore/map-views";
 import { startStreetMap } from "@/frontend/components/explore/street-engine";
 import { LOCATION_MESSAGES } from "@/frontend/components/location/find-my-area";
 import { Button } from "@/frontend/components/ui/button";
@@ -48,7 +49,8 @@ function flag(text: string, tone: string): HTMLElement {
 /**
  * The booking map (owner's brief, phase 2, 29 Dec 2026): the home (or homes),
  * where the customer is picked up, and on Google the road between them with its
- * distance and time. No live driver tracking. It loads only when asked for.
+ * distance and time. No live driver tracking. It shows straight away (owner, 29
+ * Dec 2026).
  * The browser's position is read only on "Use my location", and only moves the
  * map: nothing is chosen until the customer presses the button to set it.
  */
@@ -57,11 +59,13 @@ export function TripMap({ googleKey, homes, start, areaCentre, startLabel, onSta
   const [engine, setEngine] = useState<MapEngine | null>(null);
   const [route, setRoute] = useState<DrivingRoute | "loading" | null>(null);
   const [choosing, setChoosing] = useState(Boolean(onStart) && !start);
+  const [view, setView] = useState<MapView>("gold");
+  const [viewsOpen, setViewsOpen] = useState(false);
   const [finding, setFinding] = useState(false);
   const [message, setMessage] = useState<string>();
   const container = useRef<HTMLDivElement>(null);
   const home = homes[0];
-  const view = [...homes.map((h) => h.at), ...(start ? [start] : [])];
+  const spots = [...homes.map((h) => h.at), ...(start ? [start] : [])];
   // Effects follow what is on the map, not new arrays with the same content.
   const homesKey = JSON.stringify(homes);
   const startKey = start?.join(",");
@@ -75,19 +79,21 @@ export function TripMap({ googleKey, homes, start, areaCentre, startLabel, onSta
       console.warn(`Booking map: ${use} map unavailable.`, why);
       stop.abort();
       setEngine(null);
+      setView("gold");
       setUse(next);
     };
     const timer = window.setTimeout(() => fail("timed out"), LOAD_TIMEOUT_MS);
     const nothing = () => {};
     const options = {
       container: container.current,
-      start: { box: boxOfPoints(view), padding: 48, maxZoom: 14.5 },
+      start: { box: boxOfPoints(spots), padding: 48, maxZoom: 14.5 },
       panBox: [PIN_BOUNDS.west - 0.5, PIN_BOUNDS.south - 0.5, PIN_BOUNDS.east + 0.5, PIN_BOUNDS.north + 0.5] as [number, number, number, number],
       minZoom: 8,
       maxZoom: 17.5,
       label: "Map of your trip. Drag to move, pinch to zoom.",
       events: { onFail: fail, onZoom: nothing, onTap: nothing, onPlace: nothing, onPlaces: nothing, onPlacesStale: nothing },
       signal: stop.signal,
+      cooperative: !onStart, // on the booking's own page, where a finger should scroll past it
     };
     (use === "google" ? startGoogleMap(googleKey!, options) : startStreetMap(options))
       .then((ready) => {
@@ -110,7 +116,7 @@ export function TripMap({ googleKey, homes, start, areaCentre, startLabel, onSta
       engine.addMarker(flag(homes.length > 1 ? `${i + 1}. ${h.title}` : h.title, "bg-primary text-primary-foreground"), [h.at[1], h.at[0]], { anchor: "bottom", z: 2 })
     );
     if (start) off.push(engine.addMarker(flag(startLabel, "bg-white text-black"), [start[1], start[0]], { anchor: "bottom", z: 3 }));
-    if (start || !onStart) engine.fit(boxOfPoints(view), { padding: 48, maxZoom: 14.5 });
+    if (start || !onStart) engine.fit(boxOfPoints(spots), { padding: 48, maxZoom: 14.5 });
     return () => off.forEach((remove) => remove());
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [engine, homesKey, startKey, startLabel]);
@@ -120,7 +126,7 @@ export function TripMap({ googleKey, homes, start, areaCentre, startLabel, onSta
   useEffect(() => {
     if (!engine || !onStart || start || !home) return;
     const [lat, lng] = areaCentre ?? home.at;
-    engine.fly({ centre: [lng, lat], zoom: areaCentre ? 14 : 11 });
+    engine.fly({ centre: [lng, lat], zoom: areaCentre ? 14 : 11, ...(areaCentre ? {} : { offset: [0, -60] as [number, number] }) }); // the home above the pin, not under it
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [engine, areaKey, startKey]);
 
@@ -187,7 +193,7 @@ export function TripMap({ googleKey, homes, start, areaCentre, startLabel, onSta
   const what = startLabel.toLowerCase();
   return (
     <div>
-      <div className="relative h-72 bg-[#14120f]">
+      <div className="relative isolate h-72 bg-[#14120f]">
         {/* A new element per map: each library takes over the one it is given (MapLibre also sets its position, so size it, don't pin it). */}
         <div key={use} ref={container} className="size-full" />
         {!engine && (
@@ -195,8 +201,33 @@ export function TripMap({ googleKey, homes, start, areaCentre, startLabel, onSta
             Loading the map…
           </p>
         )}
+        {engine && (
+          <button
+            type="button"
+            data-map-views
+            aria-expanded={viewsOpen}
+            aria-label="Change the map view"
+            title="Map view"
+            onClick={() => setViewsOpen(!viewsOpen)}
+            className="absolute right-3 top-3 z-10 grid size-11 place-items-center rounded-full border border-white/10 bg-black/80 text-white shadow-lg"
+          >
+            <Layers className="size-4" aria-hidden="true" />
+          </button>
+        )}
+        {engine && viewsOpen && (
+          <MapViewPanel
+            className="absolute right-3 top-16 z-10"
+            views={engine.views}
+            value={view}
+            onChange={(next) => {
+              engine.setView(next);
+              setView(next);
+            }}
+            onClose={() => setViewsOpen(false)}
+          />
+        )}
         {engine && choosing && (
-          <MapPin className="pointer-events-none absolute left-1/2 top-1/2 size-9 -translate-x-1/2 -translate-y-full fill-white text-black drop-shadow-lg" aria-hidden="true" />
+          <MapPin className="pointer-events-none absolute left-1/2 top-1/2 size-9 -translate-x-1/2 -translate-y-full fill-white text-black drop-shadow-lg z-[5]" aria-hidden="true" />
         )}
       </div>
       <div className="space-y-2.5 bg-background p-3">
