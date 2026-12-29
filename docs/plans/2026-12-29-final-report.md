@@ -10,7 +10,7 @@
 | 2. Booking map | Map shows straight away when choosing a ride; pickup set on the map; exact spot only for the customer and assistant of a confirmed physical booking | Live. The road line needs Google's Routes API switched on |
 | 3. Sign-in | Each account type lands in the right place | Live |
 | 4. Dashboard | Dark band with gold, deeper page, white cards with clear edges, on every page | Live |
-| 5. Testing | This report, and a fix for pages that didn't update after an action | Fix waits for the owner's push |
+| 5. Testing | This report, and a fix for pages that didn't update after an action | Live |
 
 ## Where the data comes from
 
@@ -44,9 +44,10 @@ On a pretend copy of Supabase with made-up people and homes, unless it says live
 
 After an action, a page sometimes kept its old state: a cancelled booking still said "Confirmed" until it was reloaded (the booking had been cancelled). It happened in 3 to 8 of 12 tries. The cause is a React fault inside Next.js 15.5, fixed in Next.js 16.3 (vercel/next.js issue 86055). `layout/refresh-nudge.tsx` works round it: 48 of 48 refreshes and 8 of 8 cancellations then showed at once.
 
+Next.js was also updated from 15.5.29 to 15.5.31, which fixes security problems (some rated high). Every check above that uses the app was run again on it, with the same results.
+
 ## Not finished, or not tested
 
-- Next.js 15.5.31 fixes security problems (some rated high); the site is on 15.5.29. Needs the owner's yes, as it changes an installed package.
 - Not tested: signing in with a real Google account, real emails, online payment (Paystack isn't set up), the road line on Google's map, and signed-in pages on the live site.
 - 0 of 11 live homes have a map pin, so no prices show on the live Explore map yet.
 - When last tested (28 Dec 2026) the live Google key also worked from other websites.
@@ -54,5 +55,6 @@ After an action, a page sometimes kept its old state: a cancelled booking still 
 ## Better left for later
 
 - Next.js 16.3 or later: a major upgrade; do it on its own after launch, then remove `refresh-nudge.tsx`.
+- `npm audit` still lists zod below 4.6.6 (oversized lists can use up memory) and the postcss inside Next.js. Both need breaking upgrades, so plan them with Next.js 16.
 - Redis: still not needed at these speeds.
 - Live driver tracking: needs a driver app, and was left out on purpose.
