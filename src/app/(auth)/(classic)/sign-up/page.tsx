@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { getSocialProviders } from "@/backend/auth/providers";
 import { SignUpForm } from "@/frontend/components/auth/sign-up-form";
-import { safeNextPath } from "@/shared/validation/auth";
+import { requestedPath } from "@/shared/auth/landing";
 
 export const metadata: Metadata = { title: "Create account" };
 
@@ -20,7 +20,7 @@ export default async function SignUpPage({ searchParams }: Props) {
       providers={providers}
       defaultAccountType={isProfessional ? "agent" : "seeker"}
       defaultOrganizationType={type === "landlord" ? "landlord" : "agency"}
-      next={next ? safeNextPath(next) : undefined}
+      next={requestedPath(next)}
     />
   );
 }

@@ -1,6 +1,8 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { getAccount } from "@/backend/auth/account";
+import { getLandingPath } from "@/backend/auth/landing";
 import { createClient } from "@/backend/db/server";
 import { onboardingSchema } from "@/shared/validation/onboarding";
 
@@ -28,6 +30,8 @@ export async function completeOnboarding(_prev: OnboardingState, formData: FormD
     return { status: "error", message: "Please check the highlighted fields.", fieldErrors };
   }
 
+  const nextField = formData.get("next");
+  const next = typeof nextField === "string" ? nextField : undefined;
   const supabase = await createClient();
   const values = parsed.data;
   const { data: organizationId, error } = await supabase.rpc(
@@ -43,7 +47,7 @@ export async function completeOnboarding(_prev: OnboardingState, formData: FormD
 
   if (error) {
     // 23505: the user already owns an organization (e.g. a double submit after success).
-    if (error.code === "23505") redirect("/dashboard");
+    if (error.code === "23505") redirect(await landing(next));
     if (error.code === "42501") redirect("/sign-in?next=/onboarding");
     console.error("completeOnboarding failed", error);
     return { status: "error", message: "We couldn't finish setting up your account. Please try again." };
@@ -51,5 +55,11 @@ export async function completeOnboarding(_prev: OnboardingState, formData: FormD
 
   // Landlords, agencies and developers continue with their profile and verification.
   if (typeof organizationId === "string" && organizationId) redirect(`/dashboard/setup?org=${organizationId}`);
-  redirect("/dashboard");
+  redirect(await landing(next));
+}
+
+/** Customers go to the page they came for, or the homepage. */
+async function landing(next?: string): Promise<string> {
+  const account = await getAccount();
+  return account ? getLandingPath(account, next) : "/sign-in";
 }

@@ -33,9 +33,12 @@ const nameLabel: Record<Exclude<OnboardingAccountType, "seeker">, string> = {
 export function OnboardingForm({
   defaultType = "seeker",
   defaultName,
+  next,
 }: {
   defaultType?: OnboardingAccountType;
   defaultName?: string;
+  /** The page to go back to afterwards, e.g. a booking just made. */
+  next?: string;
 }) {
   const [type, setType] = useState<OnboardingAccountType>(defaultType);
   const [state, formAction, pending] = useActionState<OnboardingState, FormData>(completeOnboarding, {
@@ -52,6 +55,7 @@ export function OnboardingForm({
       </CardHeader>
       <CardContent>
         <form action={formAction} className="space-y-6">
+          {next && <input type="hidden" name="next" value={next} />}
           {state.status === "error" && <FormAlert state={{ type: "error", message: state.message }} />}
 
           <fieldset className="grid gap-3">

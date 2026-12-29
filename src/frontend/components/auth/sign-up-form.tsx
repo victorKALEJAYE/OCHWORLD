@@ -20,6 +20,7 @@ import { PasswordStrength } from "@/frontend/components/auth/password-strength";
 import { CheckEmailCard } from "@/frontend/components/auth/check-email-card";
 import { createClient, getSiteUrl } from "@/frontend/client/supabase";
 import { friendlyAuthError } from "@/shared/auth/errors";
+import { withNext } from "@/shared/auth/landing";
 import type { SocialProvider } from "@/shared/auth/providers";
 import { signUpSchema, type SignUpValues } from "@/shared/validation/auth";
 
@@ -106,7 +107,7 @@ export function SignUpForm({
       <CardContent className="space-y-6">
         <OAuthButtons providers={providers} dividerLabel="or sign up with email" next={onboardingPath} disabled={isSubmitting} onError={(message) => setAlert({ type: "error", message })} />
 
-        <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-5">
+        <form method="post" onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-5">
           <FormAlert state={alert} />
 
           <Controller
@@ -215,7 +216,7 @@ export function SignUpForm({
       <CardFooter>
         <p className="text-sm text-muted-foreground">
           Already have an account?{" "}
-          <Link href="/sign-in" className="link">
+          <Link href={withNext("/sign-in", next)} className="link">
             Sign in
           </Link>
         </p>

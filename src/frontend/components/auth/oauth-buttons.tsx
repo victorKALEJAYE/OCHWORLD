@@ -6,6 +6,7 @@ import { Button } from "@/frontend/components/ui/button";
 import { GoogleIcon } from "@/frontend/components/icons";
 import { createClient, getSiteUrl } from "@/frontend/client/supabase";
 import { friendlyAuthError } from "@/shared/auth/errors";
+import { withNext } from "@/shared/auth/landing";
 import type { SocialProvider } from "@/shared/auth/providers";
 import { cn } from "@/shared/utils";
 import Link from "next/link";
@@ -26,7 +27,7 @@ type OAuthButtonsProps = {
 };
 
 /** The Google button with the "or use email" divider under them. */
-export function OAuthButtons({ providers, next = "/dashboard", disabled, onError, long = false, dividerLabel }: OAuthButtonsProps) {
+export function OAuthButtons({ providers, next, disabled, onError, long = false, dividerLabel }: OAuthButtonsProps) {
   const [pending, setPending] = React.useState<SocialProvider | null>(null);
 
   async function signInWith(provider: SocialProvider) {
@@ -35,7 +36,7 @@ export function OAuthButtons({ providers, next = "/dashboard", disabled, onError
       const supabase = createClient();
       const { error } = await supabase.auth.signInWithOAuth({
         provider,
-        options: { redirectTo: `${getSiteUrl()}/auth/callback?next=${encodeURIComponent(next)}` },
+        options: { redirectTo: `${getSiteUrl()}${withNext("/auth/callback", next)}` },
       });
       if (error) throw error;
       // On success the browser leaves for Google, so keep the spinner.

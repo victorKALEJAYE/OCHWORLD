@@ -1,7 +1,6 @@
 "use client";
 
 import * as React from "react";
-import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2 } from "lucide-react";
@@ -14,10 +13,10 @@ import { PasswordInput } from "@/frontend/components/auth/password-input";
 import { PasswordStrength } from "@/frontend/components/auth/password-strength";
 import { createClient } from "@/frontend/client/supabase";
 import { friendlyAuthError } from "@/shared/auth/errors";
+import { CONTINUE_PATH } from "@/shared/auth/landing";
 import { updatePasswordSchema, type UpdatePasswordValues } from "@/shared/validation/auth";
 
 export function UpdatePasswordForm() {
-  const router = useRouter();
   const [alert, setAlert] = React.useState<AlertState>(null);
 
   const {
@@ -36,11 +35,8 @@ export function UpdatePasswordForm() {
       const supabase = createClient();
       const { error } = await supabase.auth.updateUser({ password });
       if (error) throw error;
-      setAlert({ type: "success", message: "Password updated. Taking you to your dashboard…" });
-      setTimeout(() => {
-        router.replace("/dashboard");
-        router.refresh();
-      }, 1200);
+      setAlert({ type: "success", message: "Password updated. Taking you back to OCHWORLD…" });
+      setTimeout(() => window.location.replace(CONTINUE_PATH), 1200);
     } catch (err) {
       setAlert({ type: "error", message: friendlyAuthError(err) });
     }
@@ -53,7 +49,7 @@ export function UpdatePasswordForm() {
         <CardDescription>Choose a strong password you haven&apos;t used before.</CardDescription>
       </CardHeader>
       <CardContent>
-        <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-5">
+        <form method="post" onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-5">
           <FormAlert state={alert} />
           <FormField id="password" label="New password" error={errors.password?.message}>
             <PasswordInput

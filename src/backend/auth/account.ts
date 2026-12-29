@@ -1,7 +1,10 @@
 import { cache } from "react";
+import { headers } from "next/headers";
 import { redirect, unstable_rethrow } from "next/navigation";
 import type { Database, Enums } from "@/shared/database.types";
 import { createClient } from "@/backend/db/server";
+import { withNext } from "@/shared/auth/landing";
+import { PATH_HEADER } from "@/shared/auth/path-header";
 
 export type OrgRole = Enums<"org_role">;
 export type Membership = Database["public"]["Functions"]["my_organizations"]["Returns"][number];
@@ -68,10 +71,11 @@ export async function requireAccount(returnTo: string): Promise<Account> {
   return account;
 }
 
-/** Like requireAccount, and sends users who haven't finished sign-up to onboarding. */
+/** Like requireAccount, and sends users who haven't finished sign-up to onboarding, then back to the page they opened (e.g. a new booking). */
 export async function requireOnboardedAccount(returnTo: string): Promise<Account> {
   const account = await requireAccount(returnTo);
-  if (!account.onboarded) redirect("/onboarding");
+  // The layout runs for every dashboard page, so prefer the address the middleware saw.
+  if (!account.onboarded) redirect(withNext("/onboarding", (await headers()).get(PATH_HEADER) ?? returnTo));
   return account;
 }
 

@@ -90,7 +90,7 @@ export function MobileNav({
           </div>
         ) : (
           <Link
-            href="/sign-in?next=%2Fdashboard"
+            href="/sign-in?next=%2Fdashboard%23favourites"
             className="mb-3 flex items-center gap-3 rounded-lg border-b px-2 pb-3 pt-2 text-[0.95rem] font-semibold"
           >
             <span className="grid size-9 place-items-center rounded-lg bg-muted text-primary-ink">

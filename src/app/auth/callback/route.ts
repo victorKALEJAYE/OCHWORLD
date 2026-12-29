@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/backend/db/server";
-import { safeNextPath } from "@/shared/validation/auth";
+import { CONTINUE_PATH, withNext } from "@/shared/auth/landing";
 
 /**
  * Google, email-confirmation and password-reset links all land here.
@@ -9,10 +9,11 @@ import { safeNextPath } from "@/shared/validation/auth";
 export async function GET(request: NextRequest) {
   const { searchParams, origin } = request.nextUrl;
   const code = searchParams.get("code");
-  const next = safeNextPath(searchParams.get("next"));
+  const next = searchParams.get("next");
 
   if (searchParams.get("error")) {
-    return NextResponse.redirect(`${origin}/sign-in?error=auth`);
+    const reason = searchParams.get("error_code") === "otp_expired" ? "expired" : "auth";
+    return NextResponse.redirect(`${origin}${withNext(`/sign-in?error=${reason}`, next)}`);
   }
 
   if (code) {
@@ -23,9 +24,9 @@ export async function GET(request: NextRequest) {
       const forwardedHost = request.headers.get("x-forwarded-host");
       const isLocal = process.env.NODE_ENV === "development";
       const base = !isLocal && forwardedHost ? `https://${forwardedHost}` : origin;
-      return NextResponse.redirect(`${base}${next}`);
+      return NextResponse.redirect(`${base}${withNext(CONTINUE_PATH, next)}`);
     }
   }
 
-  return NextResponse.redirect(`${origin}/sign-in?error=auth`);
+  return NextResponse.redirect(`${origin}${withNext("/sign-in?error=auth", next)}`);
 }

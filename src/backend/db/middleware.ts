@@ -1,5 +1,7 @@
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { CONTINUE_PATH, withNext } from "@/shared/auth/landing";
+import { PATH_HEADER } from "@/shared/auth/path-header";
 
 const AUTH_PAGES = ["/sign-in", "/sign-up", "/forgot-password"];
 const PROTECTED_PREFIXES = ["/dashboard", "/update-password", "/onboarding"];
@@ -12,7 +14,16 @@ const isProtected = (pathname: string) => PROTECTED_PREFIXES.some((p) => pathnam
  * protected by RLS in the database.
  */
 export async function updateSession(request: NextRequest) {
-  let response = NextResponse.next({ request });
+  // Layouts can't see the address, so tell them: a visitor sent to onboarding comes back to this page.
+  const query = new URLSearchParams(request.nextUrl.search);
+  query.delete("_rsc"); // Next.js adds this to in-page navigation.
+  const here = request.nextUrl.pathname + (query.size ? `?${query}` : "");
+  const proceed = () => {
+    const headers = new Headers(request.headers);
+    headers.set(PATH_HEADER, here);
+    return NextResponse.next({ request: { headers } });
+  };
+  let response = proceed();
 
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -31,7 +42,7 @@ export async function updateSession(request: NextRequest) {
       },
       setAll(cookiesToSet: { name: string; value: string; options: CookieOptions }[]) {
         cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
-        response = NextResponse.next({ request });
+        response = proceed();
         cookiesToSet.forEach(({ name, value, options }) => response.cookies.set(name, value, options));
       },
     },
@@ -44,18 +55,20 @@ export async function updateSession(request: NextRequest) {
 
   const { pathname } = request.nextUrl;
 
+  // A redirect must carry any refreshed session cookies, or the browser keeps
+  // the old ones and the person is signed out later.
+  const redirectTo = (path: string) => {
+    const redirect = NextResponse.redirect(new URL(path, request.nextUrl));
+    response.cookies.getAll().forEach((cookie) => redirect.cookies.set(cookie));
+    return redirect;
+  };
+
   if (!user && isProtected(pathname)) {
-    const signIn = request.nextUrl.clone();
-    signIn.pathname = "/sign-in";
-    signIn.searchParams.set("next", pathname);
-    return NextResponse.redirect(signIn);
+    return redirectTo(withNext("/sign-in", here));
   }
 
   if (user && AUTH_PAGES.includes(pathname)) {
-    const dashboard = request.nextUrl.clone();
-    dashboard.pathname = "/dashboard";
-    dashboard.search = "";
-    return NextResponse.redirect(dashboard);
+    return redirectTo(withNext(CONTINUE_PATH, request.nextUrl.searchParams.get("next")));
   }
 
   return response;
