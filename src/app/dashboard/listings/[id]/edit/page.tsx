@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, ExternalLink } from "lucide-react";
+import { ExternalLink } from "lucide-react";
 import { FormAlert } from "@/frontend/components/auth/form-alert";
 import { DashboardPageHeader } from "@/frontend/components/dashboard/page-header";
 import { ListingForm } from "@/frontend/components/listings/listing-form";
@@ -52,11 +52,8 @@ export default async function EditListingPage({ params, searchParams }: Props) {
 
   return (
     <div className="mx-auto max-w-3xl space-y-8">
-      <Link href={`/dashboard/listings?org=${listing.organizationId}`} className="link inline-flex items-center gap-1 text-sm">
-        <ArrowLeft className="size-4" aria-hidden="true" /> All listings
-      </Link>
-
       <DashboardPageHeader
+        back={{ href: `/dashboard/listings?org=${listing.organizationId}`, label: "All listings" }}
         eyebrow={membership?.name ?? "Platform admin"}
         title={listing.title}
         action={

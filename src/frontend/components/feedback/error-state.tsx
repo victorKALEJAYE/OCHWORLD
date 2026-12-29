@@ -17,7 +17,7 @@ export function ErrorState({
   className,
 }: ErrorStateProps) {
   return (
-    <div role="alert" className={cn("flex flex-col items-center rounded-lg border px-6 py-12 text-center", className)}>
+    <div role="alert" className={cn("flex flex-col items-center rounded-lg border px-6 py-12 text-center [.dashboard_&]:bg-background", className)}>
       <span className="grid size-12 place-items-center rounded-full bg-destructive/10 text-destructive">
         <AlertTriangle className="size-5" aria-hidden="true" />
       </span>

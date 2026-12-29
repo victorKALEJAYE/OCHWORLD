@@ -105,6 +105,29 @@
     @apply inline-flex w-fit items-center gap-1 rounded-full bg-black px-3 py-0.5 text-xs font-semibold text-brand-gold;
   }
 
+  /*
+   * Dashboard pages (owner, 28 Dec 2026: "overly white"). Same tokens, more
+   * separation: a deeper cream page, white cards and edges you can see.
+   */
+  .dashboard {
+    --background: 0 0% 100%;
+    --surface: 40 28% 87%;
+    --muted: 40 25% 92%;
+    --muted-foreground: 32 12% 32%;
+    --border: 38 20% 78%;
+    --input: 38 16% 62%;
+  }
+
+  /*
+   * The dark title band under the dashboard tabs, always with `.dark`. The
+   * border-image paints it to both edges of the screen (it never causes
+   * sideways scrolling) with a gold line along the bottom.
+   */
+  .dashboard-band {
+    @apply text-foreground;
+    border-image: linear-gradient(hsl(var(--background)) calc(100% - 3px), hsl(var(--primary)) 0) fill 0 / 0 / 0 100vmax;
+  }
+
   /* White rounded card used across the redesigned pages. */
   .panel {
     @apply rounded-2xl border bg-card text-card-foreground shadow-card;

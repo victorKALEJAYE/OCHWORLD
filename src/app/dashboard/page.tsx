@@ -8,6 +8,7 @@ import {
   SavedHomesPanel,
   SentEnquiriesPanel,
 } from "@/frontend/components/dashboard/dashboard-sections";
+import { DashboardPageHeader } from "@/frontend/components/dashboard/page-header";
 import { ErrorState } from "@/frontend/components/feedback/error-state";
 import { Badge } from "@/frontend/components/ui/badge";
 import { Button } from "@/frontend/components/ui/button";
@@ -68,18 +69,18 @@ export default async function DashboardPage() {
 
   return (
     <>
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="eyebrow">Dashboard</p>
-          <h1 className="mt-2 text-3xl font-bold">Hello, {firstName}</h1>
-          <p className="mt-1 text-sm text-muted-foreground">Signed in as {account.email}</p>
-        </div>
-        {account.isPlatformAdmin && (
-          <Badge variant="solid" className="px-3 py-1 text-sm">
-            <ShieldCheck /> Platform admin
-          </Badge>
-        )}
-      </div>
+      <DashboardPageHeader
+        eyebrow="Dashboard"
+        title={`Hello, ${firstName}`}
+        description={`Signed in as ${account.email}`}
+        action={
+          account.isPlatformAdmin && (
+            <Badge variant="outline" className="border-primary px-3 py-1 text-sm text-primary">
+              <ShieldCheck /> Platform admin
+            </Badge>
+          )
+        }
+      />
 
       {unfinished.map((o) => (
         <SetupReminder key={o.organizationId} org={o} />

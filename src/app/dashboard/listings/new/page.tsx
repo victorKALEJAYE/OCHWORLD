@@ -1,6 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
 import { DashboardPageHeader } from "@/frontend/components/dashboard/page-header";
 import { ListingForm } from "@/frontend/components/listings/listing-form";
 import { requireOnboardedAccount } from "@/backend/auth/account";
@@ -21,10 +19,8 @@ export default async function NewListingPage({ searchParams }: Props) {
 
   return (
     <div className="mx-auto max-w-3xl space-y-8">
-      <Link href={`/dashboard/listings?org=${membership.id}`} className="link inline-flex items-center gap-1 text-sm">
-        <ArrowLeft className="size-4" aria-hidden="true" /> All listings
-      </Link>
       <DashboardPageHeader
+        back={{ href: `/dashboard/listings?org=${membership.id}`, label: "All listings" }}
         eyebrow={membership.name}
         title={isLandlord ? "Add a property" : "Add a listing"}
         description={

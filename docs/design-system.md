@@ -104,6 +104,7 @@ and `success`.
 | Badge | `frontend/components/ui/badge.tsx` | `solid` for listing type, `brand` for Featured |
 | Card | `frontend/components/ui/card.tsx` | `CardTitle` is `h3` by default; pass `as="h1"` for page-level cards |
 | Site header | `frontend/components/layout/site-header.tsx` | Rendered once in the `(site)` and dashboard layouts; guests see Sign in, signed-in users the initials avatar + account menu (`account-menu.tsx`) |
+| Dashboard look | `dashboard/page-header.tsx`, `.dashboard` in `app/globals.css` | Owner, 28 Dec 2026 ("overly white"). Dark tabs and a dark title band (`DashboardPageHeader`, or `DashboardBand`) with a gold line; deeper cream page, white cards, darker edges. All through tokens scoped to `.dashboard`, so cards keep `bg-background`. The band must be the first thing on the page |
 | Property card | `frontend/components/property/property-card.tsx` | Takes a `PropertyCardData` view-model; save button passed in as a slot |
 | Skeletons | `frontend/components/ui/skeleton.tsx`, `property/property-card-skeleton.tsx` | Same footprint as the real card |
 | Empty / error states | `frontend/components/feedback/*` | Always offer a next step; 404 and error pages keep a header |

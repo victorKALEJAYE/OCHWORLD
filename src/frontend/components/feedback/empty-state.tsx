@@ -13,7 +13,7 @@ type EmptyStateProps = {
 /** Shown when a list or search has nothing to display. Always says what to do next. */
 export function EmptyState({ icon: Icon, title, description, action, className }: EmptyStateProps) {
   return (
-    <div className={cn("flex flex-col items-center rounded-lg border border-dashed px-6 py-12 text-center", className)}>
+    <div className={cn("flex flex-col items-center rounded-lg border border-dashed px-6 py-12 text-center [.dashboard_&]:bg-background", className)}>
       <span className="grid size-12 place-items-center rounded-full bg-muted text-foreground">
         <Icon className="size-5" aria-hidden="true" />
       </span>

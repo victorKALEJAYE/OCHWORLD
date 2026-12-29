@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ExternalLink, FileText } from "lucide-react";
+import { DashboardPageHeader } from "@/frontend/components/dashboard/page-header";
 import { DashboardSection } from "@/frontend/components/dashboard/dashboard-sections";
 import { ErrorState } from "@/frontend/components/feedback/error-state";
 import { OnboardingSettingsForm, ReviewDecision } from "@/frontend/components/onboarding/review-forms";
@@ -56,14 +57,11 @@ export default async function VerificationsPage({ searchParams }: Props) {
 
   return (
     <>
-      <div>
-        <p className="eyebrow">Operations</p>
-        <h1 className="mt-2 text-3xl font-bold">Verifications</h1>
-        <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
-          Check each landlord&apos;s ID and proof of ownership, or each property manager&apos;s CAC certificate, against the details they gave.
-          Rejections need a reason: the account sees it and can send new documents.
-        </p>
-      </div>
+      <DashboardPageHeader
+        eyebrow="Operations"
+        title="Verifications"
+        description="Check each landlord's ID and proof of ownership, or each property manager's CAC certificate, against the details they gave. Rejections need a reason: the account sees it and can send new documents."
+      />
 
       <nav aria-label="Filter" className="flex flex-wrap gap-2">
         {TABS.map((t) => (

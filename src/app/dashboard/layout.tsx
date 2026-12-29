@@ -41,16 +41,18 @@ export default async function DashboardLayout({ children }: { children: React.Re
   ];
 
   return (
-    <div className="min-h-dvh bg-surface">
+    <>
       <SiteHeader />
-      {items.length > 1 && (
-        <div className="border-b bg-background">
-          <div className="mx-auto max-w-content px-4 sm:px-6">
-            <DashboardNav items={items} />
+      <div className="dashboard min-h-dvh bg-surface text-foreground">
+        {items.length > 1 && (
+          <div className="dark border-b bg-background text-foreground">
+            <div className="mx-auto max-w-content px-4 sm:px-6">
+              <DashboardNav items={items} />
+            </div>
           </div>
-        </div>
-      )}
-      <main className="mx-auto max-w-content space-y-10 px-4 py-10 sm:px-6">{children}</main>
-    </div>
+        )}
+        <main className="mx-auto max-w-content space-y-10 px-4 py-10 sm:px-6">{children}</main>
+      </div>
+    </>
   );
 }
