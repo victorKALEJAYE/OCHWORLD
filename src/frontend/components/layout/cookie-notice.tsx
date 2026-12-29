@@ -45,7 +45,7 @@ export function CookieNotice() {
       <Cookie className="mt-0.5 size-5 shrink-0 text-brand-gold sm:mt-0" aria-hidden="true" />
       <p className="flex-1 text-sm text-white/85">
         We use cookies to keep you signed in and remember your area and choices. No advertising cookies.{" "}
-        <Link href="/privacy#cookies" className="font-semibold text-brand-gold underline">
+        <Link href="/privacy#section-8" className="font-semibold text-brand-gold underline">
           Cookie Notice
         </Link>
       </p>

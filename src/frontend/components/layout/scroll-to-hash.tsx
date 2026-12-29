@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 
 /**
- * Jumps to the part of the page named in the address (/privacy#cookies). The
+ * Jumps to the part of the page named in the address (/privacy#section-8). The
  * browser looks for it while the loading screen is still up, finds nothing and
  * stays at the top, so we look again once the page is there. If the visitor
  * has already scrolled, we leave them where they are.

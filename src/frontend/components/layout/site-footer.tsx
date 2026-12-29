@@ -22,7 +22,7 @@ const links: { label: string; href: string; external?: boolean }[] = [
   { label: "Terms & Conditions", href: "/terms" },
   { label: "Privacy Notice", href: "/privacy" },
   { label: "List a property", href: "/list-property" },
-  { label: "Cookie Notice", href: "/privacy#cookies" },
+  { label: "Cookie Notice", href: "/privacy#section-8" },
   { label: "Dispute Resolution Policy", href: "/dispute-resolution" },
 ];
 
