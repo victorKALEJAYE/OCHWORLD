@@ -104,11 +104,11 @@ type Layer = "fct" | "all" | "rating" | "landmarks" | "cadastral" | "saved";
 
 const LAYERS: { value: Layer; label: string; icon: typeof Coffee }[] = [
   { value: "fct", label: "The FCT", icon: MapIcon },
+  { value: "saved", label: "Wishlist", icon: Heart }, // second (owner, 29 Dec 2026)
   { value: "all", label: "All Zones", icon: LayoutGrid },
   { value: "rating", label: "District Rating", icon: Star },
   { value: "landmarks", label: "Landmarks", icon: Landmark },
   { value: "cadastral", label: "Cadastrals", icon: Layers },
-  { value: "saved", label: "Wishlist", icon: Heart },
 ];
 
 /**
@@ -934,7 +934,7 @@ export function StreetSnapMap({ areas, landmarks, saved, initialArea, initialTab
             setPlace(undefined);
             mapRef.current?.searchHere?.();
           }}
-          className="absolute left-1/2 top-[calc(6.75rem+env(safe-area-inset-top))] z-20 -translate-x-1/2 rounded-full bg-brand-gold px-4 py-2 text-sm font-bold text-black shadow-lg shadow-black/40 hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+          className="absolute left-1/2 top-[calc(6.25rem+env(safe-area-inset-top))] z-20 -translate-x-1/2 rounded-full bg-brand-gold px-4 py-2 text-sm font-bold text-black shadow-lg shadow-black/40 hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
         >
           Search this area
         </button>
@@ -959,8 +959,8 @@ export function StreetSnapMap({ areas, landmarks, saved, initialArea, initialTab
       )}
 
       {/* Tabs, beside the page's back button: separate floating pills with icons (owner, 26 Dec 2026). */}
-      <div className="absolute left-[4.25rem] right-0 top-[calc(0.75rem+env(safe-area-inset-top))] z-20 overflow-x-auto pr-3 [scrollbar-width:none] sm:left-[4.75rem] sm:pr-4 [&::-webkit-scrollbar]:hidden">
-        <div role="group" aria-label="Map tabs" className={"inline-flex gap-2"}>
+      <div className="absolute left-[4.25rem] right-0 top-[calc(1rem+env(safe-area-inset-top))] z-20 overflow-x-auto pr-3 [scrollbar-width:none] sm:left-[4.75rem] sm:pr-4 [&::-webkit-scrollbar]:hidden">
+        <div role="group" aria-label="Map tabs" className="inline-flex gap-1.5">
           {LAYERS.map((l) => (
             <button
               key={l.value}
@@ -980,11 +980,11 @@ export function StreetSnapMap({ areas, landmarks, saved, initialArea, initialTab
                 e.currentTarget.scrollIntoView({ block: "nearest", inline: "center" });
               }}
               className={cn(
-                "inline-flex h-11 items-center gap-2 whitespace-nowrap rounded-full border px-4 text-sm font-semibold shadow-lg shadow-black/40 backdrop-blur-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white",
+                "inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 text-xs font-semibold shadow-lg shadow-black/40 backdrop-blur-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white",
                 layer === l.value ? "border-brand-gold bg-brand-gold text-black" : "border-white/10 bg-black/80 text-white hover:bg-black"
               )}
             >
-              <l.icon className={cn("size-4 shrink-0", layer !== l.value && "text-white/60")} aria-hidden="true" />
+              <l.icon className={cn("size-3.5 shrink-0", layer !== l.value && "text-white/60")} aria-hidden="true" />
               {l.label}
             </button>
           ))}
@@ -992,7 +992,7 @@ export function StreetSnapMap({ areas, landmarks, saved, initialArea, initialTab
       </div>
 
       {/* What's around: switches, up to three at once (owner's brief, 28 Dec 2026). */}
-      <div className="absolute inset-x-0 top-[calc(4rem+env(safe-area-inset-top))] z-10 overflow-x-auto px-3 [scrollbar-width:none] sm:px-4 [&::-webkit-scrollbar]:hidden">
+      <div className="absolute inset-x-0 top-[calc(3.75rem+env(safe-area-inset-top))] z-10 overflow-x-auto px-3 [scrollbar-width:none] sm:px-4 [&::-webkit-scrollbar]:hidden">
         <div role="group" aria-label="Places on the map" className="inline-flex gap-1.5">
           {KIND_OPTIONS.map((k) => {
             const on = kinds.includes(k.value);
@@ -1003,7 +1003,7 @@ export function StreetSnapMap({ areas, landmarks, saved, initialArea, initialTab
                 aria-pressed={on}
                 onClick={() => toggleKind(k.value)}
                 className={cn(
-                  "inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 text-xs font-semibold shadow-md shadow-black/40 backdrop-blur-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white",
+                  "inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 text-xs font-semibold shadow-md shadow-black/40 backdrop-blur-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white",
                   on ? "border-white bg-white text-black" : "border-white/10 bg-black/70 text-white/85 hover:bg-black"
                 )}
               >
@@ -1018,7 +1018,7 @@ export function StreetSnapMap({ areas, landmarks, saved, initialArea, initialTab
       </div>
 
       {toast && (
-        <p role="status" className={cn("absolute left-1/2 top-[calc(6.75rem+env(safe-area-inset-top))] z-30 w-[min(22rem,calc(100%-1.5rem))] -translate-x-1/2 rounded-2xl px-4 py-2.5 text-center text-sm", panel)}>
+        <p role="status" className={cn("absolute left-1/2 top-[calc(6.25rem+env(safe-area-inset-top))] z-30 w-[min(22rem,calc(100%-1.5rem))] -translate-x-1/2 rounded-2xl px-4 py-2.5 text-center text-sm", panel)}>
           {toast}
         </p>
       )}

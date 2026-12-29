@@ -59,7 +59,7 @@ export default async function ExplorePage({ searchParams }: Props) {
           initialTab={tab === "fct" || tab === "landmarks" ? tab : undefined}
         />
       ) : (
-        <div className="mx-auto max-w-content px-4 pt-24 sm:px-6">
+        <div className="dark mx-auto max-w-content px-4 pt-24 text-foreground sm:px-6">
           <ErrorState />
         </div>
       )}
