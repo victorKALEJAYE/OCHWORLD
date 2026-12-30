@@ -13,9 +13,18 @@ export const RATING_CATEGORIES: { value: RatingCategory; label: string; help: st
   { value: "traffic_flow", label: "Traffic flow", help: "5 means traffic moves freely at rush hour" },
 ];
 
-/** The owner's heading for district ratings on the map, word for word (28 Dec 2026). */
-export const RATING_INTRO =
-  "All districts are rated based on security, road access, traffic flow, flood safety, lifestyle, and electricity supply.";
+/**
+ * The heading for district ratings. The owner's sentence (28 Dec 2026) was "All
+ * districts are rated based on security, road access, traffic flow, flood
+ * safety, lifestyle, and electricity supply." Security and traffic have no
+ * scores since migration 45, so it names only what is scored: put his sentence
+ * back once every category has scores.
+ */
+export const RATING_INTRO = "Districts are rated on electricity supply, road access and flood safety, and on lifestyle where we have enough information.";
+
+/** Where the scores come from. Keep the OpenStreetMap credit. */
+export const RATING_SOURCE =
+  "Scored by OCHWORLD from public information: the electricity regulator, flood reports and © OpenStreetMap. Security, traffic and infrastructure aren't scored yet. Visit before you commit.";
 
 /** Average of the scored categories, to one decimal place; null if none are scored. */
 export function overallScore(scores: Partial<Record<RatingCategory, number>>): number | null {

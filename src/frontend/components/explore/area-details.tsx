@@ -1,6 +1,6 @@
 import { ATTRACTIONS } from "@/shared/content/explore/attractions";
 import { RatingLine } from "@/frontend/components/explore/rating-line";
-import { RATING_INTRO } from "@/shared/explore/constants";
+import { RATING_INTRO, RATING_SOURCE } from "@/shared/explore/constants";
 import type { MapArea } from "@/shared/explore/map";
 
 /**
@@ -21,9 +21,7 @@ export function AreaDetails({ area }: { area: MapArea }) {
         ) : (
           <>
             <RatingLine score={area.score} className="mt-3" />
-            <p className="mt-2 text-xs opacity-60">
-              Rated by the OCHWORLD team from visits and local knowledge, not official statistics. Visit before you commit.
-            </p>
+            <p className="mt-2 text-xs opacity-70">{RATING_SOURCE}</p>
           </>
         )}
       </section>

@@ -1,5 +1,5 @@
 import { Star } from "lucide-react";
-import { RATING_CATEGORIES, overallScore } from "@/shared/explore/constants";
+import { RATING_CATEGORIES, RATING_SOURCE, overallScore } from "@/shared/explore/constants";
 import type { DistrictRatings as Ratings } from "@/backend/explore/queries";
 import { cn } from "@/shared/utils";
 
@@ -19,7 +19,7 @@ export function DistrictRatings({ ratings }: { ratings: Ratings }) {
             Location rating
           </h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            Scored 1 to 5 by the OCHWORLD team{latest ? `, last updated ${updated.format(new Date(latest))}` : ""}.
+            Scored 1 to 5{latest ? `, last updated ${updated.format(new Date(latest))}` : ""}.
           </p>
         </div>
         <p className="flex items-baseline gap-1">
@@ -56,8 +56,7 @@ export function DistrictRatings({ ratings }: { ratings: Ratings }) {
         })}
       </dl>
       <p className="mt-6 flex items-center gap-1.5 text-xs text-muted-foreground">
-        <Star className="size-3.5" aria-hidden="true" /> Ratings are the team&apos;s judgement from visits and local knowledge, not
-        official statistics. Conditions vary street by street; visit before you commit.
+        <Star className="size-3.5" aria-hidden="true" /> {RATING_SOURCE}
       </p>
     </section>
   );

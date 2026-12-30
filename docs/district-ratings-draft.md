@@ -1,58 +1,56 @@
-# District ratings: draft from public sources
+# District ratings from public information
 
-29 Dec 2026. A draft for the owner and team to check. **Nothing here is on the site.** 5 is best, 1 is worst; blank means there wasn't enough evidence to score. The same table, with empty columns for the team, is `district-ratings-draft.csv` (opens in Excel).
+29 Dec 2026. The owner asked us to score the districts ourselves. Migration 45 enters these scores where the team hasn't entered its own; the team can change any of them at `/dashboard/operations/ratings`. 5 is best, 1 is worst, blank means not scored. The same table is in `district-ratings-draft.csv` (opens in Excel).
 
-## How each score was made
+## Rules, the same for every district
 
-- **Electricity:** the hours a day each power line is *promised* in the regulator's July 2025 order for AEDC, averaged over the lines named for the district. 19 or more = 5, 15.5 or more = 4, 11.5 or more = 3, less = 2. Real supply can be lower: AEDC has said lines in Garki, Asokoro, Wuse and Maitama fell short of 20 hours.
-- **Flood safety:** news and official FEMD warnings, 2023 to 2026. Repeated floods with an official warning = 1; repeated floods, an official warning or among the worst hit in August 2026 = 2; reported once = 3. No report leaves it blank: it doesn't prove an area is dry.
-- **Lifestyle:** places to eat, go out, parks and sports within 2 km of the centre, from OpenStreetMap (c) OpenStreetMap contributors. Only the well-mapped centre is scored: the map lists 1 place in all of Kubwa, which is plainly missing data.
-- **Security, roads, infrastructure, traffic:** left to the team. News reports of crime follow what gets reported, not how safe a street is, and a wrong public score could hurt residents and owners. No fair public source was found for the rest.
+- **Electricity:** hours a day *promised* in the regulator's July 2025 order for AEDC, averaged over the power lines named for the district. 19 or more = 5, 15.5 or more = 4, 11.5 or more = 3, less = 2. With only one or two lines listed, 4 at most. Wuse II uses Wuse's lines. Real supply can be lower: AEDC has said lines in Garki, Asokoro, Wuse and Maitama fell short of 20 hours. Gudu and Karsana aren't in the list.
+- **Road access:** kilometres of main and connecting roads within 2 km of the centre (OpenStreetMap). 60 or more = 5, 35 = 4, 20 = 3, less = 2. It doesn't measure potholes or road condition.
+- **Flood safety:** news and official warnings, 2023 to 2026. Floods most years with official warnings = 1; badly flooded, or an official FEMD warning = 2; some flooding, or named as at risk = 3; no report found = 4 (never 5: no report doesn't prove an area is dry).
+- **Lifestyle:** places to eat, go out, parks and sports within 2 km (OpenStreetMap), only where the area is well mapped.
+- **Not scored: security, infrastructure and traffic.** The police don't publish crime by district, crime news follows what gets reported, and the traffic reports found were mostly from 2022. A made-up public score could hurt residents and owners. The site says security and traffic aren't scored yet.
 
-## Before entering scores
+## Scores
 
-The public number is the average of whatever is entered. Entering only flood safety for Lokogoma would show it as 1 out of 5 overall, so fill in all of a district's categories together. The site says ratings come "from visits and local knowledge, not official statistics": change that sentence if these scores are used.
-
-## Draft
-
-| District | Electricity | Flood safety | Lifestyle | Notes |
-| --- | --- | --- | --- | --- |
-| Airport Road | 4 | 3 | - | About 16 hours a day promised, over 1 power line (few lines: please check). Flooding reported July 2023. |
-| Apo | 4 | - | - | About 17.8 hours a day promised, over 11 power lines.  |
-| Asokoro | 5 | - | - | About 19.6 hours a day promised, over 44 power lines.  |
-| Central Business District | 5 | - | 4 | About 20 hours a day promised, over 4 power lines.  |
-| Dawaki | 5 | - | - | About 20 hours a day promised, over 2 power lines (few lines: please check).  |
-| Durumi | 4 | 2 | - | About 16 hours a day promised, over 1 power line (few lines: please check). Among the worst-hit areas, Aug 2026. |
-| Dutse | 4 | - | - | About 18.7 hours a day promised, over 6 power lines.  |
-| Galadimawa | 4 | 2 | - | About 16 hours a day promised, over 1 power line (few lines: please check). Reported as flooding repeatedly, Aug 2026. |
-| Garki | 5 | - | - | About 19.4 hours a day promised, over 52 power lines.  |
-| Gudu | - | 2 | - | Not named in the official list. Among the worst-hit areas, Aug 2026. |
-| Guzape | 5 | - | - | About 20 hours a day promised, over 2 power lines (few lines: please check).  |
-| Gwagwalada | 2 | 2 | - | About 10.4 hours a day promised, over 5 power lines. Official FEMD warning July 2026. |
-| Gwarinpa | 5 | - | - | About 19.4 hours a day promised, over 7 power lines.  |
-| Idu | 5 | 2 | - | About 20 hours a day promised, over 2 power lines (few lines: please check). Reported as flooding repeatedly, Aug 2026. |
-| Jabi | 5 | 3 | 4 | About 19.6 hours a day promised, over 10 power lines. Under-bridge waterlogged 2026; low-lying. |
-| Jahi | 4 | - | - | About 16 hours a day promised, over 1 power line (few lines: please check).  |
-| Kado | 4 | - | - | About 17.3 hours a day promised, over 3 power lines.  |
-| Karsana | - | - | - | Not named in the official list.  |
-| Karu | 3 | - | - | About 14.3 hours a day promised, over 7 power lines.  |
-| Katampe | 4 | - | - | About 16 hours a day promised, over 7 power lines.  |
-| Kubwa | 3 | - | - | About 14 hours a day promised, over 8 power lines.  |
-| Kuje | 3 | - | - | About 13.3 hours a day promised, over 3 power lines.  |
-| Life Camp | 5 | - | - | About 20 hours a day promised, over 2 power lines (few lines: please check).  |
-| Lokogoma | 5 | 1 | - | About 19 hours a day promised, over 4 power lines. Floods most rainy seasons; official FEMD warning July 2026. |
-| Lugbe | 4 | 1 | - | About 16 hours a day promised, over 4 power lines. Trademore disaster 2023; seasonal flooding 2024-2025; watched by FEMD. |
-| Mabushi | 5 | 2 | - | About 20 hours a day promised, over 1 power line (few lines: please check). Homes flooded May 2026; official FEMD warning July 2026. |
-| Maitama | 5 | - | 5 | About 19.8 hours a day promised, over 26 power lines.  |
-| Mpape | 5 | - | - | About 20 hours a day promised, over 2 power lines (few lines: please check).  |
-| Nyanya | 3 | - | - | About 12 hours a day promised, over 3 power lines.  |
-| Utako | 4 | 3 | 4 | About 16 hours a day promised, over 6 power lines. Waterlogged 2026; low-lying. |
-| Wuse | 5 | 2 | 5 | About 19.5 hours a day promised, over 24 power lines. Among the worst-hit areas, Aug 2026; watched by FEMD. |
-| Wuse II | 5 | 2 | 5 | About 20 hours a day promised, over 1 power line (few lines: please check). Among the worst-hit areas, Aug 2026. |
-| Wuye | 4 | - | - | About 18.3 hours a day promised, over 21 power lines.  |
+| District | Overall | Electricity | Road access | Flood safety | Lifestyle |
+| --- | --- | --- | --- | --- | --- |
+| Central Business District | 4.5 | 5 | 5 | 4 | 4 |
+| Garki | 4.3 | 5 | 5 | 3 | - |
+| Wuse | 4.3 | 5 | 5 | 2 | 5 |
+| Wuse II | 4.3 | 5 | 5 | 2 | 5 |
+| Jabi | 4.0 | 5 | 4 | 3 | 4 |
+| Kado | 4.0 | 4 | 4 | 4 | - |
+| Life Camp | 4.0 | 4 | 4 | 4 | - |
+| Maitama | 4.0 | 5 | 4 | 2 | 5 |
+| Utako | 4.0 | 4 | 5 | 3 | 4 |
+| Asokoro | 3.7 | 5 | 4 | 2 | - |
+| Gwarinpa | 3.7 | 5 | 3 | 3 | - |
+| Jahi | 3.7 | 4 | 3 | 4 | - |
+| Mabushi | 3.7 | 4 | 5 | 2 | - |
+| Wuye | 3.7 | 4 | 4 | 3 | - |
+| Airport Road | 3.3 | 4 | 3 | 3 | - |
+| Apo | 3.3 | 4 | 3 | 3 | - |
+| Dawaki | 3.3 | 4 | 2 | 4 | - |
+| Durumi | 3.3 | 4 | 4 | 2 | - |
+| Dutse | 3.3 | 4 | 3 | 3 | - |
+| Guzape | 3.3 | 4 | 4 | 2 | - |
+| Katampe | 3.3 | 4 | 3 | 3 | - |
+| Mpape | 3.3 | 4 | 2 | 4 | - |
+| Gudu | 3.0 | - | 4 | 2 | - |
+| Karsana | 3.0 | - | 2 | 4 | - |
+| Karu | 3.0 | 3 | 3 | 3 | - |
+| Kubwa | 3.0 | 3 | 3 | 3 | - |
+| Galadimawa | 2.7 | 4 | 2 | 2 | - |
+| Idu | 2.7 | 4 | 2 | 2 | - |
+| Kuje | 2.7 | 3 | 2 | 3 | - |
+| Lokogoma | 2.7 | 5 | 2 | 1 | - |
+| Lugbe | 2.7 | 4 | 3 | 1 | - |
+| Nyanya | 2.7 | 3 | 3 | 2 | - |
+| Gwagwalada | 2.3 | 2 | 3 | 2 | - |
 
 ## Sources
 
 - Electricity: [NERC order 2025/059 for AEDC, July 2025](https://nerc.gov.ng/wp-content/uploads/2025/08/AEDC_July_2025_059.pdf). A newer order may exist.
 - Flooding: [allAfrica, 2 Jun 2026](https://allafrica.com/stories/202606030039.html), [Daily Trust, 17 Aug 2026](https://dailytrust.com/flood-residents-stranded-vehicles-submerged-in-abuja/), [BusinessDay, 17 Aug 2026](https://businessday.ng/uncategorized/article/abujas-flood-crisis-deepens-as-heavy-rains-disrupt-movement-submerge-cars/), [FEMD warning, 30 Jul 2026](https://www.housingtvafrica.com/femd-warns-gwagwalada-mabushi-lokogoma-communities-of-rising-flood-risks/), [FEMD on Mabushi, 22 May 2026](https://www.tvcnews.tv/fct-urges-residents-near-waterways-to-relocate/).
-- Lifestyle: OpenStreetMap, read 29 Dec 2026.
+- More flooding: [Vanguard via allAfrica, 23 Aug 2026](https://allafrica.com/stories/202608240811.html), [The Trumpet, 18 Aug 2026](https://thetrumpet.ng/abuja-under-water-how-blocked-drainages-waterways-shrinking-green-areas-are-fueling-flood/), [Agro Climate News, 13 Apr 2026](https://www.agroclimatenews.com/2026/04/13/flooding-abuja-residents-call-for-drainage-clearing/).
+- Roads and lifestyle: (c) OpenStreetMap contributors, read 25 and 29 Dec 2026.

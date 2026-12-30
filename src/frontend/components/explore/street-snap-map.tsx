@@ -56,7 +56,7 @@ import { MapViewPanel } from "@/frontend/components/explore/map-views";
 import { hideClashes, type FoundPlace, type MapEngine, type MapView, type PlaceDetails, type PlaceGroup } from "@/frontend/components/explore/map-engine";
 import { NearbyPanel, PlacePanel } from "@/frontend/components/explore/place-panels";
 import { startStreetMap } from "@/frontend/components/explore/street-engine";
-import { RATING_INTRO } from "@/shared/explore/constants";
+import { RATING_INTRO, RATING_SOURCE } from "@/shared/explore/constants";
 import { distanceKm } from "@/algorithms/location";
 import { bubbleRadius, boxAround, clusterHomes, formatDistance, landmarkOffset, type MapArea, type MapHome, type Box, type MapLandmark, type MapPhase } from "@/shared/explore/map";
 import { propertiesHref } from "@/shared/properties/filters";
@@ -1157,7 +1157,7 @@ export function StreetSnapMap({ areas, landmarks, saved, initialArea, initialTab
             </ul>
           )}
           {layer === "rating" && !current && (
-            <p className="text-xs text-white/60">The longer the yellow line, the better the rating. Rated by the OCHWORLD team.</p>
+            <p className="text-xs text-white/60">The longer the yellow line, the better the rating. {RATING_SOURCE}</p>
           )}
           {layer === "landmarks" && (
             <p className="text-xs text-white/60">
@@ -1212,7 +1212,7 @@ export function StreetSnapMap({ areas, landmarks, saved, initialArea, initialTab
 
           <div className="space-y-2 border-t border-white/10 pt-4 text-xs text-white/55">
             <p>
-              Areas sit at their approximate centre; bubbles grow with the homes listed and ratings are the OCHWORLD team&apos;s. Home pins show
+              Areas sit at their approximate centre; bubbles grow with the homes listed and ratings come from public information. Home pins show
               roughly where a home is, never the exact building. &ldquo;My location&rdquo; only moves the map on your screen: we never receive or keep it.
             </p>
           </div>

@@ -9,7 +9,7 @@ import { MobileContactBar } from "@/frontend/components/property/mobile-contact-
 import { PropertyFacts } from "@/frontend/components/property/property-facts";
 import { PropertyGallery } from "@/frontend/components/property/property-gallery";
 import { PropertyGrid } from "@/frontend/components/property/property-grid";
-import { RATING_CATEGORIES, overallScore, type RatingCategory } from "@/shared/explore/constants";
+import { RATING_CATEGORIES, RATING_SOURCE, overallScore, type RatingCategory } from "@/shared/explore/constants";
 import type { TitleDocument } from "@/shared/properties/constants";
 import type { InspectionType } from "@/shared/inspections/types";
 import type { TransportType } from "@/shared/transport";
@@ -355,6 +355,7 @@ function LocationRating({ district, districtSlug, ratings }: { district: string;
       ) : (
         <p className="mt-2 text-sm text-muted-foreground">The OCHWORLD team hasn&apos;t rated {district} yet.</p>
       )}
+      {scored.length > 0 && <p className="mt-3 text-xs text-muted-foreground">{RATING_SOURCE}</p>}
       <Link href={areaMapHref(districtSlug)} className="mt-4 inline-flex items-center gap-0.5 text-sm font-semibold text-primary-ink hover:underline">
         About {district} <ChevronRight className="size-4" aria-hidden="true" />
       </Link>

@@ -5,7 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ChevronRight, MapPin } from "lucide-react";
 import { RatingLine } from "@/frontend/components/explore/rating-line";
-import { RATING_INTRO } from "@/shared/explore/constants";
+import { RATING_INTRO, RATING_SOURCE } from "@/shared/explore/constants";
 import type { HomeDistrict } from "@/backend/explore/queries";
 import { pluralize } from "@/shared/format";
 import { areaMapHref } from "@/shared/explore/map";
@@ -43,7 +43,12 @@ export function DistrictRatingsStrip({ districts }: { districts: HomeDistrict[] 
         </div>
 
         {/* Same as the map (owner, 28 Dec 2026): his sentence, then one yellow line each. Shown once a district is rated. */}
-        {anyRated && <p className="mb-4 max-w-3xl font-semibold leading-snug">{RATING_INTRO}</p>}
+        {anyRated && (
+          <div className="mb-4 max-w-3xl space-y-1">
+            <p className="font-semibold leading-snug">{RATING_INTRO}</p>
+            <p className="text-xs text-muted-foreground">{RATING_SOURCE}</p>
+          </div>
+        )}
 
         <div className="grid gap-4 lg:grid-cols-[22rem_1fr] lg:gap-6">
           {/* Phones: chips. Laptops: cards. */}

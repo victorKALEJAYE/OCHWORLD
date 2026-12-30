@@ -13,6 +13,11 @@ insert into public.platform_admins (user_id) values ('d0000000-0000-4000-a000-00
 create temp table maitama as select id from public.districts where slug = 'maitama';
 grant select on maitama to anon, authenticated;
 
+select pg_temp.check('starting scores are entered, security and traffic left out',
+  (select count(distinct district_id) from public.district_ratings) = 33
+  and not exists (select 1 from public.district_ratings where category in ('security', 'traffic_flow')));
+delete from public.district_ratings; -- the checks below count their own rows
+
 set role authenticated;
 select set_config('request.jwt.claim.sub', 'd0000000-0000-4000-a000-00000000000d', false);
 insert into public.district_ratings (district_id, category, score, note)
