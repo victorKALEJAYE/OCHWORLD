@@ -20,11 +20,10 @@ export const RATING_CATEGORIES: { value: RatingCategory; label: string; help: st
  * scores since migration 45, so it names only what is scored: put his sentence
  * back once every category has scores.
  */
-export const RATING_INTRO = "Districts are rated on electricity supply, road access and flood safety, and on lifestyle where we have enough information.";
+export const RATING_INTRO = "Rated on electricity, roads, flood safety and lifestyle.";
 
-/** Where the scores come from. Keep the OpenStreetMap credit. */
-export const RATING_SOURCE =
-  "Scored by OCHWORLD from public information: the electricity regulator, flood reports and © OpenStreetMap. Security, traffic and infrastructure aren't scored yet. Visit before you commit.";
+/** Kept to one short line (owner, 1 Jan 2027: "too long"). Keep the OpenStreetMap credit and what is left out. */
+export const RATING_SOURCE = "From public information, © OpenStreetMap. Security and traffic not included.";
 
 /** Average of the scored categories, to one decimal place; null if none are scored. */
 export function overallScore(scores: Partial<Record<RatingCategory, number>>): number | null {

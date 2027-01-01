@@ -45,7 +45,7 @@ export function DistrictRatingsStrip({ districts }: { districts: HomeDistrict[] 
         {/* Same as the map (owner, 28 Dec 2026): his sentence, then one yellow line each. Shown once a district is rated. */}
         {anyRated && (
           <div className="mb-4 max-w-3xl space-y-1">
-            <p className="font-semibold leading-snug">{RATING_INTRO}</p>
+            <p className="text-sm font-semibold leading-snug sm:text-base">{RATING_INTRO}</p>
             <p className="text-xs text-muted-foreground">{RATING_SOURCE}</p>
           </div>
         )}
@@ -75,7 +75,7 @@ export function DistrictRatingsStrip({ districts }: { districts: HomeDistrict[] 
                         {d.phase ? `${d.phase} · ` : ""}
                         {pluralize(d.listingCount, "home")}
                       </span>
-                      {d.score !== null && <RatingLine score={d.score} className="mt-1.5 hidden lg:block" />}
+                      {d.score !== null && <RatingLine score={d.score} showNumber className="mt-1.5 hidden lg:block" />}
                     </span>
                   </button>
                 </li>
@@ -93,7 +93,7 @@ export function DistrictRatingsStrip({ districts }: { districts: HomeDistrict[] 
               </div>
             </div>
 
-            {current.score !== null && <RatingLine score={current.score} className="mt-5" />}
+            {current.score !== null && <RatingLine score={current.score} showNumber className="mt-5" />}
 
             <div className={cn("flex flex-wrap items-center justify-between gap-3", current.score !== null ? "mt-5 border-t pt-4" : "mt-3")}>
               <p className="flex items-center gap-1.5 text-sm text-muted-foreground">

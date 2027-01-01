@@ -15,6 +15,8 @@ type Props = {
   reopenLabel: string;
   label: string;
   children: ReactNode;
+  /** What the panel is about. When it changes, the panel starts from its top again. */
+  view?: string;
   /** Told how many pixels at the bottom of the map a phone panel covers (0 on laptops; a full panel counts as half). */
   onCover?: (pixels: number) => void;
   /** Leaves the map's bottom-left corner free on laptops, for Google's logo. */
@@ -45,7 +47,7 @@ function useIsWide() {
  * (peek, half, full; drag the handle or tap it; drag down or × to hide), on
  * laptops a panel down the left side. The map stays usable around it.
  */
-export function MapSheet({ state, onState, header, reopenLabel, label, children, onCover, raised }: Props) {
+export function MapSheet({ state, onState, header, reopenLabel, label, children, view, onCover, raised }: Props) {
   const wide = useIsWide();
   const root = useRef<HTMLDivElement>(null);
   const [parentH, setParentH] = useState(0);
@@ -54,6 +56,12 @@ export function MapSheet({ state, onState, header, reopenLabel, label, children,
   const [drag, setDrag] = useState<number | null>(null);
   const start = useRef<{ y: number; offset: number; t: number } | null>(null);
   const moved = useRef(false);
+  const body = useRef<HTMLDivElement>(null);
+
+  // A newly chosen district's details come first; without this the list kept its place and hid them.
+  useLayoutEffect(() => {
+    if (body.current) body.current.scrollTop = 0;
+  }, [view]);
 
   useLayoutEffect(() => {
     const parent = root.current?.parentElement;
@@ -145,7 +153,7 @@ export function MapSheet({ state, onState, header, reopenLabel, label, children,
               <div className="min-w-0 flex-1">{header}</div>
               <CloseButton onClick={() => onState("closed")} />
             </div>
-            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-4">{children}</div>
+            <div ref={body} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-4">{children}</div>
           </section>
         )}
       </div>
@@ -195,7 +203,7 @@ export function MapSheet({ state, onState, header, reopenLabel, label, children,
             <CloseButton onClick={() => onState("closed")} />
           </div>
         </div>
-        <div className="min-h-0 overflow-y-auto overscroll-contain px-5 pb-6" style={{ height: bodyHeight }} inert={state === "peek" || state === "closed" ? true : undefined}>
+        <div ref={body} className="min-h-0 overflow-y-auto overscroll-contain px-5 pb-6" style={{ height: bodyHeight }} inert={state === "peek" || state === "closed" ? true : undefined}>
           {children}
         </div>
       </section>

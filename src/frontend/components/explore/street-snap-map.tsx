@@ -49,7 +49,7 @@ import {
 import { loadMapHomes } from "@/backend/explore/actions";
 import { AboutAbuja } from "@/frontend/components/explore/about-abuja";
 import { AreaDetails } from "@/frontend/components/explore/area-details";
-import { RatingLine } from "@/frontend/components/explore/rating-line";
+import { RatingLine, RatingNumber } from "@/frontend/components/explore/rating-line";
 import { MapSheet, type SheetState } from "@/frontend/components/explore/map-sheet";
 import { startGoogleMap } from "@/frontend/components/explore/google-engine";
 import { MapViewPanel } from "@/frontend/components/explore/map-views";
@@ -870,7 +870,8 @@ export function StreetSnapMap({ areas, landmarks, saved, initialArea, initialTab
       <p className="flex items-center gap-2 font-semibold">
         <span className="size-2 shrink-0 rounded-full bg-brand-gold" aria-hidden="true" />
         <span className="truncate">{current.name}</span>
-        {current.score !== null && layer !== "rating" && <span className="shrink-0 text-brand-gold">{current.score.toFixed(1)} ★</span>}
+        {current.score !== null &&
+          (layer === "rating" ? <RatingNumber score={current.score} className="text-brand-gold" /> : <span className="shrink-0 text-brand-gold">{current.score.toFixed(1)} ★</span>)}
       </p>
       <p className="mt-0.5 text-sm text-white/70">
         {current.phase ? `${current.phase} · ` : ""}
@@ -1065,7 +1066,7 @@ export function StreetSnapMap({ areas, landmarks, saved, initialArea, initialTab
         </div>
       </div>
 
-      <MapSheet onCover={setCover} raised={google} state={sheet} onState={setSheet} header={sheetHeader} label="Map details and list" reopenLabel={home ? "Show home" : placesOn ? "Show places" : layer === "fct" ? "About Abuja" : `Show ${layerLabel}`}>
+      <MapSheet view={`${layer}|${selected ?? ""}|${home?.slug ?? ""}|${place?.name ?? ""}`} onCover={setCover} raised={google} state={sheet} onState={setSheet} header={sheetHeader} label="Map details and list" reopenLabel={home ? "Show home" : placesOn ? "Show places" : layer === "fct" ? "About Abuja" : `Show ${layerLabel}`}>
         <div className="space-y-5 text-sm">
           {place && (
             <PlacePanel
@@ -1157,7 +1158,7 @@ export function StreetSnapMap({ areas, landmarks, saved, initialArea, initialTab
             </ul>
           )}
           {layer === "rating" && !current && (
-            <p className="text-xs text-white/60">The longer the yellow line, the better the rating. {RATING_SOURCE}</p>
+            <p className="text-xs text-white/60">{RATING_SOURCE}</p>
           )}
           {layer === "landmarks" && (
             <p className="text-xs text-white/60">
@@ -1203,6 +1204,7 @@ export function StreetSnapMap({ areas, landmarks, saved, initialArea, initialTab
                       <span className="block truncate font-semibold">{c.title}</span>
                       {c.score ? <RatingLine score={c.score} className="mt-2" /> : <span className="block truncate text-xs text-white/60">{c.detail}</span>}
                     </span>
+                    {c.score ? <RatingNumber score={c.score} className="text-brand-gold" /> : null}
                     <ChevronRight className="size-4 shrink-0 text-white/40" aria-hidden="true" />
                   </button>
                 </li>

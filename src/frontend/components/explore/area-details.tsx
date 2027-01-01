@@ -20,7 +20,7 @@ export function AreaDetails({ area }: { area: MapArea }) {
           <p className="mt-2 opacity-70">The OCHWORLD team hasn&apos;t rated {area.name} yet.</p>
         ) : (
           <>
-            <RatingLine score={area.score} className="mt-3" />
+            <RatingLine score={area.score} showNumber className="mt-3" />
             <p className="mt-2 text-xs opacity-70">{RATING_SOURCE}</p>
           </>
         )}
