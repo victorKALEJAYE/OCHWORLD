@@ -102,14 +102,14 @@ export function PropertiesButton() {
         keep(moveTo(left + step[0], top + step[1]));
       }}
       className={cn(
-        "fixed inline-flex h-12 cursor-grab touch-none select-none items-center gap-2 rounded-full border-2 border-brand-gold bg-black pl-1.5 pr-4 text-sm font-bold text-white shadow-lg shadow-black/40 active:cursor-grabbing",
+        "fixed inline-flex h-9 cursor-grab touch-none select-none items-center gap-1.5 rounded-full border border-brand-gold bg-black pl-1 pr-3 text-xs font-bold text-white shadow-lg shadow-black/40 active:cursor-grabbing",
         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-gold focus-visible:ring-offset-2 print:hidden",
         // On the map it stays under the panel, so it never covers what someone is reading.
         pathname.startsWith("/areas") ? "z-10" : "z-30",
         !(spot && room) && "invisible"
       )}
     >
-      <Image src="/brand/ochworld-mark-gold.png" alt="" width={32} height={32} draggable={false} className="pointer-events-none size-8 rounded-full" />
+      <Image src="/brand/ochworld-mark-gold.png" alt="" width={26} height={26} draggable={false} className="pointer-events-none size-[1.625rem] rounded-full" />
       Properties
       <span id="properties-button-help" className="sr-only">
         Drag it, or use the arrow keys, to move this button.
